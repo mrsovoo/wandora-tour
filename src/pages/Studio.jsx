@@ -53,7 +53,7 @@ function TelegramPreview({ draft }) {
   return (
     <div className="overflow-hidden rounded-[24px] bg-[#17212b] shadow-card">
       <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-        <img src="/brand/wandora-mark.png" alt="" className="h-7 w-7 rounded-full" />
+        <img src="/brand/wandora-mark.svg" alt="" className="h-7 w-auto" />
         <div className="min-w-0">
           <p className="truncate text-[11.5px] font-semibold text-white">{channel.title}</p>
           <p className="text-[9.5px] text-white/45">{channel.handle} · kanal</p>
