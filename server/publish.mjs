@@ -8,6 +8,10 @@
  *   { "channel": "@wandoratour", "text": "...", "photoUrl": "https://...", "siteUrl": "..." }
  *
  * Run:
+ *   cp .env.example .env      # fill in TELEGRAM_BOT_TOKEN
+ *   npm run publish           # reads .env, listens on PORT (8787)
+ *
+ * or pass the values inline:
  *   TELEGRAM_BOT_TOKEN=123:abc TELEGRAM_CHANNEL_ID=@wandoratour node server/publish.mjs
  *
  * The bot must be an administrator of the channel with "post messages" rights.
@@ -15,6 +19,34 @@
  *   VITE_TELEGRAM_ENDPOINT=https://api.example.com/api/publish npm run build
  */
 import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+
+/**
+ * Read .env without adding a dependency. Real environment variables win, so
+ * `TELEGRAM_BOT_TOKEN=... npm run publish` still overrides the file.
+ */
+function loadEnv(file = process.env.ENV_FILE || ".env") {
+  const envPath = path.resolve(process.cwd(), file);
+  if (!fs.existsSync(envPath)) return;
+  for (const rawLine of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eq = line.indexOf("=");
+    if (eq < 1) continue;
+    const key = line.slice(0, eq).trim();
+    if (!key || process.env[key] !== undefined) continue;
+    let value = line.slice(eq + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+}
+loadEnv();
 
 const PORT = Number(process.env.PORT || 8787);
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
