@@ -3,6 +3,8 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import BottomTabBar from "./components/BottomTabBar";
 import DesktopFooter from "./components/DesktopFooter";
 import DesktopHeader from "./components/DesktopHeader";
+import AdminApp from "./admin/AdminApp";
+import Auth from "./pages/Auth";
 import Destination from "./pages/Destination";
 import News from "./pages/News";
 import Studio from "./pages/Studio";
@@ -10,6 +12,10 @@ import Home from "./pages/Home";
 import Profile from "./pages/Profile";
 import Tours from "./pages/Tours";
 import Wishlist from "./pages/Wishlist";
+
+/** `admin.wandoratour.uz` serves the admin panel, the root domain the public site. */
+const isAdminHost =
+  typeof window !== "undefined" && window.location.hostname.startsWith("admin.");
 
 function ScrollManager() {
   const location = useLocation();
@@ -44,18 +50,23 @@ function ScrollManager() {
 export default function App() {
   const { pathname } = useLocation();
   const isDetail = pathname.startsWith("/destinations/");
+  const isAuth = pathname === "/kirish";
+  const isAdmin = isAdminHost || pathname === "/admin" || pathname.startsWith("/admin/");
+
+  if (isAdmin) return <AdminApp />;
 
   return (
     <div className="min-h-screen bg-shell lg:bg-paper">
       <ScrollManager />
-      <DesktopHeader />
+      {!isAuth && <DesktopHeader />}
 
-      <main className={isDetail ? "" : "pb-32 lg:pb-0"}>
+      <main className={isDetail || isAuth ? "" : "pb-32 lg:pb-0"}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tours" element={<Tours />} />
           <Route path="/news" element={<News />} />
           <Route path="/studio" element={<Studio />} />
+          <Route path="/kirish" element={<Auth />} />
           <Route path="/destinations/:slug" element={<Destination />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/profile" element={<Profile />} />
@@ -63,8 +74,8 @@ export default function App() {
         </Routes>
       </main>
 
-      <DesktopFooter />
-      {!isDetail && <BottomTabBar />}
+      {!isAuth && <DesktopFooter />}
+      {!isDetail && !isAuth && <BottomTabBar />}
     </div>
   );
 }

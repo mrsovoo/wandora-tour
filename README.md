@@ -10,12 +10,17 @@ A single codebase that behaves like two products:
   booking search, an editorial destination grid, tour cards, a sticky booking
   panel and a full footer.
 
-Both views share the same data, wishlist and booking flow, and the whole
-interface is written in Uzbek (latin script).
+Both views share the same data, wishlist and application (ariza) flow, and the
+whole interface is written in Uzbek (latin script). A third surface — the admin
+panel — runs from the same build on `admin.wandoratour.uz`.
 
 | Phone | Destination | Desktop |
 | --- | --- | --- |
 | ![Mobile home](docs/preview-mobile.jpg) | ![Mobile destination](docs/preview-detail.jpg) | ![Desktop home](docs/preview-desktop.jpg) |
+
+| Kirish (telefon tasdiqlash) | Admin panel |
+| --- | --- |
+| ![Login](docs/preview-auth.jpg) | ![Admin](docs/preview-admin.jpg) |
 
 ![Content studio](docs/preview-studio.jpg)
 
@@ -46,17 +51,111 @@ ratings.
 - **Wishlist** – persisted in `localStorage`, visible in the header, tab bar,
   wishlist page and account page.
 - **Destination detail** – gallery, expandable description, highlights, practical
-  info, local host, upcoming tours, and a booking flow (departure, travellers,
-  live total, confirmation).
+  info, local host, upcoming tours, and an **application flow** (departure,
+  travellers, contact details, note, live total, confirmation).
 - **News** – `/news` mirrors the Telegram channel: seeded posts plus anything
   published from the studio, with tags, dates and links back to destinations.
 - **Content studio** – `/studio` writes one post and publishes it to the site and
   the channel: live Telegram bubble and site-card previews, image picker,
   destination/tag/channel settings, draft states and a published list.
+- **Account** – `/kirish` collects name, email and phone, then confirms the phone
+  with a 6-digit code before the account is usable. The same account prefills
+  every application.
+- **Applications** – every “Ariza qoldirish” creates a record with tour, date,
+  guests, total, contact details and a note. It appears instantly in the profile
+  and in the admin panel, where a human calls and confirms it.
+- **Admin panel** – `admin.wandoratour.uz` (or `/admin` anywhere) opens a separate
+  shell: dashboard, application inbox with statuses/search/CSV/detail drawer,
+  customer directory, post publishing and settings.
+- **Mobile menu** – a proper sheet menu on phones (all sections, wishlist count,
+  account/login) next to the floating tab bar.
 - **Desktop extras** – sticky booking card, share/copy link, itinerary download,
   newsletter form, PWA manifest so the mobile view can be installed.
 - **Responsive** – phones up to `640px` use the swipe carousel; tablets get a
   two/three-column grid and a centred tab bar; from `1024px` the website takes over.
+
+## Kirish va arizalar
+
+Login at `/kirish` is three fields — **ism, email, telefon** — followed by a
+6-digit phone confirmation. In this demo the SMS is not sent: the code appears in
+a labelled box on the same screen, and both the code and its 5-minute expiry are
+kept in the browser. The verified account lives in `wandora:users` with the active
+session in `wandora:session`, so the booking sheet prefills name, phone and email
+and the applications show up in the profile.
+
+The application (ariza) flow replaces the old “instant booking”:
+
+1. On a destination or tour the visitor presses **Ariza qoldirish**.
+2. The sheet asks for the departure date, number of travellers, name, phone,
+   email and an optional note. No payment is taken.
+3. Submitting creates an application with status `new` inside
+   `wandora:applications` and shows its number (`APP-1041`).
+4. The admin receives it, calls the number, and moves it through
+   `new → contacted → confirmed` (or `cancelled`). The profile reflects the same
+   status.
+
+```js
+application = {
+  id, name, email, phone, tripTitle, destination, date, guests, total, note,
+  status: "new" | "contacted" | "confirmed" | "cancelled",
+  adminNote, createdAt, statusUpdatedAt, userId,
+};
+```
+
+## Admin panel
+
+`admin.wandoratour.uz` is served by the **same build** as the public site; the
+app checks `window.location.hostname` at startup and renders the admin shell for
+any host that starts with `admin.`. Opening `/admin` on the root domain works as
+a shortcut for local previews.
+
+Demo credentials:
+
+```
+email:  admin@wandoratour.uz
+password: wandora2026
+```
+
+The panel has five sections:
+
+| Section | What it does |
+| --- | --- |
+| **Boshqaruv** | today's counters, latest applications, status distribution, quick links |
+| **Arizalar** | filter by status, search by name/phone/id, CSV export, detail drawer with tap-to-call, Telegram, private note and confirm/reject actions |
+| **Postlar** | the content studio embedded, publishing to `/news` and the Telegram channel |
+| **Mijozlar** | verified accounts plus guest applicants merged by phone, with call/email links and application counts |
+| **Sozlamalar** | channel name/handle, admin session and demo-mode notes |
+
+### Deploying the subdomain
+
+1. Create a DNS record for the subdomain that points at the same host as the
+   root site:
+   `admin.wandoratour.uz  CNAME  wandoratour.uz` (or the same A record).
+2. Attach the subdomain to the same static site / CDN in your hosting provider.
+3. Keep the SPA fallback for **both** hostnames so deep links work:
+
+   ```
+   # Netlify public/_redirects
+   /*  /index.html  200
+   ```
+
+   ```json
+   // Vercel vercel.json
+   { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
+   ```
+
+4. Build once and deploy the same `dist/` to both hostnames — there is no
+   separate admin bundle and no build-time switch.
+
+Production note: this repository is a front-end demo. The admin password, the
+SMS code and all records live in `localStorage`; a real deployment must move
+auth, OTP delivery and applications to a server (the same contract as the
+Telegram endpoint), issue an httpOnly session, and add role checks server-side.
+The UI and the data shape stay the same.
+
+`localStorage` is scoped to one origin, so in the demo an application created on
+`wandoratour.uz` is visible in the admin section on that same origin (for example
+`/admin`), while a separate `admin.` host needs the real shared API to see it.
 
 ## Bot va Telegram kanal
 
@@ -98,17 +197,20 @@ npm run build
 npm run preview
 ```
 
-Node 18+ recommended. There is no backend: destinations, tours and reviews live in
-`src/data/travel.js`, and bookings are confirmed client-side.
+Node 18+ recommended. There is no backend for the demo: destinations, tours and
+reviews live in `src/data/travel.js`; accounts (with the demo OTP), applications
+and admin sessions are kept in `localStorage`. The optional Telegram publisher in
+`server/` is the only server-side piece.
 
 ## Structure
 
 ```
 src/
-  App.jsx              routes, scroll handling, shell
-  pages/               Home, Tours, Destination, News, Studio, Wishlist, Profile
-  components/          cards, carousel pieces, header/footer, sheets, flags
-  store/AppContext.jsx wishlist, posts and channel settings + localStorage
+  App.jsx              host switch (site/admin), routes, scroll handling, shell
+  pages/               Home, Tours, Destination, News, Studio, Wishlist, Profile, Auth
+  admin/               AdminApp shell + dashboard, applications, customers, settings
+  components/          cards, carousel pieces, header/footer, sheets, mobile menu
+  store/AppContext.jsx wishlist, posts, users, applications, admin + localStorage
   lib/publish.js       channel text, share link, publish endpoint client
   data/travel.js       destinations, tours, helpers
   data/news.js         seeded channel posts + date formatting

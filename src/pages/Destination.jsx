@@ -122,11 +122,11 @@ function BookingPanel({ destination, onBook }) {
         onClick={onBook}
         className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-semibold text-white transition hover:bg-ink-soft"
       >
-        Safarini band qilish <ArrowUpRight size={15} />
+        Ariza qoldirish <ArrowUpRight size={15} />
       </button>
 
       <p className="mt-3 flex items-center justify-center gap-1.5 text-[10.5px] text-ink-mute">
-        <ShieldCheck size={13} /> Jo‘nashdan 7 kun oldin bepul bekor qilish
+        <ShieldCheck size={13} /> To‘lov faqat admin tasdiqlagach olinadi
       </p>
 
       <div className="mt-4 flex items-center gap-2.5 rounded-[16px] bg-shell p-3">
@@ -325,7 +325,7 @@ function MobileDestination({ destination, related, onBook, onTour }) {
               <span className="text-[16px] font-bold">{money(destination.price)}</span>
             </span>
             <span className="flex h-11 items-center rounded-full bg-white px-5 text-[12.5px] font-semibold text-ink">
-              Band qilish
+              Ariza qoldirish
             </span>
           </button>
         </div>
@@ -590,6 +590,7 @@ export default function Destination() {
 
   const defaultTrip = {
     title: `${destination.city} safari`,
+    slug: destination.slug,
     price: destination.price,
     days: destination.days,
     image: destination.cover,
@@ -601,6 +602,7 @@ export default function Destination() {
     if (tour) {
       setBookingTrip({
         title: tour.title,
+        slug: destination.slug,
         price: tour.price,
         days: tour.days,
         image: tour.image,

@@ -13,7 +13,9 @@ const links = [
 ];
 
 export default function DesktopHeader() {
-  const { count } = useApp();
+  const { count, user } = useApp();
+  const accountTo = user ? "/profile" : "/kirish";
+  const accountLabel = user ? user.name.split(" ")[0] : "Kirish";
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
 
@@ -86,18 +88,22 @@ export default function DesktopHeader() {
           </Link>
 
           <Link
-            to="/profile"
-            aria-label="Kabinet"
-            className="grid h-11 w-11 place-items-center rounded-full border border-black/[0.07] bg-white text-ink transition hover:border-brand/40 hover:text-brand-700 lg:grid xl:hidden"
+            to={accountTo}
+            aria-label={user ? "Kabinet" : "Kirish"}
+            className="relative grid h-11 w-11 place-items-center rounded-full border border-black/[0.07] bg-white text-ink transition hover:border-brand/40 hover:text-brand-700 lg:grid xl:hidden"
           >
             <UserRound size={17} strokeWidth={1.9} />
+            {user && (
+              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
+            )}
           </Link>
 
           <Link
-            to="/profile"
+            to={accountTo}
             className="hidden h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-ink-soft transition hover:bg-white hover:text-brand-700 xl:flex"
           >
-            Kabinet
+            {accountLabel}
+            {user && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
           </Link>
 
           <Link

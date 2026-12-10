@@ -1,18 +1,30 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { seedPosts } from "../data/news";
 
-const STORAGE_KEY = "wandora:saved";
-const POSTS_KEY = "wandora:posts";
-const CHANNEL_KEY = "wandora:channel";
+const KEYS = {
+  saved: "wandora:saved",
+  posts: "wandora:posts",
+  channel: "wandora:channel",
+  users: "wandora:users",
+  session: "wandora:session",
+  applications: "wandora:applications",
+  admin: "wandora:admin",
+};
 
 const defaultChannel = { handle: "@wandoratour", title: "Wandora Tour" };
+
+/** Demo admin account — replace with the real API in production. */
+export const DEMO_ADMIN = {
+  email: "admin@wandoratour.uz",
+  password: "wandora2026",
+  name: "Wandora admin",
+};
 
 function read(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return parsed ?? fallback;
+    return JSON.parse(raw) ?? fallback;
   } catch {
     return fallback;
   }
@@ -26,22 +38,62 @@ function write(key, value) {
   }
 }
 
+export function normalizePhone(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+  // Only strip the country code when the full 12-digit number was pasted —
+  // a local number can legitimately start with "998" (99 887 …).
+  if (digits.length > 9 && digits.startsWith("998")) digits = digits.slice(3);
+  return digits.slice(0, 9);
+}
+
+export function formatPhone(value) {
+  const d = normalizePhone(value);
+  if (!d) return "";
+  const parts = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean);
+  return `+998 ${parts.join(" ")}`.trim();
+}
+
+export function phoneComplete(value) {
+  return normalizePhone(value).length === 9;
+}
+
 const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [saved, setSaved] = useState(() => {
-    const parsed = read(STORAGE_KEY, []);
+    const parsed = read(KEYS.saved, []);
     return Array.isArray(parsed) ? parsed : [];
   });
   const [posts, setPosts] = useState(() => {
-    const parsed = read(POSTS_KEY, null);
+    const parsed = read(KEYS.posts, null);
     return Array.isArray(parsed) && parsed.length ? parsed : seedPosts;
   });
-  const [channel, setChannelState] = useState(() => read(CHANNEL_KEY, defaultChannel));
+  const [channel, setChannelState] = useState(() => read(KEYS.channel, defaultChannel));
 
-  useEffect(() => write(STORAGE_KEY, saved), [saved]);
-  useEffect(() => write(POSTS_KEY, posts), [posts]);
-  useEffect(() => write(CHANNEL_KEY, channel), [channel]);
+  const [users, setUsers] = useState(() => {
+    const parsed = read(KEYS.users, []);
+    return Array.isArray(parsed) ? parsed : [];
+  });
+  const [session, setSession] = useState(() => read(KEYS.session, null));
+  const [pending, setPending] = useState(null);
+  const [adminSession, setAdminSession] = useState(() => read(KEYS.admin, null));
+  const [applications, setApplications] = useState(() => {
+    const parsed = read(KEYS.applications, []);
+    return Array.isArray(parsed) ? parsed : [];
+  });
+
+  useEffect(() => write(KEYS.saved, saved), [saved]);
+  useEffect(() => write(KEYS.posts, posts), [posts]);
+  useEffect(() => write(KEYS.channel, channel), [channel]);
+  useEffect(() => write(KEYS.users, users), [users]);
+  useEffect(() => write(KEYS.session, session), [session]);
+  useEffect(() => write(KEYS.applications, applications), [applications]);
+  useEffect(() => write(KEYS.admin, adminSession), [adminSession]);
+
+  const user = useMemo(
+    () => (session ? users.find((item) => item.id === session) || null : null),
+    [session, users]
+  );
 
   const value = useMemo(
     () => ({
@@ -71,8 +123,102 @@ export function AppProvider({ children }) {
           current.map((post) => (post.id === id ? { ...post, status: "channel" } : post))
         ),
       removePost: (id) => setPosts((current) => current.filter((post) => post.id !== id)),
+
+      // --- auth -----------------------------------------------------------
+      user,
+      isAuthed: Boolean(user),
+      users,
+      pending,
+      requestCode: ({ name, email, phone }) => {
+        const cleanPhone = normalizePhone(phone);
+        const existing = users.find((item) => item.phone === cleanPhone);
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        setPending({
+          name: existing?.name || name.trim(),
+          email: existing?.email || email.trim().toLowerCase(),
+          phone: cleanPhone,
+          code,
+          expires: Date.now() + 5 * 60 * 1000,
+          returning: Boolean(existing),
+        });
+        return { code, returning: Boolean(existing) };
+      },
+      verifyCode: (input) => {
+        if (!pending) return { ok: false, error: "Kod so‘ralmagan. Qaytadan urinib ko‘ring." };
+        if (Date.now() > pending.expires) return { ok: false, error: "Kod muddati tugadi." };
+        if (String(input).trim() !== pending.code) return { ok: false, error: "Kod xato." };
+
+        const record = {
+          id: `user-${Date.now()}`,
+          name: pending.name,
+          email: pending.email,
+          phone: pending.phone,
+          verified: true,
+          createdAt: new Date().toISOString(),
+        };
+        setUsers((current) => {
+          const exists = current.find((item) => item.phone === record.phone);
+          if (exists) {
+            return current.map((item) =>
+              item.phone === record.phone
+                ? { ...item, name: record.name || item.name, email: record.email || item.email, verified: true }
+                : item
+            );
+          }
+          return [record, ...current];
+        });
+        const existing = users.find((item) => item.phone === record.phone);
+        setSession(existing?.id || record.id);
+        setPending(null);
+        return { ok: true };
+      },
+      logout: () => setSession(null),
+      updateProfile: (patch) =>
+        setUsers((current) =>
+          current.map((item) => (item.id === session ? { ...item, ...patch } : item))
+        ),
+
+      // --- admin ----------------------------------------------------------
+      admin: adminSession,
+      loginAdmin: (email, password) => {
+        if (
+          email.trim().toLowerCase() !== DEMO_ADMIN.email ||
+          password !== DEMO_ADMIN.password
+        ) {
+          return { ok: false, error: "Email yoki parol xato." };
+        }
+        setAdminSession({ email: DEMO_ADMIN.email, name: DEMO_ADMIN.name });
+        return { ok: true };
+      },
+      logoutAdmin: () => setAdminSession(null),
+
+      // --- applications ---------------------------------------------------
+      applications,
+      createApplication: (draft) => {
+        const nextNumber =
+          applications.reduce(
+            (max, item) => Math.max(max, Number(String(item.id).split("-")[1]) || 0),
+            1040
+          ) + 1;
+        const application = {
+          ...draft,
+          id: `APP-${nextNumber}`,
+          createdAt: new Date().toISOString(),
+          status: "new",
+          adminNote: "",
+          userId: session || null,
+        };
+        setApplications((current) => [application, ...current]);
+        return application;
+      },
+      updateApplication: (id, patch) =>
+        setApplications((current) =>
+          current.map((item) => (item.id === id ? { ...item, ...patch } : item))
+        ),
+      deleteApplication: (id) =>
+        setApplications((current) => current.filter((item) => item.id !== id)),
     }),
-    [saved, posts, channel]
+    [saved, posts, channel, users, session, pending, adminSession, applications, user]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
