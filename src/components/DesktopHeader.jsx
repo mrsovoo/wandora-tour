@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
-import { ArrowUpRight, Heart, Search } from "lucide-react";
+import { ArrowUpRight, Heart, Search, UserRound } from "lucide-react";
 import Logo from "./Logo";
 import { useApp } from "../store/AppContext";
 import { useNavigate } from "react-router-dom";
@@ -8,6 +8,7 @@ import { useState } from "react";
 const links = [
   { to: "/", label: "Kashf etish", end: true },
   { to: "/tours", label: "Yo‘nalishlar" },
+  { to: "/news", label: "Yangiliklar" },
   { to: "/wishlist", label: "Saqlanganlar" },
 ];
 
@@ -17,19 +18,19 @@ export default function DesktopHeader() {
   const [query, setQuery] = useState("");
 
   return (
-    <header className="sticky top-0 z-50 hidden border-b border-ink/[0.06] bg-paper/85 backdrop-blur-xl lg:block">
+    <header className="sticky top-0 z-50 hidden border-b border-ink/[0.06] bg-paper/95 backdrop-blur-xl lg:block">
       <div className="mx-auto flex h-[78px] w-full max-w-[1340px] items-center gap-10 px-8">
         <Logo />
 
-        <nav className="flex items-center gap-8">
+        <nav className="flex items-center gap-5 xl:gap-7">
           {links.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               end={link.end}
               className={({ isActive }) =>
-                `relative py-1 text-[13.5px] font-semibold transition ${
-                  isActive ? "text-ink" : "text-ink-mute hover:text-ink"
+                `relative py-2 text-[13.5px] font-semibold transition ${
+                  isActive ? "text-brand-700" : "text-ink-mute hover:text-ink"
                 }`
               }
             >
@@ -37,7 +38,7 @@ export default function DesktopHeader() {
                 <span className="relative inline-block">
                   {link.label}
                   <span
-                    className={`absolute -bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-ink transition ${
+                    className={`absolute -bottom-1 left-0 h-[2px] w-full rounded-full bg-brand transition ${
                       isActive ? "opacity-100" : "opacity-0"
                     }`}
                   />
@@ -47,7 +48,7 @@ export default function DesktopHeader() {
           ))}
           <Link
             to="/#about"
-            className="py-1 text-[13.5px] font-semibold text-ink-mute transition hover:text-ink"
+            className="py-2 text-[13.5px] font-semibold text-ink-mute transition hover:text-ink"
           >
             Biz haqimizda
           </Link>
@@ -59,7 +60,7 @@ export default function DesktopHeader() {
               event.preventDefault();
               navigate(query.trim() ? `/tours?q=${encodeURIComponent(query.trim())}` : "/tours");
             }}
-            className="hidden h-10 w-[220px] items-center gap-2 rounded-full border border-black/[0.07] bg-white px-4 transition focus-within:border-ink/25 xl:flex"
+            className="hidden h-10 w-[230px] items-center gap-2 rounded-full border border-black/[0.07] bg-white px-4 transition focus-within:border-brand/50 focus-within:ring-4 focus-within:ring-brand/10 xl:flex"
           >
             <Search size={15} className="shrink-0 text-ink-mute" />
             <input
@@ -74,11 +75,11 @@ export default function DesktopHeader() {
           <Link
             to="/wishlist"
             aria-label="Saqlanganlar"
-            className="relative grid h-11 w-11 place-items-center rounded-full border border-black/[0.07] bg-white text-ink transition hover:border-black/20"
+            className="relative grid h-11 w-11 place-items-center rounded-full border border-black/[0.07] bg-white text-ink transition hover:border-brand/40 hover:text-brand-700"
           >
             <Heart size={17} strokeWidth={1.9} />
             {count > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-ink px-1 text-[9.5px] font-bold text-white">
+              <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[9.5px] font-bold text-white">
                 {count}
               </span>
             )}
@@ -86,14 +87,22 @@ export default function DesktopHeader() {
 
           <Link
             to="/profile"
-            className="hidden h-11 items-center rounded-full px-3 text-[13px] font-semibold text-ink-soft transition hover:text-ink xl:flex"
+            aria-label="Kabinet"
+            className="grid h-11 w-11 place-items-center rounded-full border border-black/[0.07] bg-white text-ink transition hover:border-brand/40 hover:text-brand-700 lg:grid xl:hidden"
+          >
+            <UserRound size={17} strokeWidth={1.9} />
+          </Link>
+
+          <Link
+            to="/profile"
+            className="hidden h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-ink-soft transition hover:bg-white hover:text-brand-700 xl:flex"
           >
             Kabinet
           </Link>
 
           <Link
             to="/tours"
-            className="group flex h-11 items-center gap-2 rounded-full bg-ink pl-5 pr-4 text-[13px] font-semibold text-white transition hover:bg-ink-soft"
+            className="group flex h-11 items-center gap-2 rounded-full bg-brand pl-5 pr-4 text-[13px] font-semibold text-white shadow-[0_10px_24px_-12px_rgba(10,127,224,0.9)] transition hover:bg-brand-700"
           >
             Sayohat rejalash
             <ArrowUpRight

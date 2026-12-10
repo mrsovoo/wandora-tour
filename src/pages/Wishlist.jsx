@@ -17,7 +17,7 @@ function EmptyWishlist({ compact = false }) {
     >
       <span className="relative grid h-16 w-16 place-items-center rounded-full bg-white ring-line">
         <Heart size={24} strokeWidth={1.6} className="text-ink" />
-        <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-accent" />
+        <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-brand" />
       </span>
       <h2 className="mt-5 text-[20px] font-bold tracking-[-0.035em]">
         Hozircha bo‘sh
@@ -81,7 +81,7 @@ export default function Wishlist() {
     <>
       {/* Mobile */}
       <div className="lg:hidden">
-        <div className="mx-auto w-full max-w-[480px] px-5 pt-[max(26px,env(safe-area-inset-top))]">
+        <div className="mx-auto w-full max-w-[480px] px-5 sm:max-w-[640px] md:max-w-[760px] pt-[max(26px,env(safe-area-inset-top))]">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
             — Sizning ro‘yxatingiz
           </p>
@@ -110,7 +110,7 @@ export default function Wishlist() {
                   Barchasi
                 </Link>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {destinations.slice(0, 4).map((destination) => (
                   <DestinationCard
                     key={destination.slug}
@@ -127,7 +127,7 @@ export default function Wishlist() {
                   <h2 className="mt-7 text-[16px] font-bold tracking-[-0.03em]">
                     Yo‘nalishlar
                   </h2>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {savedPlaces.map((destination) => (
                       <DestinationCard
                         key={destination.slug}

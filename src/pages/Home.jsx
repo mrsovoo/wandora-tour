@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Leaf, MapPin, Search, Star, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Leaf, MapPin, PenLine, Search, Star, Users } from "lucide-react";
 import DestinationCard from "../components/DestinationCard";
 import usePageTitle from "../hooks/usePageTitle";
 import FilterChips from "../components/FilterChips";
@@ -8,8 +8,10 @@ import FiltersSheet from "../components/FiltersSheet";
 import MobileSearchBar from "../components/MobileSearchBar";
 import SmartImage from "../components/SmartImage";
 import TourCard from "../components/TourCard";
+import PostCard from "../components/PostCard";
 import HeartButton from "../components/HeartButton";
 import { destinations, regions, tours } from "../data/travel";
+import { useApp } from "../store/AppContext";
 
 /* ------------------------------------------------------------------ */
 /* Shared bits                                                         */
@@ -129,6 +131,7 @@ function FeaturedCarousel({ items }) {
 function MobileHome() {
   usePageTitle("Keyingi ufqingiz");
   const navigate = useNavigate();
+  const { posts } = useApp();
   const [region, setRegion] = useState("Osiyo");
   const [sort, setSort] = useState("Tavsiya etilgan");
   const [query, setQuery] = useState("");
@@ -143,7 +146,7 @@ function MobileHome() {
 
   return (
     <div className="lg:hidden">
-      <div className="mx-auto w-full max-w-[480px] px-5 pt-[max(26px,env(safe-area-inset-top))]">
+      <div className="mx-auto w-full max-w-[480px] px-5 sm:max-w-[640px] md:max-w-[760px] pt-[max(26px,env(safe-area-inset-top))]">
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-[25px] font-bold leading-none tracking-[-0.04em]">
@@ -192,8 +195,18 @@ function MobileHome() {
           className="-mx-5 mt-3.5 px-5"
         />
 
-        <div className="mt-4">
+        <div className="mt-4 sm:hidden">
           <FeaturedCarousel key={`${region}-${sort}`} items={items} />
+        </div>
+
+        <div className="mt-4 hidden gap-3 sm:grid sm:grid-cols-2 md:grid-cols-3">
+          {items.map((destination) => (
+            <DestinationCard
+              key={destination.slug}
+              destination={destination}
+              className="aspect-[3/3.6]"
+            />
+          ))}
         </div>
 
         <div className="mt-8 flex items-end justify-between">
@@ -222,6 +235,40 @@ function MobileHome() {
           <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white">
             <ArrowRight size={16} />
           </span>
+        </Link>
+
+        <div className="mt-9 flex items-end justify-between">
+          <h2 className="text-[20px] font-bold tracking-[-0.035em]">Yangiliklar</h2>
+          <Link
+            to="/news"
+            className="text-[12px] font-semibold text-ink underline decoration-ink/30 underline-offset-4"
+          >
+            Barchasi
+          </Link>
+        </div>
+
+        <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
+          {posts.slice(0, 4).map((post) => (
+            <PostCard key={post.id} post={post} variant="rail" />
+          ))}
+        </div>
+
+        <Link
+          to="/studio"
+          className="mt-4 flex items-center gap-3 rounded-[20px] border border-brand/20 bg-brand-50/70 p-3.5"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white">
+            <PenLine size={15} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11.5px] font-bold text-brand-800">
+              Kontent studiyasi
+            </span>
+            <span className="block text-[10px] text-brand-700/80">
+              Post yozing — sayt va Telegram kanalga chiqadi
+            </span>
+          </span>
+          <ArrowUpRight size={15} className="shrink-0 text-brand-700" />
         </Link>
       </div>
 
@@ -350,6 +397,7 @@ function HeroSearch() {
 }
 
 function DesktopHome() {
+  const { posts } = useApp();
   const [region, setRegion] = useState("Hammasi");
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
@@ -383,7 +431,7 @@ function DesktopHome() {
 
           <div className="relative flex h-full flex-col justify-end p-10 xl:p-14">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/90 backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-400" />
               Kichik guruhlarda sayohat
             </span>
 
@@ -420,13 +468,13 @@ function DesktopHome() {
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-3">
               <span className="flex items-center gap-1 text-[11px] font-semibold text-white">
-                <Star size={11} className="fill-accent text-accent" /> 5.0
+                <Star size={11} className="fill-star text-star" /> 5.0
                 <span className="ml-1 font-medium text-white/55">· 7 kun</span>
               </span>
               <Link
                 to="/destinations/bali"
                 aria-label="Balini ko‘rish"
-                className="grid h-8 w-8 place-items-center rounded-full bg-white text-ink transition hover:bg-accent"
+                className="grid h-8 w-8 place-items-center rounded-full bg-white text-ink transition hover:bg-brand hover:text-white"
               >
                 <ArrowUpRight size={15} />
               </Link>
@@ -547,12 +595,12 @@ function DesktopHome() {
                   to="/tours"
                   className="group relative flex min-h-[234px] flex-col justify-between overflow-hidden rounded-[28px] bg-ink p-6 text-white"
                 >
-                  <div className="absolute -right-10 -top-14 h-40 w-40 rounded-full bg-accent/15 blur-2xl transition group-hover:bg-accent/25" />
+                  <div className="absolute -right-10 -top-14 h-40 w-40 rounded-full bg-brand/20 blur-2xl transition group-hover:bg-brand/30" />
                   <div className="flex items-center justify-between">
                     <span className="rounded-full border border-white/20 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/70">
                       To‘liq ro‘yxat
                     </span>
-                    <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-ink transition group-hover:bg-accent">
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-ink transition group-hover:bg-brand group-hover:text-white">
                       <ArrowUpRight size={16} />
                     </span>
                   </div>
@@ -597,6 +645,35 @@ function DesktopHome() {
           <div className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {tours.slice(0, 3).map((tour) => (
               <TourCard key={tour.id} tour={tour} />
+            ))}
+          </div>
+        </section>
+
+        {/* News */}
+        <section className="mt-20">
+          <div className="flex items-end justify-between gap-6">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
+                — Kanal va sayt
+              </p>
+              <h2 className="mt-3 text-[34px] font-bold tracking-[-0.045em]">
+                Yangiliklar va yangi marshrutlar.
+              </h2>
+            </div>
+            <Link
+              to="/news"
+              className="group flex shrink-0 items-center gap-2 text-[12.5px] font-semibold"
+            >
+              Barcha postlar
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
+                <ArrowUpRight size={15} />
+              </span>
+            </Link>
+          </div>
+
+          <div className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {posts.slice(0, 3).map((post) => (
+              <PostCard key={post.id} post={post} />
             ))}
           </div>
         </section>
@@ -665,7 +742,7 @@ function DesktopHome() {
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
                   to="/tours"
-                  className="flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[12.5px] font-semibold text-ink transition hover:bg-accent"
+                  className="flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[12.5px] font-semibold text-ink transition hover:bg-brand-100"
                 >
                   Barcha safarlar <ArrowUpRight size={15} />
                 </Link>

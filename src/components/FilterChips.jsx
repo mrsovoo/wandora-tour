@@ -21,7 +21,7 @@ export default function FilterChips({
             onClick={() => onChange(item)}
             className={`${sizing} shrink-0 whitespace-nowrap rounded-full font-semibold transition duration-300 ${
               active
-                ? "bg-ink text-white shadow-[0_10px_24px_-14px_rgba(16,17,19,0.9)]"
+                ? "bg-brand text-white shadow-[0_10px_24px_-14px_rgba(10,127,224,0.9)]"
                 : "border border-black/[0.06] bg-white text-ink-soft hover:border-black/15 hover:text-ink"
             }`}
           >

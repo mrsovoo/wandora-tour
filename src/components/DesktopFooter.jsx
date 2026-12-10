@@ -19,7 +19,8 @@ const columns = [
       { label: "Bizning hikoya", to: "/#about" },
       { label: "Mahalliy gidlar", to: "/#about" },
       { label: "Karyera", to: "/#about" },
-      { label: "Jurnal", to: "/#about" },
+      { label: "Yangiliklar", to: "/news" },
+      { label: "Kontent studiyasi", to: "/studio" },
     ],
   },
   {
@@ -73,12 +74,12 @@ export default function DesktopFooter() {
                 <button
                   type="submit"
                   aria-label="Obuna bo‘lish"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-ink transition hover:bg-accent"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-ink transition hover:bg-brand hover:text-white"
                 >
                   <ArrowRight size={16} />
                 </button>
               </form>
-              <p className="mt-2 h-4 text-[11px] text-accent">
+              <p className="mt-2 h-4 text-[11px] text-brand-300">
                 {sent ? "Ro‘yxatdasiz — yakshanbada ko‘rishguncha." : ""}
               </p>
             </div>
