@@ -102,7 +102,7 @@ function MobileTours() {
 
   return (
     <div className="lg:hidden">
-      <div className="mx-auto w-full max-w-[480px] px-5 pt-[max(26px,env(safe-area-inset-top))]">
+      <div className="mx-auto w-full max-w-[480px] px-5 sm:max-w-[640px] md:max-w-[760px] pt-[max(26px,env(safe-area-inset-top))]">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
           — Kashf etish
         </p>
@@ -154,7 +154,7 @@ function MobileTours() {
             <EmptyResults onReset={reset} />
           </div>
         ) : (
-          <div className="mt-3.5 grid grid-cols-2 gap-3">
+          <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {places.map((destination) => (
               <DestinationCard
                 key={destination.slug}

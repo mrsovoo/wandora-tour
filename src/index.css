@@ -12,11 +12,11 @@
     -webkit-tap-highlight-color: transparent;
   }
   ::selection {
-    background: #101113;
+    background: #0a7fe0;
     color: #fff;
   }
   :focus-visible {
-    outline: 2px solid #9bbf3a;
+    outline: 2px solid #0a7fe0;
     outline-offset: 2px;
   }
   input,

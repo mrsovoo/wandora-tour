@@ -308,7 +308,7 @@ function MobileDestination({ destination, related, onBook, onTour }) {
               <p className="text-[12.5px] font-bold">{destination.guide.name}</p>
               <p className="mt-0.5 text-[10.5px] text-ink-mute">{destination.guide.role}</p>
             </div>
-            <span className="ml-auto rounded-full bg-accent/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em]">
+            <span className="ml-auto rounded-full bg-brand-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-brand-800">
               Mahalliy
             </span>
           </div>
@@ -500,7 +500,7 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
                   {destination.guide.role} · {destination.city}
                 </p>
               </div>
-              <span className="ml-auto rounded-full bg-accent/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em]">
+              <span className="ml-auto rounded-full bg-brand-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-brand-800">
                 Mahalliy gid
               </span>
             </div>

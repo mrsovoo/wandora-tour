@@ -11,34 +11,34 @@ const tabs = [
 export default function BottomTabBar() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 lg:hidden">
-      <div className="mx-auto w-full max-w-[480px] px-4 pb-[max(14px,env(safe-area-inset-bottom))]">
-        <nav className="pointer-events-auto flex h-[76px] items-center rounded-[34px] bg-ink px-2 shadow-nav">
+      <div className="mx-auto w-full max-w-[480px] px-4 pb-[max(12px,env(safe-area-inset-bottom))] sm:max-w-[560px]">
+        <nav className="pointer-events-auto flex h-[74px] items-center gap-1 rounded-[32px] border border-white/10 bg-ink px-2 shadow-nav">
           {tabs.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               aria-label={label}
-              className="group flex h-full flex-1 flex-col items-center justify-center gap-[5px]"
+              className="group flex h-full flex-1 flex-col items-center justify-center gap-[6px] rounded-[24px]"
             >
               {({ isActive }) => (
                 <>
                   <span
                     className={`grid h-8 w-8 place-items-center rounded-full transition duration-300 ${
                       isActive
-                        ? "bg-white/10 text-white"
-                        : "text-white/40 group-active:scale-95"
+                        ? "bg-brand text-white shadow-[0_6px_14px_-6px_rgba(10,127,224,0.9)]"
+                        : "text-white/45 group-active:scale-95 group-hover:text-white/70"
                     }`}
                   >
                     <Icon
                       size={19}
-                      strokeWidth={isActive ? 2.1 : 1.8}
+                      strokeWidth={isActive ? 2.2 : 1.9}
                       className={isActive ? "fill-white/15" : ""}
                     />
                   </span>
                   <span
                     className={`text-[9.5px] font-semibold leading-none tracking-[0.01em] transition ${
-                      isActive ? "text-white" : "text-white/40"
+                      isActive ? "text-white" : "text-white/45"
                     }`}
                   >
                     {label}

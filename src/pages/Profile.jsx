@@ -12,6 +12,8 @@ import {
   ShieldCheck,
   Star,
   Users,
+  PenLine,
+  Send,
 } from "lucide-react";
 import SmartImage from "../components/SmartImage";
 import usePageTitle from "../hooks/usePageTitle";
@@ -58,7 +60,7 @@ function Toggle({ checked, onChange, label, description }) {
       </span>
       <span
         className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-          checked ? "bg-ink" : "bg-ink/15"
+          checked ? "bg-brand" : "bg-ink/15"
         }`}
       >
         <span
@@ -132,7 +134,7 @@ function MobileProfile({ saved }) {
 
   return (
     <div className="lg:hidden">
-      <div className="mx-auto w-full max-w-[480px] px-5 pt-[max(26px,env(safe-area-inset-top))]">
+      <div className="mx-auto w-full max-w-[480px] px-5 sm:max-w-[640px] md:max-w-[760px] pt-[max(26px,env(safe-area-inset-top))]">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
@@ -158,7 +160,7 @@ function MobileProfile({ saved }) {
               className="h-[84px] w-[84px] rounded-full"
             />
             <span className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-ink text-white">
-              <Star size={12} className="fill-accent text-accent" />
+              <Star size={12} className="fill-star text-star" />
             </span>
           </div>
           <h2 className="mt-4 text-[18px] font-bold tracking-[-0.03em]">Andrew Miller</h2>
@@ -195,7 +197,7 @@ function MobileProfile({ saved }) {
             className="h-[104px] w-[92px] shrink-0 rounded-[18px]"
           />
           <div className="flex min-w-0 flex-1 flex-col px-3 py-1.5">
-            <span className="w-fit rounded-full bg-accent/30 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]">
+            <span className="w-fit rounded-full bg-brand-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-brand-800">
               {nextTrip.status}
             </span>
             <h3 className="mt-1.5 truncate text-[14.5px] font-bold tracking-[-0.02em]">
@@ -283,6 +285,22 @@ function MobileProfile({ saved }) {
           </a>
         </div>
 
+        <Link
+          to="/studio"
+          className="mt-5 flex items-center gap-3 rounded-[22px] bg-ink p-4 text-white"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand">
+            <PenLine size={16} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12px] font-bold">Kontent studiyasi</span>
+            <span className="block text-[10px] text-white/55">
+              Post yozing — sayt va Telegram kanalga chiqadi
+            </span>
+          </span>
+          <Send size={15} className="shrink-0 text-white/70" />
+        </Link>
+
         <p className="mt-7 text-center text-[10px] text-ink-mute">
           Wandora · 1.0.0 versiya · shoshilmas sayohatchilar uchun
         </p>
@@ -320,7 +338,7 @@ function DesktopProfile({ saved }) {
                   className="h-[220px] w-full sm:h-full"
                 />
                 <div className="p-6">
-                  <span className="rounded-full bg-accent/30 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em]">
+                  <span className="rounded-full bg-brand-100 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-brand-800">
                     {nextTrip.status}
                   </span>
                   <h2 className="mt-3 text-[24px] font-bold tracking-[-0.035em]">
@@ -420,7 +438,7 @@ function DesktopProfile({ saved }) {
                   className="h-[88px] w-[88px] rounded-full"
                 />
                 <span className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-ink text-white">
-                  <Star size={12} className="fill-accent text-accent" />
+                  <Star size={12} className="fill-star text-star" />
                 </span>
               </div>
               <h2 className="mt-4 text-[19px] font-bold tracking-[-0.03em]">
@@ -470,6 +488,21 @@ function DesktopProfile({ saved }) {
                 <ArrowUpRight size={15} className="ml-auto text-ink-mute" />
               </a>
             </div>
+
+            <Link
+              to="/studio"
+              className="flex items-center justify-between gap-4 rounded-[24px] bg-brand p-5 text-white shadow-[0_18px_40px_-24px_rgba(10,127,224,0.9)]"
+            >
+              <div>
+                <p className="text-[13px] font-bold">Kontent studiyasi</p>
+                <p className="mt-0.5 text-[10.5px] text-white/70">
+                  Post yozing — sayt va kanalga chiqarish
+                </p>
+              </div>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15">
+                <PenLine size={16} />
+              </span>
+            </Link>
 
             <Link
               to="/wishlist"

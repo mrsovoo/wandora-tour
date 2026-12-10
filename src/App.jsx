@@ -4,6 +4,8 @@ import BottomTabBar from "./components/BottomTabBar";
 import DesktopFooter from "./components/DesktopFooter";
 import DesktopHeader from "./components/DesktopHeader";
 import Destination from "./pages/Destination";
+import News from "./pages/News";
+import Studio from "./pages/Studio";
 import Home from "./pages/Home";
 import Profile from "./pages/Profile";
 import Tours from "./pages/Tours";
@@ -52,6 +54,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tours" element={<Tours />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/studio" element={<Studio />} />
           <Route path="/destinations/:slug" element={<Destination />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/profile" element={<Profile />} />

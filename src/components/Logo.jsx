@@ -1,38 +1,35 @@
 import { Link } from "react-router-dom";
 
+/**
+ * Wandora Tour logo.
+ * tone="dark"  → logo with charcoal wordmark (light surfaces)
+ * tone="light" → logo with white wordmark (dark surfaces)
+ * compact      → bird mark only
+ */
 export default function Logo({ tone = "dark", className = "", compact = false }) {
-  const dark = tone === "dark";
+  const src = compact
+    ? "/brand/wandora-mark.png"
+    : tone === "dark"
+    ? "/brand/wandora-logo.png"
+    : "/brand/wandora-logo-light.png";
+
   return (
     <Link
       to="/"
-      aria-label="Wandora — bosh sahifa"
-      className={`group inline-flex items-center gap-2.5 ${className}`}
+      aria-label="Wandora Tour — bosh sahifa"
+      className={`group inline-flex shrink-0 items-center ${className}`}
     >
-      <span
-        className={`relative grid h-9 w-9 place-items-center overflow-hidden rounded-[12px] transition group-hover:rotate-[-6deg] ${
-          dark ? "bg-ink text-white" : "bg-white text-ink"
-        }`}
-      >
-        <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" aria-hidden="true">
-          <path
-            d="M12 2.4c3.1 3.2 4.7 6.3 4.7 9.4 0 3.4-2 6.2-4.7 9.8-2.7-3.6-4.7-6.4-4.7-9.8 0-3.1 1.6-6.2 4.7-9.4Z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
-          <circle cx="12" cy="11.6" r="1.9" fill="currentColor" />
-        </svg>
-      </span>
-      {!compact && (
-        <span
-          className={`text-[19px] font-extrabold lowercase leading-none tracking-[-0.05em] ${
-            dark ? "text-ink" : "text-white"
-          }`}
-        >
-          wandora
-          <span className="text-[#9bbf3a]">.</span>
-        </span>
-      )}
+      <img
+        src={src}
+        alt="Wandora Tour"
+        width={compact ? 40 : 140}
+        height={40}
+        className={
+          compact
+            ? "h-10 w-10 transition duration-300 group-hover:-rotate-3"
+            : "h-[38px] w-auto transition duration-300 group-hover:opacity-90"
+        }
+      />
     </Link>
   );
 }

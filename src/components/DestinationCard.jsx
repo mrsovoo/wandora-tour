@@ -21,20 +21,20 @@ export default function DestinationCard({
         className="absolute inset-0"
         imgClassName="scale-[1.01] transition-transform duration-[1200ms] ease-out group-hover:scale-[1.07]"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/25" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20" />
       <HeartButton
         id={`dest:${destination.slug}`}
         className="absolute right-4 top-4 z-20"
       />
 
       <div className={`absolute inset-x-0 bottom-0 z-10 ${featured ? "p-7" : "p-4 lg:p-5"}`}>
-        <p className={`uppercase tracking-[0.18em] text-white/60 ${featured ? "text-[9.5px]" : "text-[8.5px] lg:text-[9.5px]"}`}>
+        <p className={`uppercase tracking-[0.18em] text-white/85 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)] ${featured ? "text-[9.5px]" : "text-[8.5px] lg:text-[9.5px]"}`}>
           {featured
             ? `${destination.country} · ${destination.region}`
             : destination.country}
         </p>
         <h3
-          className={`mt-1.5 font-bold leading-[1.02] tracking-[-0.035em] text-white ${
+          className={`mt-1.5 font-bold leading-[1.02] tracking-[-0.035em] text-white drop-shadow-[0_1px_10px_rgba(0,0,0,0.35)] ${
             featured ? "text-[34px] xl:text-[40px]" : "text-[21px] lg:text-[23px]"
           }`}
         >
