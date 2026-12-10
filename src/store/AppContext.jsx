@@ -11,7 +11,15 @@ const KEYS = {
   admin: "wandora:admin",
 };
 
-const defaultChannel = { handle: "@wandoratour", title: "Wandora Tour" };
+const envChannel =
+  (import.meta.env.VITE_TELEGRAM_CHANNEL || "").trim() || "@wandoratour";
+const defaultChannel = {
+  handle:
+    envChannel.startsWith("@") || envChannel.startsWith("-")
+      ? envChannel
+      : `@${envChannel}`,
+  title: "Wandora Tour",
+};
 
 /** Demo admin account — replace with the real API in production. */
 export const DEMO_ADMIN = {

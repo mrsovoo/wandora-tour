@@ -177,9 +177,12 @@ turadi — brauzerga hech qachon chiqmaydi:
 ```bash
 # 1. @BotFather orqali bot yarating va tokenni oling.
 # 2. Botni kanalga administrator qilib, "post messages" huquqini bering.
-TELEGRAM_BOT_TOKEN=123456:ABC... TELEGRAM_CHANNEL_ID=@wandoratour \
-  node server/publish.mjs          # http://0.0.0.0:8787/api/publish
+# 3. .env ga TELEGRAM_BOT_TOKEN va TELEGRAM_CHANNEL_ID ni yozing.
+npm run publish                    # http://0.0.0.0:8787/api/publish
 ```
+
+`server/publish.mjs` `.env` ni o‘zi o‘qiydi (qo‘shimcha kutubxonasiz); haqiqiy
+muhit o‘zgaruvchilari fayldagidan ustun turadi.
 
 So‘ng saytni endpoint bilan yig‘ing:
 
@@ -203,16 +206,36 @@ Plus Jakarta Sans (self-hosted via Fontsource).
 ## Run it
 
 ```bash
+cp .env.example .env   # ixtiyoriy: Telegram endpoint/kanal va server porti
 npm install
-npm run dev      # http://localhost:5173
+npm run dev            # http://localhost:5173
 npm run build
-npm run preview
+npm run preview        # dist/ ni 4173 da ko‘rsatadi
 ```
 
 Node 18+ recommended. There is no backend for the demo: destinations, tours and
 reviews live in `src/data/travel.js`; accounts (with the demo OTP), applications
 and admin sessions are kept in `localStorage`. The optional Telegram publisher in
 `server/` is the only server-side piece.
+
+### Env
+
+`.env.example` — barcha o‘zgaruvchilarning izohli namunasi; `.env` esa sizning
+lokal qiymatlaringiz va u gitga tushmaydi. `VITE_*` qiymatlar build vaqtida
+brauzerga chiqadi, shuning uchun ularga token yoki parol yozmang. Bot tokeni
+faqat `server/publish.mjs` da, ya’ni serverda ishlatiladi.
+
+| Fayl | Kim o‘qiydi | Nima uchun |
+| --- | --- | --- |
+| `VITE_TELEGRAM_ENDPOINT` | brauzer | publish server manzili; bo‘sh bo‘lsa demo rejim |
+| `VITE_TELEGRAM_CHANNEL` | brauzer | studiyadagi standart kanal |
+| `PORT` | server | publish server porti (`8787`) |
+| `TELEGRAM_BOT_TOKEN` | server | BotFather tokeni |
+| `TELEGRAM_CHANNEL_ID` | server | standart kanal |
+| `ALLOWED_ORIGIN` | server | CORS origin |
+
+To‘liq jadval, papka tuzilishi va deploy qo‘llanmasi:
+[docs/ARXITEKTURA.md](docs/ARXITEKTURA.md).
 
 ## Structure
 
@@ -234,6 +257,8 @@ public/
   flags/               country flags (SVG)
   icons/               installable app icons
   manifest.webmanifest
+.env.example           muhit o‘zgaruvchilari namunasi (izohlar bilan)
+docs/ARXITEKTURA.md    papka, marshrut, ma’lumot oqimi, env va deploy
 ```
 
 ## Language

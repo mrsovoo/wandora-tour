@@ -1,0 +1,284 @@
+# Loyiha arxitekturasi
+
+Wandora Tour — bitta React (Vite) kod bazasidan yig‘iladigan, lekin uch xil
+yuzada ishlaydigan sayt:
+
+1. **Telefonda** — ilova ko‘rinishi (tab bar, sheet oynalar, swipe karusel).
+2. **Kompyuterda** — oddiy sayt (sticky header, hero, grid, footer).
+3. **Admin panel** — `admin.wandoratour.uz` yoki `/admin` orqali ochiladi.
+
+Bu hujjat papkalar, marshrutlar, ma’lumot oqimi va env sozlamalarini tushuntiradi.
+
+---
+
+## 1. Bir qarashda
+
+| Qatlam | Texnologiya | Vazifa |
+| --- | --- | --- |
+| Ko‘rinish | React 18 + Tailwind CSS 3 | sahifalar, komponentlar, responsive shell |
+| Routing | React Router 6 | SPA marshrutlari, scroll boshqaruvi |
+| Ma’lumot (demo) | `src/data/*.js` + `localStorage` | yo‘nalishlar, postlar, akkaunt, arizalar |
+| Build | Vite 5 | dev server, `dist/` yig‘ish, `VITE_*` env |
+| Server (ixtiyoriy) | Node `http` | Telegram kanalga post yuborish |
+
+Muhim tamoyil: **brauzerda maxfiy kalit yo‘q**. Bot tokeni faqat
+`server/publish.mjs` da turadi. Demo rejimda server umuman kerak emas.
+
+---
+
+## 2. Papka strukturasi
+
+```text
+.
+├─ index.html                # <head>: title, favicon, manifest, OG teglar
+├─ vite.config.js            # React plugin, host/allowedHosts, 5173 port
+├─ tailwind.config.js        # brand ranglar, shrift, soyalar
+├─ postcss.config.js
+├─ .env.example              # env namunasi (gitga tushadi)
+├─ .env                      # sizning qiymatlaringiz (gitga tushmaydi)
+│
+├─ src/
+│  ├─ main.jsx               # React root + BrowserRouter + AppProvider
+│  ├─ App.jsx                # host switch (site/admin), routes, header/footer
+│  ├─ index.css              # Tailwind qatlamlari, global stillar
+│  │
+│  ├─ pages/                 # sayt sahifalari
+│  │  ├─ Home.jsx            # mobil greeting + desktop hero
+│  │  ├─ Tours.jsx           # katalog, filtr, saralash
+│  │  ├─ Destination.jsx     # yo‘nalish detali + ariza oqimi
+│  │  ├─ News.jsx            # kanal postlari
+│  │  ├─ Studio.jsx          # kontent studiyasi (post yozish)
+│  │  ├─ Wishlist.jsx        # saqlanganlar
+│  │  ├─ Profile.jsx         # akkaunt + arizalar tarixi
+│  │  └─ Auth.jsx            # kirish/ro‘yxatdan o‘tish + OTP
+│  │
+│  ├─ admin/                 # admin panel (alohida shell)
+│  │  ├─ AdminApp.jsx        # login, sidebar, section switch
+│  │  ├─ AdminLogin.jsx      # demo email/parol
+│  │  ├─ Dashboard.jsx       # bugungi ko‘rsatkichlar
+│  │  ├─ Applications.jsx    # arizalar inbox, status, CSV, drawer
+│  │  ├─ UsersSection.jsx    # mijozlar
+│  │  ├─ SettingsSection.jsx # kanal va demo sozlamalari
+│  │  └─ status.js           # status nomlari/ranglari
+│  │
+│  ├─ components/            # qayta ishlatiladigan UI
+│  │  ├─ DesktopHeader.jsx, DesktopFooter.jsx, MobileMenu.jsx
+│  │  ├─ BottomTabBar.jsx, MobileSearchBar.jsx
+│  │  ├─ DestinationCard.jsx, TourCard.jsx, PostCard.jsx
+│  │  ├─ BookingSheet.jsx    # ariza formasi (sheet)
+│  │  ├─ FiltersSheet.jsx, FilterChips.jsx
+│  │  ├─ HeartButton.jsx, Logo.jsx, Flag.jsx, SmartImage.jsx
+│  │
+│  ├─ store/AppContext.jsx   # yagona store: saved, posts, users, arizalar...
+│  ├─ lib/publish.js         # kanal matni, share link, endpoint klienti
+│  ├─ data/travel.js         # yo‘nalishlar, turlar, narxlar, yordamchilar
+│  ├─ data/news.js           # boshlang‘ich postlar, sana formatlash
+│  └─ hooks/usePageTitle.js  # "Wandora Tour — <sahifa>"
+│
+├─ server/publish.mjs        # Telegram bot servisi (.env o‘qiydi)
+│
+├─ public/
+│  ├─ brand/                 # logo: to‘liq, light, mark (SVG + PNG)
+│  ├─ images/                # sayt fotografiyalari
+│  ├─ flags/                 # davlat bayroqlari
+│  ├─ icons/                 # PWA ikonkalari
+│  ├─ favicon.svg, favicon.png
+│  ├─ manifest.webmanifest
+│  └─ _redirects             # Netlify SPA fallback
+│
+└─ docs/                     # preview rasmlari va shu hujjat
+```
+
+**Qoida:** sahifa — `pages/`, qayta ishlatiladigan qism — `components/`, global
+holat — `store/`, sof funksiyalar — `lib/`, kontent — `data/`. Yangi kod shu
+chegaralarga tayansin.
+
+---
+
+## 3. Marshrutlar
+
+| URL | Fayl | Izoh |
+| --- | --- | --- |
+| `/` | `pages/Home.jsx` | mobil greeting yoki desktop hero |
+| `/tours` | `pages/Tours.jsx` | barcha safarlar, filtr + sort |
+| `/destinations/:slug` | `pages/Destination.jsx` | galereya, ma’lumot, ariza |
+| `/news` | `pages/News.jsx` | kanal postlari |
+| `/studio` | `pages/Studio.jsx` | post yozish va chop etish |
+| `/wishlist` | `pages/Wishlist.jsx` | saqlangan yo‘nalishlar |
+| `/profile` | `pages/Profile.jsx` | akkaunt, arizalar |
+| `/kirish` | `pages/Auth.jsx` | kirish/ro‘yxat + OTP |
+| `/admin` (yoki `admin.*` host) | `admin/AdminApp.jsx` | admin shell |
+| `*` | `pages/Home.jsx` | noma’lum URL → bosh sahifa |
+
+Admin panel ichidagi bo‘limlar URL emas, `AdminApp` state’i orqali almashadi.
+`admin.` bilan boshlanadigan har qanday host avtomatik admin shellni ko‘rsatadi.
+
+---
+
+## 4. Ma’lumot oqimi
+
+```text
+data/travel.js ──► sahifalar ──► AppContext ──► localStorage
+                                      │
+                                      ├─ arizalar ──► Profile / Admin
+                                      └─ postlar  ──► News / Studio
+
+Studio ──► lib/publish.js ──► POST /api/publish ──► Telegram Bot API
+```
+
+### 4.1. Statik kontent
+
+- `src/data/travel.js` — yo‘nalishlar, turlar, narxlar, davomiylik, reyting.
+- `src/data/news.js` — boshlang‘ich postlar va sana formatlash.
+- Narx yoki tavsifni o‘zgartirish uchun faqat shu fayllar tahrirlanadi.
+
+### 4.2. `AppContext` — yagona store
+
+`src/store/AppContext.jsx` quyidagi holatlarni saqlaydi va `localStorage` bilan
+sinxronlaydi:
+
+| Kalit | Nima saqlanadi |
+| --- | --- |
+| `wandora:saved` | saqlangan yo‘nalishlar (slug ro‘yxati) |
+| `wandora:posts` | studioda yozilgan postlar |
+| `wandora:channel` | kanal nomi va handle |
+| `wandora:users` | ro‘yxatdan o‘tgan akkauntlar |
+| `wandora:session` | faol sessiya (demo) |
+| `wandora:applications` | barcha arizalar |
+| `wandora:admin` | admin sessiyasi (demo) |
+
+### 4.3. Kirish va OTP (demo)
+
+1. `/kirish` — ism, email, telefon.
+2. 6 xonali kod ekranda ko‘rsatiladi (SMS yuborilmaydi), 5 daqiqa amal qiladi.
+3. Tasdiqlangach akkaunt `wandora:users` ga, sessiya `wandora:session` ga yoziladi.
+4. Ariza formasi shu akkauntdan ism/telefon/emailni oldindan to‘ldiradi.
+
+### 4.4. Ariza (application)
+
+```js
+{
+  id, name, email, phone, tripTitle, destination, date, guests, total, note,
+  status: "new" | "contacted" | "confirmed" | "cancelled",
+  adminNote, createdAt, statusUpdatedAt, userId
+}
+```
+
+Ariza `wandora:applications` ga tushadi, profilda va admin inboxda darhol
+ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlaydi.
+
+### 4.5. Post va Telegram
+
+- `lib/publish.js` matnni yig‘adi (`channelMessage`), share link yasaydi.
+- `VITE_TELEGRAM_ENDPOINT` bo‘lsa — `POST { channel, text, photoUrl, siteUrl }`.
+- Endpoint bo‘lmasa — **demo rejim**: post saytga chiqadi, matn nusxalanadi.
+- Server tokenni `.env` dan oladi, brauzerga hech qachon qaytarmaydi.
+
+---
+
+## 5. Env o‘zgaruvchilari
+
+### 5.1. Qoidalar
+
+- `.env.example` — gitda, qiymatsiz namuna. `.env` — lokal, gitga tushmaydi.
+- `VITE_` prefiksli qiymatlar **build vaqtida** kodga singadi va brauzerda
+  ko‘rinadi. Ularga token, parol, API secret yozmang.
+- Maxfiy qiymatlar faqat serverda: `TELEGRAM_BOT_TOKEN` va hokazo.
+- Envni o‘zgartirgach dev serverni qayta ishga tushiring; productionda qayta
+  `npm run build` qiling.
+
+### 5.2. Hozir ishlatiladiganlar
+
+**Brauzer (Vite):**
+
+| Nomi | Majburiy? | Misol | Vazifa |
+| --- | --- | --- | --- |
+| `VITE_TELEGRAM_ENDPOINT` | yo‘q | `http://localhost:8787/api/publish` | bo‘sh bo‘lsa studiya demo rejimda |
+| `VITE_TELEGRAM_CHANNEL` | yo‘q | `@wandoratour` | studiyadagi standart kanal |
+
+**Server (Node):**
+
+| Nomi | Majburiy? | Misol | Vazifa |
+| --- | --- | --- | --- |
+| `PORT` | yo‘q | `8787` | publish server porti |
+| `TELEGRAM_BOT_TOKEN` | **ha** | `123456:ABC...` | BotFather tokeni |
+| `TELEGRAM_CHANNEL_ID` | yo‘q | `@wandoratour` | standart kanal |
+| `ALLOWED_ORIGIN` | yo‘q | `https://wandoratour.uz` | CORS origin (`*` — lokal) |
+| `ENV_FILE` | yo‘q | `.env.production` | boshqa env faylini o‘qish |
+
+### 5.3. Keyingi bosqichda qo‘shiladiganlar
+
+Bular hozir kodda **yo‘q** — real backendga o‘tishda kerak bo‘ladi:
+
+| Nomi | Qayerda | Vazifa |
+| --- | --- | --- |
+| `VITE_API_URL` | brauzer | REST/GraphQL backend manzili |
+| `VITE_SITE_URL` | brauzer | kanonik domen (share/OG linklar) |
+| `DATABASE_URL` | server | akkaunt, ariza, postlar bazasi |
+| `SESSION_SECRET` | server | httpOnly sessiya imzosi |
+| `SMS_API_KEY`, `SMS_SENDER` | server | haqiqiy OTP yuborish |
+| `S3_*` / `UPLOAD_*` | server | rasm yuklash |
+
+---
+
+## 6. Ishga tushirish
+
+```bash
+cp .env.example .env      # qiymatlarni to‘ldiring (yoki bo‘sh qoldiring)
+npm install
+npm run dev               # http://localhost:5173
+npm run build             # dist/
+npm run preview           # dist ni 4173 da ko‘rsatadi
+```
+
+Telegram bilan:
+
+```bash
+# .env ichida TELEGRAM_BOT_TOKEN va TELEGRAM_CHANNEL_ID
+npm run publish           # http://0.0.0.0:8787/api/publish
+
+# .env ichida VITE_TELEGRAM_ENDPOINT=http://localhost:8787/api/publish
+npm run dev
+```
+
+Production build:
+
+```bash
+VITE_TELEGRAM_ENDPOINT=https://api.wandoratour.uz/api/publish npm run build
+```
+
+---
+
+## 7. Deploy
+
+1. `npm run build` → `dist/` ni statik hostingga (Netlify/Vercel/CDN) yuklang.
+2. SPA fallback: `public/_redirects` (`/* /index.html 200`) yoki Vercel rewrite.
+3. `admin.wandoratour.uz` ni **o‘sha** `dist/` ga ulang (alohida build yo‘q).
+4. `server/publish.mjs` ni Node xizmatiga qo‘ying (HTTPS, `ALLOWED_ORIGIN` —
+   sayt domeni, token — hosting secret’i).
+5. Har muhit uchun alohida `.env`; build vaqtidagi `VITE_*` ni CI secret’idan
+   bering.
+
+---
+
+## 8. Yangi sahifa qo‘shish tartibi
+
+1. `src/pages/Yangi.jsx` yarating (mavjud sahifadan shell/sectionlarni oling).
+2. `src/App.jsx` ga `<Route path="/yangi" ... />` qo‘shing.
+3. `usePageTitle("Yangi")` bilan tab sarlavhasini bering.
+4. Navigatsiya: `DesktopHeader`, `MobileMenu`, `BottomTabBar` (kerak bo‘lsa).
+5. Ma’lumot kerak bo‘lsa — `data/` yoki `AppContext`; to‘g‘ridan-to‘g‘ri
+   `localStorage` ga murojaat qilmang.
+6. Mobil (≤1024px) va desktop ko‘rinishini alohida tekshiring.
+
+---
+
+## 9. Demo → production checklist
+
+- [ ] Admin parolini va OTP ni serverga ko‘chirish (httpOnly sessiya, rol tekshiruvi).
+- [ ] Ariza/akkaunt/postlarni umumiy bazaga yozish (hozir `localStorage`).
+- [ ] `VITE_API_URL` va API klientini qo‘shish.
+- [ ] OTP uchun haqiqiy SMS provayder.
+- [ ] Rate limit, spam himoyasi, CSV eksportni serverda qilish.
+- [ ] Rasm yuklashni object storage’ga o‘tkazish.
+- [ ] `VITE_TELEGRAM_ENDPOINT` ni production API’ga, tokenni secret’ga qo‘yish.

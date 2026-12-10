@@ -3,3 +3,8 @@ dist
 .DS_Store
 *.local
 .vite
+
+# env files (keep .env.example)
+.env
+.env.*
+!.env.example
