@@ -130,7 +130,7 @@ function FeaturedCarousel({ items }) {
 }
 
 function MobileHome() {
-  usePageTitle("Keyingi ufqingiz");
+  usePageTitle();
   const navigate = useNavigate();
   const { posts, user } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);

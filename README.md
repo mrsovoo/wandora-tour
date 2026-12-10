@@ -34,6 +34,11 @@ The Wandora Tour logo lives in `public/brand/` and is used as-is (1:1):
 | `wandora-logo-light.png` | white wordmark + light-blue “TOUR” on dark surfaces (footer) |
 | `wandora-mark.png` | bird mark for avatars, Telegram preview and app icons |
 
+The browser tab and the installable app use the mark on a charcoal rounded tile
+(`favicon.svg`, `favicon.png`, `icons/apple-touch-icon.png`, `icons/icon-192.png`,
+`icons/icon-512.png`), and the app/site name is **Wandora Tour** in the tab title,
+manifest, iOS home screen and `application-name`.
+
 Interface colours follow the logo: brand blue `#0a7fe0` (`brand-600`), deep
 `#0466bf` for hovers, tinted surfaces (`brand-50` / `brand-100`), charcoal ink
 `#14161a` and a cool background `#f2f6fb`. Amber `#f5b544` is reserved for star

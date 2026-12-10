@@ -32,7 +32,7 @@ export default function AdminApp() {
   const active = tabs.find((item) => item.key === tab) || tabs[0];
   const pending = applications.filter((item) => item.status === "new").length;
 
-  usePageTitle(`${active.label} — Wandora admin`);
+  usePageTitle(admin ? `admin: ${active.label}` : "admin: kirish");
 
   if (!admin) return <AdminLogin />;
 
