@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
-import { destinations, regions } from "../data/travel";
-
-const sortOptions = ["Recommended", "Top rated", "Price: low to high"];
+import { destinations, regions, sortOptions } from "../data/travel";
 
 export default function FiltersSheet({ open, onClose, region, sort, onApply }) {
   const [draftRegion, setDraftRegion] = useState(region);
@@ -22,7 +20,7 @@ export default function FiltersSheet({ open, onClose, region, sort, onApply }) {
   if (!open) return null;
 
   const resultCount = destinations.filter(
-    (destination) => draftRegion === "All" || destination.region === draftRegion
+    (destination) => draftRegion === "Hammasi" || destination.region === draftRegion
   ).length;
 
   return (
@@ -34,17 +32,17 @@ export default function FiltersSheet({ open, onClose, region, sort, onApply }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Filter destinations"
+        aria-label="Yo‘nalishlarni filtrlash"
         onClick={(event) => event.stopPropagation()}
         className="w-full max-w-[480px] animate-sheet-up rounded-t-[30px] bg-white p-6 pb-[max(28px,env(safe-area-inset-bottom))]"
       >
         <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-ink/15" />
         <div className="flex items-center justify-between">
-          <h2 className="text-[19px] font-bold tracking-[-0.03em]">Filters</h2>
+          <h2 className="text-[19px] font-bold tracking-[-0.03em]">Filtrlar</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close filters"
+            aria-label="Filtrlarni yopish"
             className="grid h-9 w-9 place-items-center rounded-full bg-shell text-ink-soft"
           >
             <X size={16} />
@@ -52,10 +50,10 @@ export default function FiltersSheet({ open, onClose, region, sort, onApply }) {
         </div>
 
         <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-mute">
-          Region
+          Hudud
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {["All", ...regions].map((item) => {
+          {["Hammasi", ...regions].map((item) => {
             const active = item === draftRegion;
             return (
               <button
@@ -75,7 +73,7 @@ export default function FiltersSheet({ open, onClose, region, sort, onApply }) {
         </div>
 
         <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.16em] text-ink-mute">
-          Sort by
+          Tartiblash
         </p>
         <div className="mt-2">
           {sortOptions.map((option) => {
@@ -108,7 +106,7 @@ export default function FiltersSheet({ open, onClose, region, sort, onApply }) {
           }}
           className="mt-6 h-[54px] w-full rounded-full bg-ink text-[13.5px] font-semibold text-white"
         >
-          Show {resultCount} places
+          {resultCount} ta joyni ko‘rsatish
         </button>
       </div>
     </div>

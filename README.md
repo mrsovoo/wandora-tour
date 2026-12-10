@@ -8,7 +8,8 @@ A single codebase that behaves like two products:
   booking search, an editorial destination grid, tour cards, a sticky booking
   panel and a full footer.
 
-Both views share the same data, wishlist and booking flow.
+Both views share the same data, wishlist and booking flow, and the whole
+interface is written in Uzbek (latin script).
 
 | Phone | Destination | Desktop |
 | --- | --- | --- |
@@ -17,8 +18,8 @@ Both views share the same data, wishlist and booking flow.
 ## What works
 
 - **Responsive shell** – below `1024px` the app layout is used (max-width `480px`,
-  floating tab bar, safe-area padding); at `1024px` and up the desktop site takes
-  over with its own navigation and footer.
+  floating tab bar with icon + label per tab, safe-area padding); at `1024px` and
+  up the desktop site takes over with its own navigation and footer.
 - **Search & filters** – search from the home, header or Explore page; filter by
   region; sort by rating or price; graceful empty states.
 - **Swipeable carousel** – cards peek from both sides, snap to centre, and the
@@ -64,6 +65,12 @@ public/
   icons/               installable app icons
   manifest.webmanifest
 ```
+
+## Language
+
+All copy — pages, cards, sheets, empty states, page titles and the PWA manifest —
+is in Uzbek. Travel data lives in `src/data/travel.js`; edit that file to change
+destinations, tours or prices.
 
 ## Notes
 

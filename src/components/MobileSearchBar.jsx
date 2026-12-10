@@ -5,7 +5,7 @@ export default function MobileSearchBar({
   onChange,
   onSubmit,
   onFilter,
-  placeholder = "Search",
+  placeholder = "Qidirish",
 }) {
   return (
     <form
@@ -20,14 +20,14 @@ export default function MobileSearchBar({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        aria-label="Search destinations"
+        aria-label="Yo‘nalishlarni qidirish"
         className="h-full min-w-0 flex-1 bg-transparent text-[13.5px] font-medium text-ink outline-none placeholder:text-ink-mute"
       />
       {onFilter && (
         <button
           type="button"
           onClick={onFilter}
-          aria-label="Open filters"
+          aria-label="Filtrlarni ochish"
           className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-ink text-white transition active:scale-95"
         >
           <SlidersHorizontal size={17} />

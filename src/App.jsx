@@ -48,7 +48,7 @@ export default function App() {
       <ScrollManager />
       <DesktopHeader />
 
-      <main className={isDetail ? "" : "pb-28 lg:pb-0"}>
+      <main className={isDetail ? "" : "pb-32 lg:pb-0"}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tours" element={<Tours />} />

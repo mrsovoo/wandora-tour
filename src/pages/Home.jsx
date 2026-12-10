@@ -16,10 +16,10 @@ import { destinations, regions, tours } from "../data/travel";
 /* ------------------------------------------------------------------ */
 
 function sortList(list, sort) {
-  if (sort === "Top rated") {
+  if (sort === "Reyting bo‘yicha") {
     return [...list].sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
   }
-  if (sort === "Price: low to high") {
+  if (sort === "Narx: arzondan qimmatga") {
     return [...list].sort((a, b) => a.price - b.price);
   }
   return list;
@@ -69,12 +69,12 @@ function FeaturedCard({ destination }) {
             <Star size={10} className="fill-ink text-ink" />
             {destination.rating.toFixed(1)}
           </span>
-          <span className="text-[11px] text-white/75">{destination.reviews} Reviews</span>
+          <span className="text-[11px] text-white/75">{destination.reviews} sharh</span>
         </div>
 
         <div className="mt-3 flex h-[46px] items-center justify-between rounded-full border border-white/25 bg-white/15 pl-5 pr-1.5 backdrop-blur-md">
           <span className="text-[12.5px] font-semibold tracking-[0.01em] text-white">
-            See More
+            Batafsil
           </span>
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-ink">
             <ArrowUpRight size={16} strokeWidth={2.3} />
@@ -93,9 +93,14 @@ function FeaturedCarousel({ items }) {
     if (!node) return;
     const firstReal = node.querySelector('[data-real="true"]');
     if (!firstReal) return;
+    const nodeRect = node.getBoundingClientRect();
+    const cardRect = firstReal.getBoundingClientRect();
     const left =
-      firstReal.offsetLeft - (node.clientWidth - firstReal.clientWidth) / 2;
-    node.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+      node.scrollLeft +
+      cardRect.left -
+      nodeRect.left -
+      (nodeRect.width - cardRect.width) / 2;
+    node.scrollTo({ left: Math.max(0, Math.round(left)), behavior: "auto" });
   }, []);
 
   const loop =
@@ -105,7 +110,7 @@ function FeaturedCarousel({ items }) {
     <div className="-mx-5">
       <div
         ref={scroller}
-        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] py-1 scroll-pl-[7%]"
+        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7%] py-1"
       >
         {loop.map((destination, index) => (
           <div
@@ -122,10 +127,10 @@ function FeaturedCarousel({ items }) {
 }
 
 function MobileHome() {
-  usePageTitle("Find your next horizon");
+  usePageTitle("Keyingi ufqingiz");
   const navigate = useNavigate();
-  const [region, setRegion] = useState("Asia");
-  const [sort, setSort] = useState("Recommended");
+  const [region, setRegion] = useState("Osiyo");
+  const [sort, setSort] = useState("Tavsiya etilgan");
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -142,15 +147,15 @@ function MobileHome() {
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-[25px] font-bold leading-none tracking-[-0.04em]">
-              Hello, Andrew
+              Salom, Andrew
             </h1>
             <p className="mt-2 text-[12.5px] font-medium text-ink-mute">
-              Welcome to Wandora
+              Wandora’ga xush kelibsiz
             </p>
           </div>
           <Link
             to="/profile"
-            aria-label="Your profile"
+            aria-label="Profilingiz"
             className="relative mt-0.5 block h-[52px] w-[52px] shrink-0 overflow-hidden rounded-full bg-sand ring-1 ring-black/[0.04]"
           >
             <SmartImage
@@ -176,7 +181,7 @@ function MobileHome() {
 
         <div className="mt-7 flex items-end justify-between">
           <h2 className="text-[20px] font-bold tracking-[-0.035em]">
-            Explore new horizons
+            Yangi ufqlar
           </h2>
         </div>
 
@@ -192,12 +197,12 @@ function MobileHome() {
         </div>
 
         <div className="mt-8 flex items-end justify-between">
-          <h2 className="text-[20px] font-bold tracking-[-0.035em]">Upcoming tours</h2>
+          <h2 className="text-[20px] font-bold tracking-[-0.035em]">Kelgusi sayohatlar</h2>
           <Link
             to="/tours"
             className="text-[12px] font-semibold text-ink underline decoration-ink/30 underline-offset-4"
           >
-            See all
+            Barchasi
           </Link>
         </div>
 
@@ -212,7 +217,7 @@ function MobileHome() {
           className="mt-7 flex h-[52px] items-center justify-between rounded-full bg-white pl-5 pr-1.5 ring-line"
         >
           <span className="text-[12.5px] font-semibold">
-            Browse all {destinations.length} destinations
+            Barcha {destinations.length} yo‘nalish
           </span>
           <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white">
             <ArrowRight size={16} />
@@ -239,35 +244,35 @@ function MobileHome() {
 /* ------------------------------------------------------------------ */
 
 const heroStats = [
-  { value: "28", label: "Countries mapped" },
-  { value: "120+", label: "Curated departures" },
-  { value: "4.9", label: "Average trip rating" },
-  { value: "12k", label: "Slow travellers" },
+  { value: "28", label: "Mamlakatlar" },
+  { value: "120+", label: "Tayyor marshrutlar" },
+  { value: "4.9", label: "O‘rtacha reyting" },
+  { value: "12k", label: "Shoshilmas sayohatchilar" },
 ];
 
 const values = [
   {
     icon: MapPin,
-    title: "Local, always",
-    text: "Every trip is led by someone who actually lives there — not a script, not a megaphone.",
+    title: "Doim mahalliy",
+    text: "Har bir safarni o‘sha yerda yashaydigan odam olib boradi — skript emas, ovoz kuchaytirgich emas.",
   },
   {
     icon: Users,
-    title: "Small by design",
-    text: "Twelve travellers maximum. Smaller buses, quieter tables, better conversations.",
+    title: "Kichik guruhlar",
+    text: "Ko‘pi bilan o‘n ikki kishi. Kichikroq avtobus, tinchroq dasturxon, yaxshiroq suhbat.",
   },
   {
     icon: Leaf,
-    title: "Slow over fast",
-    text: "Fewer stops, longer stays. We would rather you know one place than photograph five.",
+    title: "Shoshilmasdan",
+    text: "Kamroq to‘xtash, uzoqroq qolish. Beshta joyni suratga olishdan ko‘ra bittasini bilgan yaxshi.",
   },
 ];
 
 function HeroSearch() {
   const navigate = useNavigate();
   const [where, setWhere] = useState("");
-  const [when, setWhen] = useState("Anytime");
-  const [who, setWho] = useState("2 adults");
+  const [when, setWhen] = useState("Istalgan vaqt");
+  const [who, setWho] = useState("2 kishi");
 
   return (
     <form
@@ -281,13 +286,13 @@ function HeroSearch() {
         <MapPin size={17} className="shrink-0 text-ink-mute" />
         <span className="flex flex-col">
           <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-ink-mute">
-            Where to
+            Qayerga
           </span>
           <input
             value={where}
             onChange={(event) => setWhere(event.target.value)}
-            placeholder="Anywhere"
-            aria-label="Where to"
+            placeholder="Istalgan joy"
+            aria-label="Qayerga"
             className="w-[124px] bg-transparent text-[12.5px] font-semibold text-ink outline-none"
           />
         </span>
@@ -298,15 +303,15 @@ function HeroSearch() {
       <label className="hidden h-[52px] items-center gap-2.5 rounded-[22px] px-4 transition hover:bg-shell/70 sm:flex">
         <span className="flex flex-col">
           <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-ink-mute">
-            When
+            Qachon
           </span>
           <select
             value={when}
             onChange={(event) => setWhen(event.target.value)}
-            aria-label="When"
-            className="w-[104px] appearance-none bg-transparent text-[12.5px] font-semibold text-ink outline-none"
+            aria-label="Qachon"
+            className="w-[116px] appearance-none bg-transparent text-[12.5px] font-semibold text-ink outline-none"
           >
-            {["Anytime", "June 2026", "July 2026", "September 2026"].map((option) => (
+            {["Istalgan vaqt", "Iyun 2026", "Iyul 2026", "Sentabr 2026"].map((option) => (
               <option key={option}>{option}</option>
             ))}
           </select>
@@ -318,15 +323,15 @@ function HeroSearch() {
       <label className="hidden h-[52px] items-center gap-2.5 rounded-[22px] px-4 transition hover:bg-shell/70 md:flex">
         <span className="flex flex-col">
           <span className="text-[9px] font-bold uppercase tracking-[0.13em] text-ink-mute">
-            Travellers
+            Sayohatchilar
           </span>
           <select
             value={who}
             onChange={(event) => setWho(event.target.value)}
-            aria-label="Travellers"
-            className="w-[96px] appearance-none bg-transparent text-[12.5px] font-semibold text-ink outline-none"
+            aria-label="Sayohatchilar"
+            className="w-[104px] appearance-none bg-transparent text-[12.5px] font-semibold text-ink outline-none"
           >
-            {["1 adult", "2 adults", "2 adults + 1 child", "Group of 6"].map((option) => (
+            {["1 kishi", "2 kishi", "2 kishi + 1 bola", "6 kishilik guruh"].map((option) => (
               <option key={option}>{option}</option>
             ))}
           </select>
@@ -338,14 +343,14 @@ function HeroSearch() {
         className="ml-auto flex h-[52px] items-center gap-2 rounded-full bg-ink px-6 text-[12.5px] font-semibold text-white transition hover:bg-ink-soft"
       >
         <Search size={15} />
-        Search
+        Qidirish
       </button>
     </form>
   );
 }
 
 function DesktopHome() {
-  const [region, setRegion] = useState("All");
+  const [region, setRegion] = useState("Hammasi");
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
 
@@ -353,13 +358,13 @@ function DesktopHome() {
     () =>
       destinations.filter(
         (destination) =>
-          (region === "All" || destination.region === region) &&
+          (region === "Hammasi" || destination.region === region) &&
           matchesQuery(destination, appliedQuery)
       ),
     [region, appliedQuery]
   );
 
-  const isFeaturedLayout = region === "All" && !appliedQuery && list.length > 3;
+  const isFeaturedLayout = region === "Hammasi" && !appliedQuery && list.length > 3;
 
   return (
     <div className="hidden lg:block">
@@ -368,7 +373,7 @@ function DesktopHome() {
         <section className="relative h-[600px] overflow-hidden rounded-[38px] bg-ink xl:h-[640px]">
           <SmartImage
             src="/images/bali-hero.jpg"
-            alt="Ulun Danu Beratan temple in Bali"
+            alt="Balida Ulun Danu Beratan ibodatxonasi"
             position="50% 52%"
             priority
             className="absolute inset-0"
@@ -379,18 +384,19 @@ function DesktopHome() {
           <div className="relative flex h-full flex-col justify-end p-10 xl:p-14">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/90 backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              Curated small-group travel
+              Kichik guruhlarda sayohat
             </span>
 
-            <h1 className="mt-6 max-w-[640px] text-[58px] font-bold leading-[0.96] tracking-[-0.045em] text-white xl:text-[68px]">
-              Find your next
+            <h1 className="mt-6 max-w-[660px] text-[58px] font-bold leading-[1.0] tracking-[-0.045em] text-white xl:text-[68px]">
+              Keyingi ufqingiz
               <br />
-              horizon.
+              sari yo‘l oling.
             </h1>
 
-            <p className="mt-5 max-w-[470px] text-[14.5px] leading-relaxed text-white/80">
-              Temple mornings in Bali, lantern lanes in Kyoto, turquoise domes in
-              Samarkand. We plan the slow way — local guides, longer stays, fewer buses.
+            <p className="mt-6 max-w-[470px] text-[14.5px] leading-relaxed text-white/80">
+              Balida ibodatxona tonglari, Kiotoda chiroqli tor ko‘chalar, Samarqandda
+              feruza gumbazlar. Biz shoshilmasdan rejalashtiramiz — mahalliy gidlar,
+              uzoqroq qo‘nimlar, kamroq avtobus.
             </p>
 
             <HeroSearch />
@@ -400,26 +406,26 @@ function DesktopHome() {
             <div className="flex items-center gap-3">
               <SmartImage
                 src="/images/bali-temple.jpg"
-                alt="Ulun Danu temple"
+                alt="Ulun Danu ibodatxonasi"
                 className="h-[52px] w-[52px] shrink-0 rounded-[15px]"
               />
               <div className="min-w-0">
                 <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/55">
-                  Trip of the week
+                  Hafta safari
                 </p>
                 <p className="mt-0.5 truncate text-[13.5px] font-bold text-white">
-                  Bali, Indonesia
+                  Bali, Indoneziya
                 </p>
               </div>
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-3">
               <span className="flex items-center gap-1 text-[11px] font-semibold text-white">
                 <Star size={11} className="fill-accent text-accent" /> 5.0
-                <span className="ml-1 font-medium text-white/55">· 7 days</span>
+                <span className="ml-1 font-medium text-white/55">· 7 kun</span>
               </span>
               <Link
                 to="/destinations/bali"
-                aria-label="View Bali"
+                aria-label="Balini ko‘rish"
                 className="grid h-8 w-8 place-items-center rounded-full bg-white text-ink transition hover:bg-accent"
               >
                 <ArrowUpRight size={15} />
@@ -443,14 +449,14 @@ function DesktopHome() {
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-                — Explore new horizons
+                — Yangi ufqlar
               </p>
               <h2 className="mt-3 max-w-[560px] text-[40px] font-bold leading-[1.02] tracking-[-0.045em]">
-                Places worth the detour.
+                Aylanib o‘tishga arziydigan joylar.
               </h2>
               <p className="mt-3 max-w-[440px] text-[13.5px] leading-relaxed text-ink-mute">
-                Hand-picked destinations, honest prices, and departure dates that leave
-                room for a slow morning.
+                Qo‘lda tanlangan yo‘nalishlar, halol narxlar va shoshilmas tong
+                uchun joy qoldirilgan sanalar.
               </p>
             </div>
 
@@ -458,7 +464,7 @@ function DesktopHome() {
               to="/tours"
               className="group flex shrink-0 items-center gap-2 text-[12.5px] font-semibold"
             >
-              View all destinations
+              Barcha yo‘nalishlar
               <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
                 <ArrowUpRight size={15} />
               </span>
@@ -467,46 +473,47 @@ function DesktopHome() {
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <FilterChips
-              items={["All", ...regions]}
+              items={["Hammasi", ...regions]}
               value={region}
               onChange={setRegion}
             />
-            {(region !== "All" || appliedQuery) && (
+            {(region !== "Hammasi" || appliedQuery) && (
               <button
                 type="button"
                 onClick={() => {
-                  setRegion("All");
+                  setRegion("Hammasi");
                   setAppliedQuery("");
                   setQuery("");
                 }}
                 className="h-10 rounded-full px-2 text-[11px] font-semibold text-ink-mute underline decoration-ink/25 underline-offset-4 transition hover:text-ink"
               >
-                Clear filters
+                Filtrlarni tozalash
               </button>
             )}
             <span className="ml-auto text-[11px] font-medium text-ink-mute">
-              {list.length} {list.length === 1 ? "place" : "places"}
+              {list.length} joy
             </span>
           </div>
 
           {list.length === 0 ? (
             <div className="mt-8 flex flex-col items-start gap-3 rounded-[28px] border border-dashed border-ink/15 bg-white/60 p-10">
               <p className="text-[20px] font-bold tracking-[-0.03em]">
-                Nothing here yet — but soon.
+                Hozircha bu yerda hech narsa yo‘q — lekin tez orada.
               </p>
               <p className="max-w-[420px] text-[13px] text-ink-mute">
-                We only publish a destination once we have a local host we trust. Try
-                another region, or browse every trip we run.
+                Biz yo‘nalishni faqat o‘zimiz ishonadigan mahalliy gid topilgandagina
+                e’lon qilamiz. Boshqa hududni tanlab ko‘ring yoki barcha safarlarimizni
+                ko‘ring.
               </p>
               <button
                 type="button"
                 onClick={() => {
-                  setRegion("All");
+                  setRegion("Hammasi");
                   setAppliedQuery("");
                 }}
                 className="mt-1 flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[12px] font-semibold text-white"
               >
-                Show all destinations <ArrowRight size={14} />
+                Barcha yo‘nalishlarni ko‘rsatish <ArrowRight size={14} />
               </button>
             </div>
           ) : (
@@ -543,7 +550,7 @@ function DesktopHome() {
                   <div className="absolute -right-10 -top-14 h-40 w-40 rounded-full bg-accent/15 blur-2xl transition group-hover:bg-accent/25" />
                   <div className="flex items-center justify-between">
                     <span className="rounded-full border border-white/20 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/70">
-                      The full list
+                      To‘liq ro‘yxat
                     </span>
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-ink transition group-hover:bg-accent">
                       <ArrowUpRight size={16} />
@@ -551,12 +558,12 @@ function DesktopHome() {
                   </div>
                   <div>
                     <p className="text-[20px] font-bold leading-tight tracking-[-0.03em]">
-                      28 countries.
+                      28 mamlakat.
                       <br />
-                      One slow route.
+                      Bitta shoshilmas yo‘l.
                     </p>
                     <p className="mt-2 text-[11px] text-white/50">
-                      See every destination we run
+                      Barcha yo‘nalishlarimizni ko‘ring
                     </p>
                   </div>
                 </Link>
@@ -570,17 +577,17 @@ function DesktopHome() {
           <div className="flex items-end justify-between gap-6">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-                — Upcoming tours
+                — Kelgusi sayohatlar
               </p>
               <h2 className="mt-3 text-[34px] font-bold tracking-[-0.045em]">
-                Departures with a few seats left.
+                Joy qolgan yaqin safarlar.
               </h2>
             </div>
             <Link
               to="/tours"
               className="group flex shrink-0 items-center gap-2 text-[12.5px] font-semibold"
             >
-              See all tours
+              Barcha safarlar
               <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
                 <ArrowUpRight size={15} />
               </span>
@@ -599,20 +606,21 @@ function DesktopHome() {
           <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:items-start">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-                — Why Wandora
+                — Nega Wandora
               </p>
               <h2 className="mt-3 text-[34px] font-bold leading-[1.05] tracking-[-0.045em]">
-                Travel that leaves room to breathe.
+                Nafas olishga joy qoldiradigan sayohat.
               </h2>
               <p className="mt-4 max-w-[360px] text-[13.5px] leading-relaxed text-ink-mute">
-                We started Wandora because the best parts of a trip never fit in an
-                itinerary. So we build in the gaps.
+                Wandorani shu sabab boshlaganmiz: safarning eng yaxshi qismlari
+                hech qachon jadvalga sig‘maydi. Shuning uchun biz bo‘sh joylarni
+                ataylab qoldiramiz.
               </p>
               <Link
                 to="/tours"
                 className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[12px] font-semibold text-white transition hover:bg-ink-soft"
               >
-                Read our story <ArrowRight size={14} />
+                Bizning hikoya <ArrowRight size={14} />
               </Link>
             </div>
 
@@ -645,21 +653,21 @@ function DesktopHome() {
           <div className="grid lg:grid-cols-2">
             <div className="flex flex-col justify-center p-10 xl:p-14">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
-                — Your next story
+                — Keyingi hikoyangiz
               </p>
               <h2 className="mt-4 max-w-[440px] text-[36px] font-bold leading-[1.02] tracking-[-0.045em]">
-                Somewhere out there, a very good morning is waiting.
+                Qayerdadir sizni juda yaxshi bir tong kutmoqda.
               </h2>
               <p className="mt-4 max-w-[380px] text-[13px] leading-relaxed text-white/50">
-                Tell us how you like to travel and we will match you with a local host, a
-                small group, and a date that works.
+                Qanday sayohat qilishni yoqtirishingizni ayting — biz sizni mahalliy
+                gid, kichik guruh va mos sana bilan tanishtiramiz.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
                   to="/tours"
                   className="flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[12.5px] font-semibold text-ink transition hover:bg-accent"
                 >
-                  Browse all trips <ArrowUpRight size={15} />
+                  Barcha safarlar <ArrowUpRight size={15} />
                 </Link>
                 <div className="flex items-center gap-2.5">
                   <div className="flex -space-x-2">
@@ -673,9 +681,9 @@ function DesktopHome() {
                     ))}
                   </div>
                   <p className="text-[11px] text-white/50">
-                    12,400 travellers
+                    12 400 sayohatchi
                     <br />
-                    this year
+                    bu yil
                   </p>
                 </div>
               </div>
@@ -683,7 +691,7 @@ function DesktopHome() {
             <div className="relative min-h-[300px]">
               <SmartImage
                 src="/images/marrakech.jpg"
-                alt="A riad courtyard in Marrakech"
+                alt="Marrokeshdagi riad hovlisi"
                 className="absolute inset-0"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/20 to-transparent lg:bg-gradient-to-r" />

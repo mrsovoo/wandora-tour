@@ -6,9 +6,9 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 const links = [
-  { to: "/", label: "Discover", end: true },
-  { to: "/tours", label: "Destinations" },
-  { to: "/wishlist", label: "Wishlist" },
+  { to: "/", label: "Kashf etish", end: true },
+  { to: "/tours", label: "Yo‘nalishlar" },
+  { to: "/wishlist", label: "Saqlanganlar" },
 ];
 
 export default function DesktopHeader() {
@@ -49,7 +49,7 @@ export default function DesktopHeader() {
             to="/#about"
             className="py-1 text-[13.5px] font-semibold text-ink-mute transition hover:text-ink"
           >
-            About
+            Biz haqimizda
           </Link>
         </nav>
 
@@ -65,15 +65,15 @@ export default function DesktopHeader() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search trips"
+              placeholder="Sayohat qidirish"
               className="h-full w-full bg-transparent text-[12.5px] font-medium outline-none"
-              aria-label="Search trips"
+              aria-label="Sayohat qidirish"
             />
           </form>
 
           <Link
             to="/wishlist"
-            aria-label="Wishlist"
+            aria-label="Saqlanganlar"
             className="relative grid h-11 w-11 place-items-center rounded-full border border-black/[0.07] bg-white text-ink transition hover:border-black/20"
           >
             <Heart size={17} strokeWidth={1.9} />
@@ -88,14 +88,14 @@ export default function DesktopHeader() {
             to="/profile"
             className="hidden h-11 items-center rounded-full px-3 text-[13px] font-semibold text-ink-soft transition hover:text-ink xl:flex"
           >
-            Account
+            Kabinet
           </Link>
 
           <Link
             to="/tours"
             className="group flex h-11 items-center gap-2 rounded-full bg-ink pl-5 pr-4 text-[13px] font-semibold text-white transition hover:bg-ink-soft"
           >
-            Plan a trip
+            Sayohat rejalash
             <ArrowUpRight
               size={15}
               className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
