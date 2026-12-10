@@ -1,0 +1,66 @@
+import { useEffect } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
+import BottomTabBar from "./components/BottomTabBar";
+import DesktopFooter from "./components/DesktopFooter";
+import DesktopHeader from "./components/DesktopHeader";
+import Destination from "./pages/Destination";
+import Home from "./pages/Home";
+import Profile from "./pages/Profile";
+import Tours from "./pages/Tours";
+import Wishlist from "./pages/Wishlist";
+
+function ScrollManager() {
+  const location = useLocation();
+  const { pathname, hash, key } = location;
+
+  useEffect(() => {
+    if (hash) {
+      let cancelled = false;
+      const scrollToHash = () => {
+        if (cancelled) return;
+        document.getElementById(hash.slice(1))?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      };
+      // Sections move while lazy images above them load, so settle twice.
+      const first = window.setTimeout(scrollToHash, 80);
+      const second = window.setTimeout(scrollToHash, 650);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(first);
+        window.clearTimeout(second);
+      };
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    return undefined;
+  }, [pathname, hash, key]);
+
+  return null;
+}
+
+export default function App() {
+  const { pathname } = useLocation();
+  const isDetail = pathname.startsWith("/destinations/");
+
+  return (
+    <div className="min-h-screen bg-shell lg:bg-paper">
+      <ScrollManager />
+      <DesktopHeader />
+
+      <main className={isDetail ? "" : "pb-28 lg:pb-0"}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/tours" element={<Tours />} />
+          <Route path="/destinations/:slug" element={<Destination />} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </main>
+
+      <DesktopFooter />
+      {!isDetail && <BottomTabBar />}
+    </div>
+  );
+}
