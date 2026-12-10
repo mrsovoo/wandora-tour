@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Leaf, MapPin, PenLine, Search, Star, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Leaf, MapPin, Menu, PenLine, Search, Star, Users } from "lucide-react";
 import DestinationCard from "../components/DestinationCard";
 import usePageTitle from "../hooks/usePageTitle";
 import FilterChips from "../components/FilterChips";
 import FiltersSheet from "../components/FiltersSheet";
 import MobileSearchBar from "../components/MobileSearchBar";
+import MobileMenu from "../components/MobileMenu";
 import SmartImage from "../components/SmartImage";
 import TourCard from "../components/TourCard";
 import PostCard from "../components/PostCard";
@@ -131,7 +132,8 @@ function FeaturedCarousel({ items }) {
 function MobileHome() {
   usePageTitle("Keyingi ufqingiz");
   const navigate = useNavigate();
-  const { posts } = useApp();
+  const { posts, user } = useApp();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [region, setRegion] = useState("Osiyo");
   const [sort, setSort] = useState("Tavsiya etilgan");
   const [query, setQuery] = useState("");
@@ -147,27 +149,48 @@ function MobileHome() {
   return (
     <div className="lg:hidden">
       <div className="mx-auto w-full max-w-[480px] px-5 sm:max-w-[640px] md:max-w-[760px] pt-[max(26px,env(safe-area-inset-top))]">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-[25px] font-bold leading-none tracking-[-0.04em]">
-              Salom, Andrew
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-[25px] font-bold leading-none tracking-[-0.04em]">
+              {user ? `Salom, ${user.name.split(" ")[0]}` : "Xush kelibsiz"}
             </h1>
             <p className="mt-2 text-[12.5px] font-medium text-ink-mute">
-              Wandora’ga xush kelibsiz
+              {user ? "Keyingi safaringiz shu yerda boshlanadi" : "Keyingi safaringizni birga tanlaymiz"}
             </p>
           </div>
-          <Link
-            to="/profile"
-            aria-label="Profilingiz"
-            className="relative mt-0.5 block h-[52px] w-[52px] shrink-0 overflow-hidden rounded-full bg-sand ring-1 ring-black/[0.04]"
-          >
-            <SmartImage
-              src="/images/avatar.jpg"
-              alt="Andrew"
-              className="absolute inset-0"
-            />
-          </Link>
+          <div className="mt-0.5 flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Menyuni ochish"
+              className="grid h-[46px] w-[46px] place-items-center rounded-full bg-white text-ink ring-1 ring-black/[0.06] transition active:scale-95"
+            >
+              <Menu size={18} />
+            </button>
+            {user ? (
+              <Link
+                to="/profile"
+                aria-label="Profilingiz"
+                className="grid h-[52px] w-[52px] place-items-center rounded-full bg-brand text-[15px] font-bold text-white ring-1 ring-black/[0.04]"
+              >
+                {user.name
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join("")}
+              </Link>
+            ) : (
+              <Link
+                to="/kirish"
+                className="flex h-[46px] items-center rounded-full bg-ink px-4 text-[11px] font-semibold text-white"
+              >
+                Kirish
+              </Link>
+            )}
+          </div>
         </div>
+
+        <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
 
         <div className="mt-6">
           <MobileSearchBar

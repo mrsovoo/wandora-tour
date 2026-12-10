@@ -120,8 +120,8 @@ function SitePreview({ draft }) {
   );
 }
 
-export default function Studio() {
-  usePageTitle("Kontent studiyasi");
+export default function Studio({ embedded = false }) {
+  usePageTitle(embedded ? "Postlar" : "Kontent studiyasi");
   const { posts, channel, setChannel, publishPost, markChannelSent, removePost } = useApp();
 
   const [title, setTitle] = useState("");
@@ -192,8 +192,8 @@ export default function Studio() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1340px] px-5 pt-[max(26px,env(safe-area-inset-top))] sm:max-w-[680px] lg:max-w-[1120px] lg:px-8 lg:pt-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={embedded ? "w-full" : "mx-auto w-full max-w-[1340px] px-5 pt-[max(26px,env(safe-area-inset-top))] sm:max-w-[680px] lg:max-w-[1120px] lg:px-8 lg:pt-12"}>
+      <div className={embedded ? "hidden" : "flex flex-wrap items-end justify-between gap-4"}>
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-700">
             — Nashr markazi
@@ -216,7 +216,7 @@ export default function Studio() {
         </span>
       </div>
 
-      <div className="mt-7 grid gap-5 lg:grid-cols-[1.2fr_1fr] lg:items-start">
+      <div className={`${embedded ? "" : "mt-7 "}grid gap-5 lg:grid-cols-[1.2fr_1fr] lg:items-start`}>
         {/* Composer */}
         <section className="rounded-[28px] border border-black/[0.06] bg-white p-5 shadow-card lg:p-6">
           <div className="flex items-center gap-2">
