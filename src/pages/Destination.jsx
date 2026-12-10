@@ -32,25 +32,24 @@ function StarLine({ rating, reviews, className = "" }) {
     <span className={`inline-flex items-center gap-1 text-[11.5px] ${className}`}>
       <Star size={12} className="fill-ink text-ink" />
       <span className="font-bold">{rating.toFixed(1)}</span>
-      <span className="text-ink-mute">{reviews} Reviews</span>
+      <span className="text-ink-mute">{reviews} sharh</span>
     </span>
   );
 }
 
 function BookingPanel({ destination, onBook }) {
   const [guests, setGuests] = useState(2);
-  const [departure, setDeparture] = useState("12 Jun 2026");
+  const [departure, setDeparture] = useState("12-iyun 2026");
 
   return (
     <div className="rounded-[28px] border border-black/[0.06] bg-white p-6 shadow-card">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-mute">
-            From
+            1 kishi uchun
           </p>
           <p className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.04em]">
             {money(destination.price)}
-            <span className="text-[12px] font-medium text-ink-mute"> /person</span>
           </p>
         </div>
         <span className="flex flex-col items-end gap-1">
@@ -58,7 +57,7 @@ function BookingPanel({ destination, onBook }) {
             <Star size={10} className="fill-ink text-ink" />
             {destination.rating.toFixed(1)}
           </span>
-          <span className="text-[10px] text-ink-mute">{destination.reviews} reviews</span>
+          <span className="text-[10px] text-ink-mute">{destination.reviews} sharh</span>
         </span>
       </div>
 
@@ -67,14 +66,14 @@ function BookingPanel({ destination, onBook }) {
           <CalendarDays size={16} className="text-ink-mute" />
           <span className="flex flex-1 flex-col">
             <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-mute">
-              Departure
+              Jo‘nash sanasi
             </span>
             <select
               value={departure}
               onChange={(event) => setDeparture(event.target.value)}
               className="w-full appearance-none bg-transparent text-[12.5px] font-semibold outline-none"
             >
-              {["12 Jun 2026", "26 Jun 2026", "10 Jul 2026"].map((option) => (
+              {["12-iyun 2026", "26-iyun 2026", "10-iyul 2026"].map((option) => (
                 <option key={option}>{option}</option>
               ))}
             </select>
@@ -84,16 +83,14 @@ function BookingPanel({ destination, onBook }) {
         <div className="flex h-[54px] items-center gap-3 rounded-[16px] border border-ink/10 px-4">
           <span className="flex flex-1 flex-col">
             <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink-mute">
-              Travellers
+              Sayohatchilar
             </span>
-            <span className="text-[12.5px] font-semibold">
-              {guests} {guests === 1 ? "traveller" : "travellers"}
-            </span>
+            <span className="text-[12.5px] font-semibold">{guests} kishi</span>
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
-              aria-label="Fewer travellers"
+              aria-label="Sayohatchini kamaytirish"
               onClick={() => setGuests((value) => Math.max(1, value - 1))}
               className="grid h-8 w-8 place-items-center rounded-full border border-ink/10 transition hover:bg-shell disabled:opacity-30"
               disabled={guests <= 1}
@@ -102,7 +99,7 @@ function BookingPanel({ destination, onBook }) {
             </button>
             <button
               type="button"
-              aria-label="More travellers"
+              aria-label="Sayohatchi qo‘shish"
               onClick={() => setGuests((value) => Math.min(8, value + 1))}
               className="grid h-8 w-8 place-items-center rounded-full border border-ink/10 transition hover:bg-shell disabled:opacity-30"
               disabled={guests >= 8}
@@ -125,11 +122,11 @@ function BookingPanel({ destination, onBook }) {
         onClick={onBook}
         className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-semibold text-white transition hover:bg-ink-soft"
       >
-        Book this trip <ArrowUpRight size={15} />
+        Safarini band qilish <ArrowUpRight size={15} />
       </button>
 
       <p className="mt-3 flex items-center justify-center gap-1.5 text-[10.5px] text-ink-mute">
-        <ShieldCheck size={13} /> Free cancellation up to 7 days before
+        <ShieldCheck size={13} /> Jo‘nashdan 7 kun oldin bepul bekor qilish
       </p>
 
       <div className="mt-4 flex items-center gap-2.5 rounded-[16px] bg-shell p-3">
@@ -140,13 +137,13 @@ function BookingPanel({ destination, onBook }) {
         />
         <div className="min-w-0">
           <p className="truncate text-[11px] font-bold">{destination.guide.name}</p>
-          <p className="truncate text-[10px] text-ink-mute">Your local host</p>
+          <p className="truncate text-[10px] text-ink-mute">Mahalliy gidingiz</p>
         </div>
         <Link
           to="/profile"
           className="ml-auto shrink-0 text-[10.5px] font-semibold underline decoration-ink/25 underline-offset-2"
         >
-          Ask a question
+          Savol berish
         </Link>
       </div>
     </div>
@@ -204,7 +201,7 @@ function MobileDestination({ destination, related, onBook, onTour }) {
           <div className="absolute inset-x-4 top-4 flex items-center justify-between">
             <button
               type="button"
-              aria-label="Go back"
+              aria-label="Orqaga qaytish"
               onClick={() =>
                 window.history.length > 1 ? navigate(-1) : navigate("/")
               }
@@ -235,7 +232,7 @@ function MobileDestination({ destination, related, onBook, onTour }) {
             <Flag code={destination.flagCode} className="h-[13px] w-[18px]" />
             <span className="text-[13px] font-semibold">{destination.country}</span>
             <span className="ml-auto text-[11.5px] font-semibold text-ink-soft underline decoration-ink/25 underline-offset-4">
-              {destination.reviews} Reviews
+              {destination.reviews} sharh
             </span>
           </div>
 
@@ -262,16 +259,16 @@ function MobileDestination({ destination, related, onBook, onTour }) {
             onClick={() => setExpanded((value) => !value)}
             className="mt-2 text-[12px] font-semibold underline decoration-ink/30 underline-offset-4"
           >
-            {expanded ? "Read Less" : "Read More"}
+            {expanded ? "Yopish" : "Batafsil"}
           </button>
 
           <div className="mt-7 flex items-end justify-between">
-            <h2 className="text-[20px] font-bold tracking-[-0.035em]">Upcoming tours</h2>
+            <h2 className="text-[20px] font-bold tracking-[-0.035em]">Kelgusi sayohatlar</h2>
             <Link
               to={`/tours?q=${encodeURIComponent(destination.city)}`}
               className="text-[12px] font-semibold underline decoration-ink/30 underline-offset-4"
             >
-              See all
+              Barchasi
             </Link>
           </div>
 
@@ -287,18 +284,18 @@ function MobileDestination({ destination, related, onBook, onTour }) {
           </div>
 
           <div className="mt-8 rounded-[24px] bg-shell p-5">
-            <h2 className="text-[16px] font-bold tracking-[-0.03em]">Trip highlights</h2>
+            <h2 className="text-[16px] font-bold tracking-[-0.03em]">Safarda nimalar bor</h2>
             <div className="mt-4">
               <Highlights destination={destination} twoColumns={false} />
             </div>
           </div>
 
-          <h2 className="mt-7 text-[16px] font-bold tracking-[-0.03em]">Good to know</h2>
+          <h2 className="mt-7 text-[16px] font-bold tracking-[-0.03em]">Bilish foydali</h2>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
-            <InfoTile icon={Sun} label="Best time" value={destination.bestTime} />
-            <InfoTile icon={Globe2} label="Language" value={destination.language} />
-            <InfoTile icon={Wallet} label="Currency" value={destination.currency} />
-            <InfoTile icon={Clock3} label="Timezone" value={destination.timezone} />
+            <InfoTile icon={Sun} label="Eng yaxshi vaqt" value={destination.bestTime} />
+            <InfoTile icon={Globe2} label="Til" value={destination.language} />
+            <InfoTile icon={Wallet} label="Valyuta" value={destination.currency} />
+            <InfoTile icon={Clock3} label="Vaqt mintaqasi" value={destination.timezone} />
           </div>
 
           <div className="mt-4 flex items-center gap-3 rounded-[22px] border border-black/[0.06] p-4">
@@ -312,7 +309,7 @@ function MobileDestination({ destination, related, onBook, onTour }) {
               <p className="mt-0.5 text-[10.5px] text-ink-mute">{destination.guide.role}</p>
             </div>
             <span className="ml-auto rounded-full bg-accent/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em]">
-              Local
+              Mahalliy
             </span>
           </div>
 
@@ -323,13 +320,12 @@ function MobileDestination({ destination, related, onBook, onTour }) {
           >
             <span className="flex items-baseline gap-1.5">
               <span className="text-[10px] uppercase tracking-[0.1em] text-white/50">
-                from
+                1 kishi uchun
               </span>
               <span className="text-[16px] font-bold">{money(destination.price)}</span>
-              <span className="text-[10.5px] text-white/50">/person</span>
             </span>
             <span className="flex h-11 items-center rounded-full bg-white px-5 text-[12.5px] font-semibold text-ink">
-              Book this trip
+              Band qilish
             </span>
           </button>
         </div>
@@ -372,11 +368,11 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
       <div className="mx-auto w-full max-w-[1340px] px-8 pt-7">
         <nav className="flex items-center gap-2 text-[11.5px] font-medium text-ink-mute">
           <Link to="/" className="transition hover:text-ink">
-            Home
+            Bosh sahifa
           </Link>
           <span>/</span>
           <Link to="/tours" className="transition hover:text-ink">
-            Destinations
+            Yo‘nalishlar
           </Link>
           <span>/</span>
           <span className="text-ink">{destination.city}</span>
@@ -401,7 +397,7 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
             <div className="mr-2 flex flex-col items-end">
               <StarLine rating={destination.rating} reviews={destination.reviews} />
               <p className="mt-1 text-[10.5px] text-ink-mute">
-                Rated by recent travellers
+                Yaqinda sayohat qilganlar bahosi
               </p>
             </div>
             <button
@@ -410,10 +406,10 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
               className="flex h-11 items-center gap-2 rounded-full border border-black/[0.08] bg-white px-4 text-[12px] font-semibold transition hover:border-ink/25"
             >
               <Share2 size={15} />
-              {copied ? "Copied" : "Share"}
+              {copied ? "Nusxalandi" : "Ulashish"}
             </button>
             <div className="flex h-11 items-center gap-2 rounded-full border border-black/[0.08] bg-white pl-4 pr-1.5 text-[12px] font-semibold">
-              Save
+              Saqlash
               <HeartButton
                 id={`dest:${destination.slug}`}
                 tone="ghost"
@@ -446,7 +442,7 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
                 <SmartImage
                   key={`${src}-${index}`}
                   src={src}
-                  alt={`${destination.city} view ${index + 2}`}
+                  alt={`${destination.city} ko‘rinishi ${index + 2}`}
                   className="h-full w-full rounded-[26px]"
                   imgClassName="transition-transform duration-[1200ms] hover:scale-[1.04]"
                 />
@@ -458,7 +454,7 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
         <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_370px]">
           <div>
             <h2 className="text-[26px] font-bold tracking-[-0.04em]">
-              About {destination.city}
+              {destination.city} haqida
             </h2>
             <div className="mt-4 space-y-3.5">
               {destination.description.map((paragraph) => (
@@ -471,10 +467,10 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
             <div className="mt-9 rounded-[26px] border border-black/[0.06] bg-white p-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-[16px] font-bold tracking-[-0.03em]">
-                  What you will do
+                  Nimalarni ko‘rasiz
                 </h3>
                 <span className="flex items-center gap-1 rounded-full bg-shell px-3 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
-                  <Sparkles size={11} /> {destination.days}-day route
+                  <Sparkles size={11} /> {destination.days} kunlik marshrut
                 </span>
               </div>
               <div className="mt-5">
@@ -483,12 +479,12 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
             </div>
 
             <div className="mt-9">
-              <h3 className="text-[16px] font-bold tracking-[-0.03em]">Good to know</h3>
+              <h3 className="text-[16px] font-bold tracking-[-0.03em]">Bilish foydali</h3>
               <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                <InfoTile icon={Sun} label="Best time" value={destination.bestTime} />
-                <InfoTile icon={Globe2} label="Language" value={destination.language} />
-                <InfoTile icon={Wallet} label="Currency" value={destination.currency} />
-                <InfoTile icon={Clock3} label="Timezone" value={destination.timezone} />
+                <InfoTile icon={Sun} label="Eng yaxshi vaqt" value={destination.bestTime} />
+                <InfoTile icon={Globe2} label="Til" value={destination.language} />
+                <InfoTile icon={Wallet} label="Valyuta" value={destination.currency} />
+                <InfoTile icon={Clock3} label="Vaqt mintaqasi" value={destination.timezone} />
               </div>
             </div>
 
@@ -505,7 +501,7 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
                 </p>
               </div>
               <span className="ml-auto rounded-full bg-accent/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em]">
-                Local host
+                Mahalliy gid
               </span>
             </div>
           </div>
@@ -514,7 +510,7 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
             <BookingPanel destination={destination} onBook={onBook} />
             <div className="mt-3 flex items-center justify-center gap-2 rounded-[18px] bg-sand px-4 py-3 text-[10.5px] text-ink-soft">
               <MapPin size={13} />
-              {destination.city} · {destination.days} day trip · max 12 travellers
+              {destination.city} · {destination.days} kunlik safar · ko‘pi bilan 12 kishi
             </div>
           </aside>
         </div>
@@ -523,17 +519,17 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
           <div className="flex items-end justify-between">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-                — Keep exploring
+                — Kashf etishda davom eting
               </p>
               <h2 className="mt-3 text-[30px] font-bold tracking-[-0.045em]">
-                Upcoming tours in {destination.city}
+                {destination.city} bo‘ylab kelgusi sayohatlar
               </h2>
             </div>
             <Link
               to={`/tours?q=${encodeURIComponent(destination.city)}`}
               className="group flex items-center gap-2 text-[12.5px] font-semibold"
             >
-              See all tours
+              Barcha safarlar
               <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
                 <ArrowRight size={15} />
               </span>
@@ -551,7 +547,7 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
           onClick={() => navigate("/tours")}
           className="mt-10 flex items-center gap-2 text-[12px] font-semibold text-ink-soft transition hover:text-ink"
         >
-          <ArrowLeft size={14} /> Back to all destinations
+          <ArrowLeft size={14} /> Barcha yo‘nalishlarga qaytish
         </button>
       </div>
     </div>
@@ -573,16 +569,16 @@ export default function Destination() {
           <MapPin size={22} />
         </span>
         <h1 className="mt-5 text-[24px] font-bold tracking-[-0.04em]">
-          This destination is still a rumour
+          Bu yo‘nalish hali afsona
         </h1>
         <p className="mt-2 text-[13px] text-ink-mute">
-          We have not mapped this one yet. Let us show you the places we have.
+          Biz hali bu joyni xaritaga tushirmadik. Keling, mavjudlarini ko‘rsatamiz.
         </p>
         <Link
           to="/tours"
           className="mt-6 flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[12.5px] font-semibold text-white"
         >
-          Explore destinations <ArrowRight size={15} />
+          Yo‘nalishlarni ko‘rish <ArrowRight size={15} />
         </Link>
       </div>
     );
@@ -593,7 +589,7 @@ export default function Destination() {
     : tours.slice(0, 3);
 
   const defaultTrip = {
-    title: destination.city,
+    title: `${destination.city} safari`,
     price: destination.price,
     days: destination.days,
     image: destination.cover,

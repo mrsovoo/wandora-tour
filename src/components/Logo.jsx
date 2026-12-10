@@ -5,7 +5,7 @@ export default function Logo({ tone = "dark", className = "", compact = false })
   return (
     <Link
       to="/"
-      aria-label="Wandora home"
+      aria-label="Wandora — bosh sahifa"
       className={`group inline-flex items-center gap-2.5 ${className}`}
     >
       <span

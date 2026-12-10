@@ -20,17 +20,17 @@ function EmptyWishlist({ compact = false }) {
         <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-accent" />
       </span>
       <h2 className="mt-5 text-[20px] font-bold tracking-[-0.035em]">
-        Nothing saved yet
+        Hozircha bo‘sh
       </h2>
       <p className="mt-2 max-w-[300px] text-[12.5px] leading-relaxed text-ink-mute">
-        Tap the heart on any destination or tour and it lands here — like a postcard
-        board for the places you are not ready to forget.
+        Istalgan yo‘nalish yoki safardagi yurakni bosing — u shu yerga tushadi.
+        Unutishga tayyor bo‘lmagan joylaringiz uchun otkritkalar taxtasi.
       </p>
       <Link
         to="/tours"
         className="mt-6 flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[12.5px] font-semibold text-white"
       >
-        Start exploring <ArrowRight size={15} />
+        Kashf etishni boshlash <ArrowRight size={15} />
       </Link>
     </div>
   );
@@ -53,7 +53,7 @@ function SavedTourRow({ tour }) {
           {tour.title}
         </h3>
         <p className="mt-0.5 truncate text-[11px] text-ink-mute">
-          {destination?.city} · {tour.days} days · from {money(tour.price)}
+          {destination?.city} · {tour.days} kun · {money(tour.price)} dan
         </p>
         <span className="mt-1.5 inline-flex items-center gap-1 text-[10.5px]">
           <Star size={10} className="fill-ink text-ink" />
@@ -68,7 +68,7 @@ function SavedTourRow({ tour }) {
 }
 
 export default function Wishlist() {
-  usePageTitle("Your wishlist");
+  usePageTitle("Saqlanganlar");
   const { saved, count } = useApp();
 
   const savedPlaces = destinations.filter((destination) =>
@@ -83,14 +83,14 @@ export default function Wishlist() {
       <div className="lg:hidden">
         <div className="mx-auto w-full max-w-[480px] px-5 pt-[max(26px,env(safe-area-inset-top))]">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-            — Your list
+            — Sizning ro‘yxatingiz
           </p>
           <div className="mt-2 flex items-end justify-between">
             <h1 className="text-[28px] font-bold leading-none tracking-[-0.045em]">
-              Wishlist
+              Saqlanganlar
             </h1>
             <span className="rounded-full bg-white px-3 py-1.5 text-[10.5px] font-bold ring-line">
-              {count} saved
+              {count} ta
             </span>
           </div>
 
@@ -101,13 +101,13 @@ export default function Wishlist() {
               </div>
               <div className="mt-8 flex items-end justify-between">
                 <h2 className="text-[16px] font-bold tracking-[-0.03em]">
-                  Popular right now
+                  Hozir mashhur
                 </h2>
                 <Link
                   to="/tours"
                   className="text-[11.5px] font-semibold underline decoration-ink/25 underline-offset-4"
                 >
-                  See all
+                  Barchasi
                 </Link>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
@@ -125,7 +125,7 @@ export default function Wishlist() {
               {savedPlaces.length > 0 && (
                 <>
                   <h2 className="mt-7 text-[16px] font-bold tracking-[-0.03em]">
-                    Destinations
+                    Yo‘nalishlar
                   </h2>
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     {savedPlaces.map((destination) => (
@@ -142,7 +142,7 @@ export default function Wishlist() {
               {savedTours.length > 0 && (
                 <>
                   <h2 className="mt-8 text-[16px] font-bold tracking-[-0.03em]">
-                    Tours
+                    Safarlar
                   </h2>
                   <div className="mt-3 space-y-2.5">
                     {savedTours.map((tour) => (
@@ -157,7 +157,7 @@ export default function Wishlist() {
                 className="mt-7 flex h-[52px] items-center justify-between rounded-full bg-white pl-5 pr-1.5 ring-line"
               >
                 <span className="text-[12.5px] font-semibold">
-                  Find something else worth saving
+                  Yana saqlashga arziydigan joy toping
                 </span>
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white">
                   <ArrowRight size={16} />
@@ -174,20 +174,20 @@ export default function Wishlist() {
           <div className="flex items-end justify-between gap-6">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-                — Saved for later
+                — Keyinroq uchun
               </p>
               <h1 className="mt-3 text-[48px] font-bold leading-none tracking-[-0.05em]">
-                Your wishlist
+                Saqlanganlaringiz
               </h1>
               <p className="mt-3 text-[13.5px] text-ink-mute">
-                {count} {count === 1 ? "place" : "places"} you have kept close.
+                {count} ta saqlangan joy.
               </p>
             </div>
             <Link
               to="/tours"
               className="group flex shrink-0 items-center gap-2 text-[12.5px] font-semibold"
             >
-              Browse everything
+              Hammasini ko‘rish
               <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
                 <ArrowUpRight size={15} />
               </span>
@@ -201,7 +201,7 @@ export default function Wishlist() {
               </div>
               <section className="mt-12">
                 <h2 className="text-[16px] font-bold tracking-[-0.03em]">
-                  Popular right now
+                  Hozir mashhur
                 </h2>
                 <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-[300px]">
                   {destinations.slice(0, 4).map((destination) => (
@@ -219,7 +219,7 @@ export default function Wishlist() {
               {savedPlaces.length > 0 && (
                 <section className="mt-10">
                   <h2 className="text-[16px] font-bold tracking-[-0.03em]">
-                    Destinations
+                    Yo‘nalishlar
                   </h2>
                   <div className="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[330px]">
                     {savedPlaces.map((destination) => (
@@ -235,7 +235,7 @@ export default function Wishlist() {
 
               {savedTours.length > 0 && (
                 <section className="mt-14">
-                  <h2 className="text-[16px] font-bold tracking-[-0.03em]">Tours</h2>
+                  <h2 className="text-[16px] font-bold tracking-[-0.03em]">Safarlar</h2>
                   <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {savedTours.map((tour) => (
                       <TourCard key={tour.id} tour={tour} />

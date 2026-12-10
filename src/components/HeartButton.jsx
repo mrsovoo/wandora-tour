@@ -21,7 +21,7 @@ export default function HeartButton({
   return (
     <button
       type="button"
-      aria-label={label || (active ? "Remove from wishlist" : "Save to wishlist")}
+      aria-label={label || (active ? "Saqlanganlardan olib tashlash" : "Saqlanganlarga qo‘shish")}
       aria-pressed={active}
       onClick={(event) => {
         event.preventDefault();

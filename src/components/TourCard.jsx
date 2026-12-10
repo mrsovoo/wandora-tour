@@ -9,7 +9,7 @@ function PriceRow({ tour, compact = false }) {
     <div className={`flex items-center gap-1.5 ${compact ? "text-[10.5px]" : "text-[11.5px]"}`}>
       <Star size={compact ? 11 : 12} className="fill-ink text-ink" />
       <span className="font-bold">{tour.rating.toFixed(1)}</span>
-      <span className="text-ink-mute">{tour.reviews} Reviews</span>
+      <span className="text-ink-mute">{tour.reviews} sharh</span>
     </div>
   );
 }
@@ -50,8 +50,10 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
           {tour.title}
         </h3>
         <p className="mt-1 text-[11.5px] text-ink-mute">
-          {tour.days} Days · from{" "}
-          <span className="font-semibold text-ink-soft">{money(tour.price)}</span>/person
+          {tour.days} kun ·{" "}
+          <span className="font-semibold text-ink-soft">
+            1 kishi uchun {money(tour.price)}
+          </span>
         </p>
         <div className="mt-2.5 flex items-center gap-2">
           <PriceRow tour={tour} compact />
@@ -81,7 +83,7 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
             <HeartButton id={wishlistId} tone="ghost" size={15} className="h-8 w-8" />
           </div>
           <p className="mt-0.5 truncate text-[11px] text-ink-mute">
-            {destination?.country} · {tour.days} days · {tour.nextDate}
+            {destination?.country} · {tour.days} kun · {tour.nextDate}
           </p>
           <div className="mt-auto flex items-end justify-between">
             <PriceRow tour={tour} compact />
@@ -130,19 +132,20 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
           />
         </div>
         <p className="mt-1 text-[11.5px] text-ink-mute">
-          {destination?.city}, {destination?.country} · {tour.days} days
+          {destination?.city}, {destination?.country} · {tour.days} kun
         </p>
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.12em] text-ink-mute">from</p>
+            <p className="text-[10px] uppercase tracking-[0.12em] text-ink-mute">
+              1 kishi uchun
+            </p>
             <p className="text-[17px] font-extrabold leading-tight tracking-tight">
               {money(tour.price)}
-              <span className="text-[10.5px] font-medium text-ink-mute"> /person</span>
             </p>
           </div>
           <div className="text-right">
             <PriceRow tour={tour} compact />
-            <p className="mt-1 text-[10px] text-ink-mute">Next: {tour.nextDate}</p>
+            <p className="mt-1 text-[10px] text-ink-mute">Keyingi: {tour.nextDate}</p>
           </div>
         </div>
       </div>

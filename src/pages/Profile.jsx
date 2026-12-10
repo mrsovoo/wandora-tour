@@ -20,25 +20,25 @@ import { useApp } from "../store/AppContext";
 
 const nextTrip = {
   slug: "bali",
-  title: "Iconic Bali",
-  dates: "12 – 19 June 2026",
+  title: "Bali klassikasi",
+  dates: "12 – 19-iyun 2026",
   days: 7,
   travellers: 2,
   price: 1318,
-  status: "12 days to go",
+  status: "12 kun qoldi",
 };
 
 const pastTrips = [
   {
     slug: "kyoto",
-    title: "Kyoto Autumn Trails",
-    dates: "03 – 09 November 2025",
+    title: "Kioto kuzgi yo‘llari",
+    dates: "03 – 09-noyabr 2025",
     image: "/images/kyoto-street.jpg",
   },
   {
     slug: "samarkand",
-    title: "Samarkand Silk Road",
-    dates: "14 – 18 April 2025",
+    title: "Samarqand — ipak yo‘li",
+    dates: "14 – 18-aprel 2025",
     image: "/images/samarkand-square.jpg",
   },
 ];
@@ -74,39 +74,39 @@ function Toggle({ checked, onChange, label, description }) {
 function downloadItinerary() {
   const destination = destinations[0];
   const text = [
-    "WANDORA — ICONIC BALI",
+    "WANDORA — BALI",
     nextTrip.dates,
-    `${nextTrip.travellers} travellers · ${nextTrip.days} days`,
+    `${nextTrip.travellers} kishi · ${nextTrip.days} kun`,
     "",
-    "DAY 1 — Arrival, Seminyak",
-    "  Airport transfer, slow dinner by the water.",
+    "1-KUN — Kelish, Seminyak",
+    "  Aeroportdan transfer, suv bo‘yida shoshilmas kechki ovqat.",
     "",
-    "DAY 2 — Ulun Danu Beratan",
-    "  Sunrise at the floating temple, mountain lake walk.",
+    "2-KUN — Ulun Danu Beratan",
+    "  Suzuvchi ibodatxonada tong, tog‘ ko‘li bo‘ylab sayr.",
     "",
-    "DAY 3 — Ubud",
-    "  Rice terraces, jungle retreat check-in.",
+    "3-KUN — Ubud",
+    "  Guruch terassalari, jungle mehmonxonasiga joylashish.",
     "",
-    "DAY 4 — Nusa Penida",
-    "  Boat day, Kelingking cliff, reef swim.",
+    "4-KUN — Nusa Penida",
+    "  Qayiq kuni, Kelingking qoyasi, rifda suzish.",
     "",
-    "DAY 5 — Uluwatu",
-    "  Temple sunset, seafood dinner.",
+    "5-KUN — Uluwatu",
+    "  Ibodatxonada quyosh botishi, dengiz mahsulotlari kechki ovqati.",
     "",
-    "DAY 6 — Free day",
-    "  Cooking class or spa, your call.",
+    "6-KUN — Bo‘sh kun",
+    "  Ovqat pishirish darsi yoki spa — o‘zingiz tanlang.",
     "",
-    "DAY 7 — Departure",
+    "7-KUN — Jo‘nash",
     "",
-    `Local host: ${destination.guide.name}`,
-    "Questions: hello@wandora.travel",
+    `Mahalliy gid: ${destination.guide.name}`,
+    "Savollar: hello@wandora.travel",
   ].join("\n");
 
   const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "wandora-bali-itinerary.txt";
+  link.download = "wandora-bali-marshrut.txt";
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -125,7 +125,7 @@ function Stat({ value, label }) {
 }
 
 function MobileProfile({ saved }) {
-  usePageTitle("Your account");
+  usePageTitle("Kabinet");
   const [emailUpdates, setEmailUpdates] = useState(true);
   const [slowMode, setSlowMode] = useState(true);
   const [downloaded, setDownloaded] = useState(false);
@@ -136,17 +136,17 @@ function MobileProfile({ saved }) {
         <div className="flex items-start justify-between">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-              — Account
+              — Kabinet
             </p>
             <h1 className="mt-2 text-[28px] font-bold leading-none tracking-[-0.045em]">
-              Profile
+              Profil
             </h1>
           </div>
           <Link
             to="/wishlist"
             className="rounded-full bg-white px-3.5 py-2 text-[11px] font-semibold ring-line"
           >
-            {saved} saved
+            {saved} ta
           </Link>
         </div>
 
@@ -164,23 +164,23 @@ function MobileProfile({ saved }) {
           <h2 className="mt-4 text-[18px] font-bold tracking-[-0.03em]">Andrew Miller</h2>
           <p className="mt-0.5 text-[11.5px] text-ink-mute">andrew@wandora.travel</p>
           <span className="mt-3 rounded-full bg-shell px-3 py-1.5 text-[10px] font-semibold text-ink-soft">
-            Slow traveller since 2023
+            2023 yildan shoshilmas sayohatchi
           </span>
 
           <div className="mt-5 grid w-full grid-cols-3 divide-x divide-ink/10 border-t border-ink/[0.07] pt-5">
-            <Stat value="3" label="Trips" />
-            <Stat value="6" label="Countries" />
-            <Stat value={saved} label="Saved" />
+            <Stat value="3" label="Safar" />
+            <Stat value="6" label="Mamlakat" />
+            <Stat value={saved} label="Saqlangan" />
           </div>
         </div>
 
         <div className="mt-6 flex items-end justify-between">
-          <h2 className="text-[16px] font-bold tracking-[-0.03em]">Your next trip</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.03em]">Keyingi safaringiz</h2>
           <Link
             to={`/destinations/${nextTrip.slug}`}
             className="text-[11.5px] font-semibold underline decoration-ink/25 underline-offset-4"
           >
-            View
+            Ko‘rish
           </Link>
         </div>
 
@@ -224,7 +224,7 @@ function MobileProfile({ saved }) {
           className="mt-3 flex h-[52px] w-full items-center justify-between rounded-full bg-ink pl-5 pr-1.5 text-white"
         >
           <span className="text-[12.5px] font-semibold">
-            {downloaded ? "Itinerary saved to your device" : "Download itinerary"}
+            {downloaded ? "Marshrut qurilmangizga saqlandi" : "Marshrutni yuklab olish"}
           </span>
           <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-ink">
             <Download size={15} />
@@ -235,15 +235,15 @@ function MobileProfile({ saved }) {
           <Toggle
             checked={emailUpdates}
             onChange={setEmailUpdates}
-            label="Trip updates by email"
-            description="Gate changes, packing notes, and a nudge before departure."
+            label="Email orqali safar yangiliklari"
+            description="Darvoza o‘zgarishi, yig‘ish ro‘yxati va jo‘nashdan oldin eslatma."
           />
           <div className="h-px bg-ink/[0.06]" />
           <Toggle
             checked={slowMode}
             onChange={setSlowMode}
-            label="Slow travel mode"
-            description="Fewer notifications, later starts, more free time."
+            label="Shoshilmas sayohat rejimi"
+            description="Kamroq bildirishnoma, kechroq boshlanish, ko‘proq bo‘sh vaqt."
           />
         </div>
 
@@ -253,7 +253,7 @@ function MobileProfile({ saved }) {
               <CreditCard size={16} className="text-ink-soft" />
             </span>
             <div>
-              <p className="text-[12px] font-semibold">Payment methods</p>
+              <p className="text-[12px] font-semibold">To‘lov usullari</p>
               <p className="text-[10.5px] text-ink-mute">Visa ···· 4242</p>
             </div>
             <ShieldCheck size={15} className="ml-auto text-ink-mute" />
@@ -263,8 +263,8 @@ function MobileProfile({ saved }) {
               <FileText size={16} className="text-ink-soft" />
             </span>
             <div>
-              <p className="text-[12px] font-semibold">Travel documents</p>
-              <p className="text-[10.5px] text-ink-mute">Passport on file · expires 2031</p>
+              <p className="text-[12px] font-semibold">Sayohat hujjatlari</p>
+              <p className="text-[10.5px] text-ink-mute">Pasport saqlangan · 2031 yilgacha amal qiladi</p>
             </div>
             <ArrowUpRight size={15} className="ml-auto text-ink-mute" />
           </div>
@@ -276,7 +276,7 @@ function MobileProfile({ saved }) {
               <Headphones size={16} className="text-ink-soft" />
             </span>
             <div>
-              <p className="text-[12px] font-semibold">Help and support</p>
+              <p className="text-[12px] font-semibold">Yordam va qo‘llab-quvvatlash</p>
               <p className="text-[10.5px] text-ink-mute">hello@wandora.travel</p>
             </div>
             <ArrowUpRight size={15} className="ml-auto text-ink-mute" />
@@ -284,7 +284,7 @@ function MobileProfile({ saved }) {
         </div>
 
         <p className="mt-7 text-center text-[10px] text-ink-mute">
-          Wandora · version 1.0.0 · made for slow travellers
+          Wandora · 1.0.0 versiya · shoshilmas sayohatchilar uchun
         </p>
       </div>
     </div>
@@ -300,13 +300,13 @@ function DesktopProfile({ saved }) {
     <div className="hidden lg:block">
       <div className="mx-auto w-full max-w-[1340px] px-8 pt-12">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-          — Your account
+          — Kabinet
         </p>
         <h1 className="mt-3 text-[48px] font-bold leading-none tracking-[-0.05em]">
-          Good to see you, Andrew.
+          Sizni ko‘rganimizdan xursandmiz, Andrew.
         </h1>
         <p className="mt-3 text-[13.5px] text-ink-mute">
-          Three trips down, a very good one coming up.
+          Uch safar ortda qoldi, juda yaxshisi oldinda.
         </p>
 
         <div className="mt-9 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
@@ -327,20 +327,19 @@ function DesktopProfile({ saved }) {
                     {nextTrip.title}
                   </h2>
                   <p className="mt-1.5 text-[12px] text-ink-mute">
-                    {nextTrip.dates} · {nextTrip.days} days · {nextTrip.travellers}{" "}
-                    travellers
+                    {nextTrip.dates} · {nextTrip.days} kun · {nextTrip.travellers} kishi
                   </p>
                   <div className="mt-4 flex items-center gap-2 text-[11px] text-ink-soft">
-                    <Users size={13} /> Hosted by Made Wirawan
+                    <Users size={13} /> Gid: Made Wirawan
                     <span className="ml-2 h-1 w-1 rounded-full bg-ink-mute" />
-                    <span>{money(nextTrip.price)} paid</span>
+                    <span>{money(nextTrip.price)} to‘langan</span>
                   </div>
                   <div className="mt-5 flex flex-wrap items-center gap-2">
                     <Link
                       to={`/destinations/${nextTrip.slug}`}
                       className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[12px] font-semibold text-white"
                     >
-                      View trip <ArrowRight size={14} />
+                      Safarni ko‘rish <ArrowRight size={14} />
                     </Link>
                     <button
                       type="button"
@@ -351,7 +350,7 @@ function DesktopProfile({ saved }) {
                       className="flex h-11 items-center gap-2 rounded-full border border-black/10 px-4 text-[12px] font-semibold transition hover:border-ink/30"
                     >
                       <Download size={14} />
-                      {downloaded ? "Saved" : "Itinerary"}
+                      {downloaded ? "Saqlandi" : "Marshrut"}
                     </button>
                   </div>
                 </div>
@@ -361,9 +360,9 @@ function DesktopProfile({ saved }) {
             <div className="rounded-[28px] border border-black/[0.05] bg-white p-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-[16px] font-bold tracking-[-0.03em]">
-                  Past trips
+                  O‘tgan safarlar
                 </h2>
-                <span className="text-[11px] text-ink-mute">2 journeys</span>
+                <span className="text-[11px] text-ink-mute">2 ta yo‘l</span>
               </div>
               <div className="mt-4 divide-y divide-ink/[0.06]">
                 {pastTrips.map((trip) => (
@@ -382,7 +381,7 @@ function DesktopProfile({ saved }) {
                       <p className="mt-0.5 text-[10.5px] text-ink-mute">{trip.dates}</p>
                     </div>
                     <span className="ml-auto rounded-full bg-shell px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-ink-soft">
-                      Completed
+                      Yakunlangan
                     </span>
                     <ArrowUpRight
                       size={15}
@@ -394,19 +393,19 @@ function DesktopProfile({ saved }) {
             </div>
 
             <div className="rounded-[28px] border border-black/[0.05] bg-white p-6">
-              <h2 className="text-[16px] font-bold tracking-[-0.03em]">Preferences</h2>
+              <h2 className="text-[16px] font-bold tracking-[-0.03em]">Sozlamalar</h2>
               <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
                 <Toggle
                   checked={emailUpdates}
                   onChange={setEmailUpdates}
-                  label="Trip updates by email"
-                  description="Gate changes, packing notes and departure nudges."
+                  label="Email orqali safar yangiliklari"
+                  description="Darvoza o‘zgarishi, yig‘ish ro‘yxati va jo‘nash eslatmalari."
                 />
                 <Toggle
                   checked={slowMode}
                   onChange={setSlowMode}
-                  label="Slow travel mode"
-                  description="Later starts, more free time, fewer notifications."
+                  label="Shoshilmas sayohat rejimi"
+                  description="Kechroq boshlanish, ko‘proq bo‘sh vaqt, kamroq bildirishnoma."
                 />
               </div>
             </div>
@@ -429,12 +428,12 @@ function DesktopProfile({ saved }) {
               </h2>
               <p className="mt-1 text-[11.5px] text-ink-mute">andrew@wandora.travel</p>
               <p className="mt-3 inline-block rounded-full bg-shell px-3 py-1.5 text-[10px] font-semibold text-ink-soft">
-                Slow traveller since 2023
+                2023 yildan shoshilmas sayohatchi
               </p>
               <div className="mt-5 grid grid-cols-3 divide-x divide-ink/10 border-t border-ink/[0.07] pt-5">
-                <Stat value="3" label="Trips" />
-                <Stat value="6" label="Countries" />
-                <Stat value={saved} label="Saved" />
+                <Stat value="3" label="Safar" />
+                <Stat value="6" label="Mamlakat" />
+                <Stat value={saved} label="Saqlangan" />
               </div>
             </div>
 
@@ -444,7 +443,7 @@ function DesktopProfile({ saved }) {
                   <CreditCard size={16} className="text-ink-soft" />
                 </span>
                 <div>
-                  <p className="text-[12px] font-semibold">Payment methods</p>
+                  <p className="text-[12px] font-semibold">To‘lov usullari</p>
                   <p className="text-[10.5px] text-ink-mute">Visa ···· 4242</p>
                 </div>
                 <ShieldCheck size={15} className="ml-auto text-ink-mute" />
@@ -454,9 +453,9 @@ function DesktopProfile({ saved }) {
                   <FileText size={16} className="text-ink-soft" />
                 </span>
                 <div>
-                  <p className="text-[12px] font-semibold">Travel documents</p>
+                  <p className="text-[12px] font-semibold">Sayohat hujjatlari</p>
                   <p className="text-[10.5px] text-ink-mute">
-                    Passport on file · expires 2031
+                    Pasport saqlangan · 2031 yilgacha amal qiladi
                   </p>
                 </div>
               </div>
@@ -465,7 +464,7 @@ function DesktopProfile({ saved }) {
                   <Headphones size={16} className="text-ink-soft" />
                 </span>
                 <div>
-                  <p className="text-[12px] font-semibold">Help and support</p>
+                  <p className="text-[12px] font-semibold">Yordam va qo‘llab-quvvatlash</p>
                   <p className="text-[10.5px] text-ink-mute">hello@wandora.travel</p>
                 </div>
                 <ArrowUpRight size={15} className="ml-auto text-ink-mute" />
@@ -477,9 +476,9 @@ function DesktopProfile({ saved }) {
               className="flex items-center justify-between rounded-[24px] bg-ink p-5 text-white"
             >
               <div>
-                <p className="text-[13px] font-bold">Your wishlist</p>
+                <p className="text-[13px] font-bold">Saqlanganlaringiz</p>
                 <p className="mt-0.5 text-[10.5px] text-white/50">
-                  {saved} saved {saved === 1 ? "place" : "places"}
+                  {saved} ta joy
                 </p>
               </div>
               <span className="grid h-9 w-9 place-items-center rounded-full bg-white/10">

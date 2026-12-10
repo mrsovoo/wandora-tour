@@ -29,7 +29,9 @@ export default function DestinationCard({
 
       <div className={`absolute inset-x-0 bottom-0 z-10 ${featured ? "p-7" : "p-4 lg:p-5"}`}>
         <p className={`uppercase tracking-[0.18em] text-white/60 ${featured ? "text-[9.5px]" : "text-[8.5px] lg:text-[9.5px]"}`}>
-          {destination.country} · {destination.region}
+          {featured
+            ? `${destination.country} · ${destination.region}`
+            : destination.country}
         </p>
         <h3
           className={`mt-1.5 font-bold leading-[1.02] tracking-[-0.035em] text-white ${
@@ -52,7 +54,7 @@ export default function DestinationCard({
               featured ? "text-[11px]" : "text-[9.5px] lg:text-[10px]"
             }`}
           >
-            from {money(destination.price)}
+            {money(destination.price)} dan
           </span>
           <span className="ml-auto hidden h-9 w-9 translate-y-1 place-items-center rounded-full bg-white text-ink opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 lg:grid">
             <ArrowUpRight size={16} />

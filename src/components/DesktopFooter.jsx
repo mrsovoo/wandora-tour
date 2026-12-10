@@ -5,30 +5,30 @@ import { useState } from "react";
 
 const columns = [
   {
-    title: "Explore",
+    title: "Kashf etish",
     links: [
-      { label: "All destinations", to: "/tours" },
-      { label: "Small group tours", to: "/tours" },
-      { label: "Slow travel", to: "/tours" },
-      { label: "Wishlist", to: "/wishlist" },
+      { label: "Barcha yo‘nalishlar", to: "/tours" },
+      { label: "Kichik guruh safarlari", to: "/tours" },
+      { label: "Shoshilmas sayohat", to: "/tours" },
+      { label: "Saqlanganlar", to: "/wishlist" },
     ],
   },
   {
-    title: "Company",
+    title: "Kompaniya",
     links: [
-      { label: "Our story", to: "/#about" },
-      { label: "Local guides", to: "/#about" },
-      { label: "Careers", to: "/#about" },
-      { label: "Journal", to: "/#about" },
+      { label: "Bizning hikoya", to: "/#about" },
+      { label: "Mahalliy gidlar", to: "/#about" },
+      { label: "Karyera", to: "/#about" },
+      { label: "Jurnal", to: "/#about" },
     ],
   },
   {
-    title: "Support",
+    title: "Yordam",
     links: [
-      { label: "Help centre", to: "/profile" },
-      { label: "Booking terms", to: "/profile" },
-      { label: "Travel insurance", to: "/profile" },
-      { label: "Contact us", to: "/profile" },
+      { label: "Yordam markazi", to: "/profile" },
+      { label: "Bron shartlari", to: "/profile" },
+      { label: "Sayohat sug‘urtasi", to: "/profile" },
+      { label: "Bog‘lanish", to: "/profile" },
     ],
   },
 ];
@@ -44,12 +44,13 @@ export default function DesktopFooter() {
           <div className="max-w-[380px]">
             <Logo tone="light" />
             <p className="mt-5 text-[13.5px] leading-relaxed text-white/55">
-              Curated small-group journeys to the places worth the detour. We plan the
-              slow way — local guides, longer stays, fewer buses.
+              Aylanib o‘tishga arziydigan joylarga kichik guruhlarda sayohat.
+              Biz shoshilmasdan rejalashtiramiz — mahalliy gidlar, uzoqroq
+              qo‘nimlar, kamroq avtobus.
             </p>
             <div className="mt-8">
               <p className="text-[11px] uppercase tracking-[0.18em] text-white/40">
-                The Sunday postcard
+                Yakshanba otkritkasi
               </p>
               <form
                 onSubmit={(event) => {
@@ -65,20 +66,20 @@ export default function DesktopFooter() {
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@email.com"
+                  placeholder="email@misol.uz"
                   className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] text-white outline-none placeholder:text-white/35"
-                  aria-label="Email address"
+                  aria-label="Email manzil"
                 />
                 <button
                   type="submit"
-                  aria-label="Subscribe"
+                  aria-label="Obuna bo‘lish"
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-ink transition hover:bg-accent"
                 >
                   <ArrowRight size={16} />
                 </button>
               </form>
               <p className="mt-2 h-4 text-[11px] text-accent">
-                {sent ? "You are on the list — see you Sunday." : ""}
+                {sent ? "Ro‘yxatdasiz — yakshanbada ko‘rishguncha." : ""}
               </p>
             </div>
           </div>
@@ -107,20 +108,20 @@ export default function DesktopFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-5 border-t border-white/10 pt-6 text-[11.5px] text-white/40 md:flex-row md:items-center">
-          <p>© 2026 Wandora Travel. Built for slow travellers.</p>
+          <p>© 2026 Wandora Travel. Shoshilmas sayohatchilar uchun.</p>
           <div className="flex items-center gap-5 md:ml-auto">
             <a href="#" className="transition hover:text-white">
-              Privacy
+              Maxfiylik
             </a>
             <a href="#" className="transition hover:text-white">
-              Terms
+              Shartlar
             </a>
             <div className="flex items-center gap-2">
               {[Instagram, Youtube, Facebook, Twitter].map((Icon, index) => (
                 <a
                   key={index}
                   href="#"
-                  aria-label="Social link"
+                  aria-label="Ijtimoiy tarmoq"
                   className="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-white/60 transition hover:border-white/30 hover:text-white"
                 >
                   <Icon size={14} />

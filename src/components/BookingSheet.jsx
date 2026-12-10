@@ -4,9 +4,9 @@ import SmartImage from "./SmartImage";
 import { money } from "../data/travel";
 
 const departures = [
-  { id: "jun12", label: "12 Jun", year: "2026", seats: 4 },
-  { id: "jun26", label: "26 Jun", year: "2026", seats: 7 },
-  { id: "jul10", label: "10 Jul", year: "2026", seats: 2 },
+  { id: "jun12", label: "12-iyun", year: "2026", seats: 4 },
+  { id: "jun26", label: "26-iyun", year: "2026", seats: 7 },
+  { id: "jul10", label: "10-iyul", year: "2026", seats: 2 },
 ];
 
 export default function BookingSheet({ open, onClose, trip }) {
@@ -46,7 +46,7 @@ export default function BookingSheet({ open, onClose, trip }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Book ${trip.title}`}
+        aria-label={`${trip.title} safarini band qilish`}
         onClick={(event) => event.stopPropagation()}
         className="relative max-h-[92vh] w-full max-w-[460px] animate-sheet-up overflow-y-auto rounded-t-[32px] bg-white p-6 pb-[max(26px,env(safe-area-inset-bottom))] shadow-float lg:max-h-[88vh] lg:rounded-[30px] lg:p-7"
       >
@@ -54,7 +54,7 @@ export default function BookingSheet({ open, onClose, trip }) {
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label="Yopish"
           className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full bg-ink/[0.05] text-ink-soft transition hover:bg-ink/10"
         >
           <X size={16} />
@@ -65,25 +65,24 @@ export default function BookingSheet({ open, onClose, trip }) {
             <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-ink text-white">
               <Check size={26} strokeWidth={2.4} />
             </span>
-            <h2 className="mt-5 text-[23px] font-bold tracking-[-0.03em]">You are booked</h2>
+            <h2 className="mt-5 text-[23px] font-bold tracking-[-0.03em]">Bron tasdiqlandi</h2>
             <p className="mx-auto mt-2 max-w-[300px] text-[13px] leading-relaxed text-ink-mute">
-              {trip.title} · {chosen.label} {chosen.year} for {guests}{" "}
-              {guests === 1 ? "traveller" : "travellers"}. A confirmation with your local guide
-              is on its way.
+              {trip.title} · {chosen.label} {chosen.year}, {guests} kishi. Mahalliy
+              gidingiz bilan tasdiqnoma allaqachon yo‘lda.
             </p>
             <div className="mt-6 rounded-[20px] bg-shell p-4 text-left">
               <div className="flex items-center justify-between text-[12.5px]">
-                <span className="text-ink-mute">Departure</span>
+                <span className="text-ink-mute">Jo‘nash</span>
                 <span className="font-semibold">
                   {chosen.label} {chosen.year}
                 </span>
               </div>
               <div className="mt-2.5 flex items-center justify-between text-[12.5px]">
-                <span className="text-ink-mute">Travellers</span>
+                <span className="text-ink-mute">Sayohatchilar</span>
                 <span className="font-semibold">{guests}</span>
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-ink/10 pt-3 text-[13px]">
-                <span className="text-ink-mute">Total paid</span>
+                <span className="text-ink-mute">To‘langan summa</span>
                 <span className="font-bold">{money(total)}</span>
               </div>
             </div>
@@ -92,7 +91,7 @@ export default function BookingSheet({ open, onClose, trip }) {
               onClick={onClose}
               className="mt-6 flex h-[52px] w-full items-center justify-center rounded-full bg-ink text-[13.5px] font-semibold text-white transition hover:bg-ink-soft"
             >
-              Done
+              Tayyor
             </button>
           </div>
         ) : (
@@ -105,13 +104,13 @@ export default function BookingSheet({ open, onClose, trip }) {
               />
               <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-[0.15em] text-ink-mute">
-                  Booking
+                  Bron
                 </p>
                 <h2 className="truncate text-[17px] font-bold tracking-[-0.02em]">
                   {trip.title}
                 </h2>
                 <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-ink-mute">
-                  {trip.city} · {trip.days} days
+                  {trip.city} · {trip.days} kun
                   <span className="ml-1 inline-flex items-center gap-0.5 font-semibold text-ink-soft">
                     <Star size={10} className="fill-ink text-ink" /> {trip.rating}
                   </span>
@@ -120,7 +119,7 @@ export default function BookingSheet({ open, onClose, trip }) {
             </div>
 
             <div className="mt-6">
-              <p className="text-[12px] font-semibold text-ink-soft">Choose a departure</p>
+              <p className="text-[12px] font-semibold text-ink-soft">Jo‘nash sanasini tanlang</p>
               <div className="mt-2.5 grid grid-cols-3 gap-2">
                 {departures.map((item) => {
                   const active = item.id === departure;
@@ -141,7 +140,7 @@ export default function BookingSheet({ open, onClose, trip }) {
                           active ? "text-white/60" : "text-ink-mute"
                         }`}
                       >
-                        {item.seats} seats left
+                        {item.seats} joy qoldi
                       </span>
                     </button>
                   );
@@ -151,13 +150,13 @@ export default function BookingSheet({ open, onClose, trip }) {
 
             <div className="mt-5 flex items-center justify-between rounded-[18px] border border-ink/[0.08] px-4 py-3">
               <div>
-                <p className="text-[12.5px] font-semibold">Travellers</p>
-                <p className="text-[10.5px] text-ink-mute">Ages 12 and up</p>
+                <p className="text-[12.5px] font-semibold">Sayohatchilar</p>
+                <p className="text-[10.5px] text-ink-mute">12 yoshdan katta</p>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  aria-label="Remove traveller"
+                  aria-label="Sayohatchini kamaytirish"
                   onClick={() => setGuests((value) => Math.max(1, value - 1))}
                   className="grid h-9 w-9 place-items-center rounded-full border border-ink/10 text-ink transition hover:bg-shell disabled:opacity-30"
                   disabled={guests <= 1}
@@ -167,7 +166,7 @@ export default function BookingSheet({ open, onClose, trip }) {
                 <span className="w-8 text-center text-[14px] font-bold">{guests}</span>
                 <button
                   type="button"
-                  aria-label="Add traveller"
+                  aria-label="Sayohatchi qo‘shish"
                   onClick={() => setGuests((value) => Math.min(8, value + 1))}
                   className="grid h-9 w-9 place-items-center rounded-full border border-ink/10 text-ink transition hover:bg-shell disabled:opacity-30"
                   disabled={guests >= 8}
@@ -180,9 +179,9 @@ export default function BookingSheet({ open, onClose, trip }) {
             <div className="mt-5 flex items-end justify-between">
               <div>
                 <p className="text-[11px] text-ink-mute">
-                  {money(trip.price)} × {guests} travellers
+                  {money(trip.price)} × {guests} kishi
                 </p>
-                <p className="text-[10.5px] text-ink-mute">Taxes and transfers included</p>
+                <p className="text-[10.5px] text-ink-mute">Soliqlar va transferlar narxga kiradi</p>
               </div>
               <p className="text-[22px] font-extrabold tracking-[-0.03em]">{money(total)}</p>
             </div>
@@ -192,11 +191,11 @@ export default function BookingSheet({ open, onClose, trip }) {
               onClick={() => setStep("done")}
               className="mt-5 flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-ink text-[13.5px] font-semibold text-white transition hover:bg-ink-soft"
             >
-              Confirm booking
+              Bronni tasdiqlash
               <CheckCircle2 size={17} />
             </button>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-[10.5px] text-ink-mute">
-              <ShieldCheck size={13} /> Free cancellation up to 7 days before departure
+              <ShieldCheck size={13} /> Jo‘nashdan 7 kun oldin bepul bekor qilish
             </p>
           </>
         )}
