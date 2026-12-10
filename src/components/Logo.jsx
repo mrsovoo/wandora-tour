@@ -8,10 +8,10 @@ import { Link } from "react-router-dom";
  */
 export default function Logo({ tone = "dark", className = "", compact = false, imgClassName = "" }) {
   const src = compact
-    ? "/brand/wandora-mark.png"
+    ? "/brand/wandora-mark.svg"
     : tone === "dark"
-    ? "/brand/wandora-logo.png"
-    : "/brand/wandora-logo-light.png";
+    ? "/brand/wandora-logo.svg"
+    : "/brand/wandora-logo-light.svg";
 
   return (
     <Link
@@ -22,10 +22,10 @@ export default function Logo({ tone = "dark", className = "", compact = false, i
       <img
         src={src}
         alt="Wandora Tour"
-        width={compact ? 40 : 140}
+        width={compact ? 42 : 148}
         height={40}
         className={
-          `${compact ? "h-10 w-10" : "h-[38px] w-auto"} transition duration-300 ${
+          `${compact ? "h-10 w-auto" : "h-[38px] w-auto"} transition duration-300 ${
             compact ? "group-hover:-rotate-3" : "group-hover:opacity-90"
           } ${imgClassName}`
         }

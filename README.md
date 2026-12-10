@@ -26,13 +26,20 @@ panel — runs from the same build on `admin.wandoratour.uz`.
 
 ## Brand
 
-The Wandora Tour logo lives in `public/brand/` and is used as-is (1:1):
+The Wandora Tour logo lives in `public/brand/`. Its geometry is used as-is — the
+assets only drop the artboard, crop to the artwork and switch the wordmark colour
+for dark surfaces; nothing is redrawn:
 
 | File | Use |
 | --- | --- |
-| `wandora-logo.png` | charcoal wordmark on light surfaces (header, cards) |
-| `wandora-logo-light.png` | white wordmark + light-blue “TOUR” on dark surfaces (footer) |
-| `wandora-mark.png` | bird mark for avatars, Telegram preview and app icons |
+| `wandora-logo.svg` | vector master — charcoal wordmark on light surfaces (header, cards) |
+| `wandora-logo-light.svg` | vector master — white wordmark + light-blue “TOUR” on dark surfaces (footer) |
+| `wandora-mark.svg` | bird mark on its own, vector |
+| `wandora-logo.png`, `wandora-logo-light.png`, `wandora-mark.png` | raster exports of the same vectors (README, avatars, previews) |
+
+The SVG is the source of truth: it is cropped tight to the artwork, has no
+artboard background, uses ASCII gradient ids and is rendered at every size by the
+`Logo` component, so the header, footer and sheets stay sharp on any display.
 
 The browser tab and the installable app use the mark on a charcoal rounded tile
 (`favicon.svg`, `favicon.png`, `icons/apple-touch-icon.png`, `icons/icon-192.png`,
