@@ -40,6 +40,7 @@ import {
   ingestStorageHint,
   ensureWebhook,
   botInfo,
+  webhookSecret,
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath } from "./media.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
@@ -508,7 +509,7 @@ async function route(req, res, url) {
   }
 
   if ((path === "/api/telegram/webhook" || path === "/api/telegram") && method === "POST") {
-    const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    const secret = webhookSecret();
     if (!secret) {
       return json(res, 503, { ok: false, error: "webhook_not_configured" });
     }

@@ -12,6 +12,7 @@
  * Fayl server diskida turadi, shuning uchun API doimiy diskli hostingda
  * ishlashi kerak (yoki MEDIA_DIR ni ulangan volume’ga ko‘rsating).
  */
+import { createHash } from "node:crypto";
 import { findOperatorForChat } from "./operators.mjs";
 import { mediaDriver, mediaHint, mediaReady, storeMedia } from "./media.mjs";
 import { getReel } from "./reels.mjs";
@@ -76,6 +77,19 @@ async function downloadFile(filePath) {
     throw Object.assign(new Error("video_too_large"), { status: 413 });
   }
   return buffer;
+}
+
+/**
+ * Telegram `secret_token` faqat A-Z a-z 0-9 _ - belgilarini qabul qiladi.
+ * Env’dagi qiymat boshqa belgilarda bo‘lsa, deterministik ravishda tozalanadi —
+ * shu bilan webhook ham, tekshiruv ham bir xil qiymatdan foydalanadi.
+ */
+export function webhookSecret() {
+  const raw = String(process.env.TELEGRAM_WEBHOOK_SECRET || "");
+  if (!raw) return "";
+  const clean = raw.replace(/[^A-Za-z0-9_-]/g, "");
+  if (clean.length >= 8) return clean.slice(0, 256);
+  return createHash("sha256").update(raw).digest("hex").slice(0, 32);
 }
 
 export function ingestConfigured() {
@@ -320,7 +334,7 @@ export function ensureWebhook(origin) {
 }
 
 export async function registerWebhook(url) {
-  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  const secret = webhookSecret();
   if (!secret) throw new Error("TELEGRAM_WEBHOOK_SECRET is not set");
   const result = await callTelegram("setWebhook", {
     url,
