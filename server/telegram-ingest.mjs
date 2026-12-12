@@ -427,10 +427,27 @@ function isOwnChannel(chat = {}) {
  * Botning haqiqiy holati: `getMe` + `getWebhookInfo`. Token qaytarilmaydi —
  * faqat bot nomi, webhook manzili va oxirgi xato matni.
  */
+let cachedIdentity = null;
+
+/**
+ * Botning haqiqiy `getMe` javobi (jarayon davomida keshlanadi). Env’dagi
+ * `TELEGRAM_BOT_USERNAME` xato bo‘lishi mumkin — haqiqiy manba shu.
+ */
+export async function botIdentity() {
+  if (cachedIdentity) return cachedIdentity;
+  if (!TOKEN()) return null;
+  try {
+    cachedIdentity = await callTelegram("getMe");
+  } catch {
+    cachedIdentity = null;
+  }
+  return cachedIdentity;
+}
+
 export async function botInfo() {
   if (!TOKEN()) return { configured: false };
   try {
-    const me = await callTelegram("getMe");
+    const me = await botIdentity();
     let webhook = null;
     let webhookError = null;
     try {

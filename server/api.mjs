@@ -40,6 +40,7 @@ import {
   ingestStorageHint,
   ensureWebhook,
   botInfo,
+  botIdentity,
   botEvents,
   webhookSecret,
 } from "./telegram-ingest.mjs";
@@ -299,12 +300,13 @@ async function route(req, res, url) {
 
   if (path === "/api/health") {
     const webhookStatus = await ensureWebhook(requestOrigin(req));
+    const me = await botIdentity();
     const info = {
       ok: true,
       database: databaseConfigured() ? "neon" : "demo",
       telegram: telegramConfigured(),
       telegramWebhook: ingestConfigured(),
-      botUsername: process.env.TELEGRAM_BOT_USERNAME || null,
+      botUsername: me?.username ? `@${me.username}` : process.env.TELEGRAM_BOT_USERNAME || null,
       media: MEDIA_PREFIX,
       mediaStorage: ingestStorage(),
       mediaReady: ingestStorageReady(),
@@ -441,10 +443,11 @@ async function route(req, res, url) {
       return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
     }
     const operators = await listOperators();
+    const me = await botIdentity();
     return json(res, 200, {
       ok: true,
       operators,
-      botUsername: process.env.TELEGRAM_BOT_USERNAME || null,
+      botUsername: me?.username ? `@${me.username}` : process.env.TELEGRAM_BOT_USERNAME || null,
       webhook: ingestConfigured(),
       storage: { driver: ingestStorage(), ready: ingestStorageReady(), hint: ingestStorageHint() },
       webhookUrl: process.env.PUBLIC_API_URL
