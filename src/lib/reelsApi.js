@@ -5,7 +5,10 @@
  * Vite proxy in dev and on the real domain in production. `VITE_API_URL` is
  * only needed when the API lives on another host.
  */
-const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const RAW_BASE = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+// Ba'zi deploy sozlamalarida `VITE_API_URL=/api` bo‘lib qoladi va so‘rovlar
+// `/api/api/...` bo‘lib ketadi. Oxiridagi `/api` ni olib tashlaymiz.
+const BASE = RAW_BASE === "/api" || RAW_BASE.endsWith("/api") ? RAW_BASE.slice(0, -4) : RAW_BASE;
 const MEDIA_BASE = (import.meta.env.VITE_MEDIA_URL || import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const SESSION_KEY = "wandora:session-id";
 const STUDIO_KEY = "wandora:studio-key";
