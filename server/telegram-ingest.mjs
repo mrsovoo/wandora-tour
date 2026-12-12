@@ -12,18 +12,14 @@
  * Fayl server diskida turadi, shuning uchun API doimiy diskli hostingda
  * ishlashi kerak (yoki MEDIA_DIR ni ulangan volume’ga ko‘rsating).
  */
-import fs from "node:fs/promises";
-import path from "node:path";
-import crypto from "node:crypto";
 import { findOperatorForChat } from "./operators.mjs";
+import { mediaDriver, storeMedia } from "./media.mjs";
 import { getReel } from "./reels.mjs";
 import { query } from "./db.mjs";
 
 const API_BASE = () => (process.env.TELEGRAM_API_BASE || "https://api.telegram.org").replace(/\/+$/, "");
 const FILE_BASE = () => (process.env.TELEGRAM_FILE_BASE || `${API_BASE()}/file`).replace(/\/+$/, "");
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN || "";
-const MEDIA_DIR = () => path.resolve(process.cwd(), process.env.MEDIA_DIR || "media/reels");
-const MEDIA_URL = () => (process.env.MEDIA_URL_PATH || "/media/reels").replace(/\/+$/, "");
 const MAX_BYTES = () => Number(process.env.MAX_VIDEO_MB || 20) * 1024 * 1024;
 
 function pickVideo(message = {}) {
@@ -82,16 +78,12 @@ async function downloadFile(filePath) {
   return buffer;
 }
 
-async function store(buffer, extension) {
-  const dir = MEDIA_DIR();
-  await fs.mkdir(dir, { recursive: true });
-  const name = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString("hex")}${extension}`;
-  await fs.writeFile(path.join(dir, name), buffer);
-  return { name, url: `${MEDIA_URL()}/${name}` };
-}
-
 export function ingestConfigured() {
   return Boolean(TOKEN() && process.env.TELEGRAM_WEBHOOK_SECRET);
+}
+
+export function ingestStorage() {
+  return mediaDriver();
 }
 
 export function webhookUrlHint() {
@@ -143,7 +135,7 @@ export async function handleTelegramUpdate(update = {}) {
   }
 
   const bytes = await downloadFile(file.file_path);
-  const stored = await store(bytes, extensionFor(file.file_path));
+  const stored = await storeMedia(bytes, extensionFor(file.file_path));
 
   let posterUrl = null;
   const thumb = video.thumbnail || video.thumb;
@@ -151,7 +143,7 @@ export async function handleTelegramUpdate(update = {}) {
     try {
       const thumbFile = await callTelegram("getFile", { file_id: thumb.file_id });
       const thumbBytes = await downloadFile(thumbFile.file_path);
-      const poster = await store(thumbBytes, extensionFor(thumbFile.file_path, ".jpg"));
+      const poster = await storeMedia(thumbBytes, extensionFor(thumbFile.file_path, ".jpg"));
       posterUrl = poster.url;
     } catch {
       posterUrl = null; // poster ixtiyoriy — video birinchi kadri bilan ochiladi

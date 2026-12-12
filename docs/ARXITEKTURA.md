@@ -85,6 +85,11 @@ bilan ishlaydi — server umuman shart emas.
 │  ├─ hooks/useReels.js      # Neon’dan reels, xato bo‘lsa demo
 │  └─ lib/reelsApi.js        # /api/reels klienti
 │
+├─ api/[...path].mjs         # Vercel funksiyasi → server/api.mjs routeri
+├─ vercel.json               # build, funksiya, SPA rewrite
+├─ vercel.env.example        # Vercel env namunasi
+├─ scripts/vercel-env.mjs    # vercel.env → Vercel env’lari
+│
 ├─ server/
 │  ├─ api.mjs                # reels + operatorlar + Telegram (PORT 8787)
 │  ├─ reels.mjs              # so‘rovlar: layk/izoh hisoblari jadvaldan
@@ -92,6 +97,7 @@ bilan ishlaydi — server umuman shart emas.
 │  ├─ telegram-ingest.mjs    # kanal posti → video → reels
 │  ├─ set-webhook.mjs        # npm run telegram:webhook
 │  ├─ db.mjs                 # pg pool, DATABASE_URL
+│  ├─ media.mjs              # video saqlash: Blob yoki disk
 │  ├─ seed.mjs               # sxema + demo klip seed
 │  ├─ telegram.mjs           # kanalga yuborish
 │  └─ publish.mjs            # faqat publish (eski buyruq)
@@ -379,6 +385,36 @@ VITE_TELEGRAM_ENDPOINT=https://api.wandoratour.uz/api/publish npm run build
    bering.
 
 ---
+
+### 7.1. Vercel
+
+Bitta loyiha: statik `dist/` + `api/[...path].mjs` funksiyasi. Funksiya
+`server/api.mjs` dagi `handleRequest` ni chaqiradi — lokal `npm run api` bilan
+bir xil router, bir xil env nomlari.
+
+| Qatlam | Vercel’da | Izoh |
+| --- | --- | --- |
+| Sayt | `dist/` | `npm run build`, SPA rewrite `/*` → `index.html` |
+| API | `api/[...path].mjs` | `maxDuration: 30`, Node runtime |
+| Baza | Neon | `DATABASE_URL` (Neon “pooled” satri) |
+| Video | Vercel Blob | `BLOB_READ_WRITE_TOKEN`; bo‘lmasa `MEDIA_DIR` (doimiy emas) |
+
+Env’larni yuklash:
+
+```bash
+cp vercel.env.example vercel.env   # to‘ldiring
+npm run vercel:env                 # production + preview + development
+```
+
+Skript `vercel env add <nom> <muhit> --force` ni chaqiradi, ya’ni Vercel →
+Settings → Environment Variables bo‘limida hamma nom ko‘rinadi. `VITE_*`
+qiymatlar build vaqtida olinadi — o‘zgartirgandan keyin qayta deploy kerak.
+`MAX_VIDEO_MB`, `ALLOWED_ORIGIN`, `STUDIO_KEY` kabi qiymatlar API funksiyasida
+o‘qiladi.
+
+Muhim: serverless funksiyada fayl tizimi doimiy emas, shuning uchun kanal
+videolari uchun Blob tokeni shart. Webhook’ni deploy’dan keyin
+`PUBLIC_API_URL` bilan `npm run telegram:webhook` orqali o‘rnating.
 
 ## 8. Yangi sahifa qo‘shish tartibi
 
