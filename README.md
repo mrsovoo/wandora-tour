@@ -352,6 +352,13 @@ npx vercel --prod                  # deploy
 - `VITE_*` qiymatlar build vaqtida singadi: o‘zgartirsangiz qayta deploy qiling.
 - `npm run telegram:webhook` ni deploy’dan keyin, `PUBLIC_API_URL` bilan bajaring.
 
+### Sxema o‘zi qo‘llanadi
+
+`DATABASE_URL` qo‘shilgandan keyin bo‘sh Neon bazasi ham ishlaydi: birinchi
+`/api/...` so‘rovi `server/schema.mjs` orqali sxemani yaratadi (idempotent).
+`db/schema.sql` o‘zgarsa `npm run schema:sync` bilan `server/schema-sql.mjs` ni
+yangilang (Vercel funksiyasi faylni emas, modulni o‘qiydi).
+
 ### Brauzerdan sozlash (terminal shart emas)
 
 Loyiha lokalda bo‘lmasa ham shu yo‘l bilan ishga tushiriladi — GitHub’ga

@@ -3,9 +3,8 @@
  * ham API (`POST /api/admin/reset`, `/api/admin/webhook`) shu yerdan foydalanadi,
  * shuning uchun saytni brauzerdan boshqarish uchun terminal kerak emas.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { query } from "./db.mjs";
+import { schemaSql } from "./schema-sql.mjs";
 import { registerWebhook } from "./telegram-ingest.mjs";
 
 export async function databaseCounts() {
@@ -26,8 +25,7 @@ export async function databaseCounts() {
 export async function resetDatabase({ wipeOperators = false } = {}) {
   const before = await databaseCounts();
 
-  const schema = fs.readFileSync(path.resolve(process.cwd(), "db/schema.sql"), "utf8");
-  await query(schema);
+  await query(schemaSql);
   await query("truncate table reel_likes, reel_comments, reels restart identity cascade");
   if (wipeOperators) await query("truncate table operators cascade");
 
