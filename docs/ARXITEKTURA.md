@@ -251,7 +251,7 @@ Har bir tur operatorining o‘z Telegram kanali bor. Bot kanalda administrator
 bo‘lsa, kanalga tashlangan video avtomatik lentaga tushadi:
 
 ```
-operator kanali → Telegram webhook → POST /api/telegram/webhook
+operator kanali → Telegram webhook → POST /api/telegram
    → chat.username bo‘yicha operator topiladi
    → getFile + /file/bot... → MEDIA_DIR ga saqlanadi
    → reels qatori (operator_id, telegram_message_id) bilan yoziladi

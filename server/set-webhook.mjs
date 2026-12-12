@@ -2,7 +2,7 @@
  * Telegram webhook’ni bir marta ro‘yxatdan o‘tkazish.
  *
  *   PUBLIC_API_URL=https://api.wandoratour.uz npm run telegram:webhook
- *   npm run telegram:webhook -- https://api.wandoratour.uz/api/telegram/webhook
+ *   npm run telegram:webhook -- https://api.wandoratour.uz/api/telegram
  *
  * Talab: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET va HTTPS manzil.
  */
@@ -12,13 +12,13 @@ import { registerWebhook } from "./telegram-ingest.mjs";
 loadEnv();
 
 const base = (process.env.PUBLIC_API_URL || "").replace(/\/+$/, "");
-const url = process.argv[2] || (base ? `${base}/api/telegram/webhook` : "");
+const url = process.argv[2] || (base ? `${base}/api/telegram` : "");
 
 if (!url) {
   console.error(
     "Webhook manzili kerak:\n" +
       "  PUBLIC_API_URL=https://api.domen.uz npm run telegram:webhook\n" +
-      "  yoki: npm run telegram:webhook -- https://api.domen.uz/api/telegram/webhook"
+      "  yoki: npm run telegram:webhook -- https://api.domen.uz/api/telegram"
   );
   process.exit(1);
 }

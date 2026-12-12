@@ -298,19 +298,21 @@ async function route(req, res, url) {
   }
 
   const reelMatch = path.match(/^\/api\/reels\/([^/]+)$/);
-  if (reelMatch && method === "DELETE") {
+  if ((reelMatch || path === "/api/reel") && method === "DELETE") {
     if (!databaseConfigured()) {
       return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
     }
     if (STUDIO_KEY && req.headers["x-studio-key"] !== STUDIO_KEY) {
       return json(res, 401, { ok: false, error: "studio_key_required" });
     }
-    const removed = await deleteReel(decodeURIComponent(reelMatch[1]));
+    const target = reelMatch ? decodeURIComponent(reelMatch[1]) : text(url.searchParams.get("id"), 120);
+    if (!target) return json(res, 400, { ok: false, error: "id is required" });
+    const removed = await deleteReel(target);
     return json(res, removed ? 200 : 404, { ok: removed });
   }
 
   const likeMatch = path.match(/^\/api\/reels\/([^/]+)\/like$/);
-  if (likeMatch && method === "POST") {
+  if ((likeMatch || path === "/api/like") && method === "POST") {
     if (!databaseConfigured()) {
       return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
     }
@@ -318,25 +320,26 @@ async function route(req, res, url) {
     const body = await readJson(req);
     const session = text(body.sessionId || sessionFrom(req, url), 64);
     if (!session) return json(res, 400, { ok: false, error: "sessionId is required" });
-    const result = await setLike(
-      decodeURIComponent(likeMatch[1]),
-      session,
-      Boolean(body.liked)
-    );
+    const likeId = likeMatch ? decodeURIComponent(likeMatch[1]) : text(body.id, 120);
+    if (!likeId) return json(res, 400, { ok: false, error: "id is required" });
+    const result = await setLike(likeId, session, Boolean(body.liked));
     return json(res, 200, { ok: true, ...result });
   }
 
   const commentsMatch = path.match(/^\/api\/reels\/([^/]+)\/comments$/);
-  if (commentsMatch && method === "GET") {
+  if ((commentsMatch || path === "/api/comments") && method === "GET") {
     if (!databaseConfigured()) {
       return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
     }
-    const id = decodeURIComponent(commentsMatch[1]);
+    const id = commentsMatch
+      ? decodeURIComponent(commentsMatch[1])
+      : text(url.searchParams.get("id"), 120);
+    if (!id) return json(res, 200, { ok: true, comments: [], commentCount: 0 });
     const comments = await listComments(id);
     return json(res, 200, { ok: true, comments, commentCount: comments.length });
   }
 
-  if (commentsMatch && method === "POST") {
+  if ((commentsMatch || path === "/api/comments") && method === "POST") {
     if (!databaseConfigured()) {
       return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
     }
@@ -347,7 +350,11 @@ async function route(req, res, url) {
     if (message.length < 1) {
       return json(res, 400, { ok: false, error: "text is required" });
     }
-    const result = await addComment(decodeURIComponent(commentsMatch[1]), {
+    const commentId = commentsMatch
+      ? decodeURIComponent(commentsMatch[1])
+      : text(body.id, 120);
+    if (!commentId) return json(res, 400, { ok: false, error: "id is required" });
+    const result = await addComment(commentId, {
       name,
       text: message,
       sessionId: text(body.sessionId || sessionFrom(req, url), 64) || null,
@@ -367,7 +374,7 @@ async function route(req, res, url) {
       webhook: ingestConfigured(),
       storage: { driver: ingestStorage(), ready: ingestStorageReady(), hint: ingestStorageHint() },
       webhookUrl: process.env.PUBLIC_API_URL
-        ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram/webhook`
+        ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram`
         : null,
     });
   }
@@ -386,14 +393,18 @@ async function route(req, res, url) {
   }
 
   const operatorMatch = path.match(/^\/api\/operators\/([^/]+)$/);
-  if (operatorMatch && method === "DELETE") {
+  if ((operatorMatch || path === "/api/operator") && method === "DELETE") {
     if (!databaseConfigured()) {
       return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
     }
     if (STUDIO_KEY && req.headers["x-studio-key"] !== STUDIO_KEY) {
       return json(res, 401, { ok: false, error: "studio_key_required" });
     }
-    const removed = await removeOperator(decodeURIComponent(operatorMatch[1]));
+    const operatorId = operatorMatch
+      ? decodeURIComponent(operatorMatch[1])
+      : text(url.searchParams.get("id"), 120);
+    if (!operatorId) return json(res, 400, { ok: false, error: "id is required" });
+    const removed = await removeOperator(operatorId);
     return json(res, removed ? 200 : 404, { ok: removed });
   }
 
@@ -427,7 +438,7 @@ async function route(req, res, url) {
       storage: { driver: ingestStorage(), ready: ingestStorageReady(), hint: ingestStorageHint() },
       studioKeyRequired: Boolean(STUDIO_KEY),
       studioKeyOk: !STUDIO_KEY || req.headers["x-studio-key"] === STUDIO_KEY,
-      webhookUrl: `${requestOrigin(req)}/api/telegram/webhook`,
+      webhookUrl: `${requestOrigin(req)}/api/telegram`,
       counts,
       countsError,
     });
@@ -461,7 +472,7 @@ async function route(req, res, url) {
     if (!(await adminOnly(req, res))) return undefined;
     const body = await readJson(req);
     const url =
-      (body?.url && String(body.url)) || `${requestOrigin(req)}/api/telegram/webhook`;
+      (body?.url && String(body.url)) || `${requestOrigin(req)}/api/telegram`;
     try {
       const result = await connectTelegramWebhook(url);
       return json(res, 200, { ok: true, url: result.url, description: result.description });
@@ -470,7 +481,7 @@ async function route(req, res, url) {
     }
   }
 
-  if (path === "/api/telegram/webhook" && method === "POST") {
+  if ((path === "/api/telegram/webhook" || path === "/api/telegram") && method === "POST") {
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
     if (!secret) {
       return json(res, 503, { ok: false, error: "webhook_not_configured" });
