@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   BadgeCheck,
   Check,
+  Clapperboard,
   ExternalLink,
   KeyRound,
   Loader2,
@@ -10,11 +11,16 @@ import {
   RefreshCw,
   Send,
   Trash2,
+  Upload,
+  Video,
 } from "lucide-react";
 import {
   createOperator,
   deleteOperator,
+  deleteReel,
   fetchOperators,
+  fetchReels,
+  publishReel,
   saveStudioKey,
   studioKey,
 } from "../lib/reelsApi";
@@ -38,11 +44,20 @@ export default function OperatorsSection() {
   const [state, setState] = useState({
     loading: true,
     operators: [],
+    reels: [],
     error: "",
     botUsername: null,
     webhook: false,
+    storage: null,
   });
   const [form, setForm] = useState({ name: "", channel: "", place: "", site: "" });
+  const [reelForm, setReelForm] = useState({
+    title: "",
+    video: "",
+    image: "",
+    caption: "",
+    operatorId: "",
+  });
   const [note, setNote] = useState({ kind: "", text: "" });
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(() => studioKey());
@@ -50,13 +65,15 @@ export default function OperatorsSection() {
   const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true, error: "" }));
     try {
-      const data = await fetchOperators();
+      const [data, reels] = await Promise.all([fetchOperators(), fetchReels()]);
       setState({
         loading: false,
         operators: data.operators || [],
+        reels: reels.slice(0, 6),
         error: "",
         botUsername: data.botUsername || null,
         webhook: Boolean(data.webhook),
+        storage: data.storage || null,
       });
     } catch (error) {
       setState((current) => ({
@@ -65,7 +82,7 @@ export default function OperatorsSection() {
         error:
           error?.status === 503
             ? "Bazaga ulanmagan — `.env` dagi DATABASE_URL ni tekshiring."
-            : "Operatorlarni yuklab bo‘lmadi.",
+            : "Ma’lumotlarni yuklab bo‘lmadi.",
       }));
     }
   }, []);
@@ -105,6 +122,48 @@ export default function OperatorsSection() {
     try {
       await deleteOperator(id);
       setNote({ kind: "ok", text: `${name} o‘chirildi. Reellari saytda qoladi.` });
+      await load();
+    } catch (error) {
+      setNote({ kind: "error", text: error?.message || "O‘chirib bo‘lmadi" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addReel(event) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setNote({ kind: "", text: "" });
+    try {
+      const operator = state.operators.find((item) => item.id === reelForm.operatorId);
+      await publishReel({
+        title: reelForm.title,
+        video: reelForm.video,
+        image: reelForm.image,
+        caption: reelForm.caption,
+        operatorId: reelForm.operatorId || null,
+        author: operator?.name || "Wandora Tour",
+        place: operator?.place || "",
+      });
+      setReelForm({ title: "", video: "", image: "", caption: "", operatorId: reelForm.operatorId });
+      setNote({ kind: "ok", text: "Reel qo‘shildi — lentada birinchi bo‘lib turadi." });
+      await load();
+    } catch (error) {
+      setNote({
+        kind: error?.status === 401 ? "key" : "error",
+        text: error?.status === 401 ? "Studio kaliti kerak." : error?.message || "Qo‘shib bo‘lmadi",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeReel(id, title) {
+    setBusy(true);
+    try {
+      await deleteReel(id);
+      setNote({ kind: "ok", text: `“${title}” o‘chirildi.` });
       await load();
     } catch (error) {
       setNote({ kind: "error", text: error?.message || "O‘chirib bo‘lmadi" });
@@ -308,8 +367,146 @@ export default function OperatorsSection() {
             (<code>PUBLIC_API_URL</code> + <code>TELEGRAM_WEBHOOK_SECRET</code> kerak). Video
             hajmi {(Number(import.meta.env.VITE_MAX_VIDEO_MB) || 20)} MB gacha.
           </p>
+
+          {state.storage && !state.storage.ready && (
+            <p className="mt-2 rounded-[14px] border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-relaxed font-medium text-amber-800">
+              ⚠ {state.storage.hint} Hozircha klipni pastdagi “Reel qo‘shish” formasi bilan
+              (tayyor video havolasi orqali) qo‘shishingiz mumkin.
+            </p>
+          )}
         </section>
       </div>
+
+      <section className="mt-4 rounded-[22px] border border-black/[0.05] bg-white p-4 shadow-sm lg:p-5">
+        <div className="flex items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-brand-700">
+            <Clapperboard size={14} />
+          </span>
+          <div>
+            <h2 className="text-[13px] font-bold">Reel qo‘shish</h2>
+            <p className="text-[10px] text-ink-mute">
+              Telegram’siz ham klip qo‘shish — video havolasi bilan
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={addReel} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block sm:col-span-2">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Sarlavha
+            </span>
+            <input
+              value={reelForm.title}
+              onChange={(event) => setReelForm({ ...reelForm, title: event.target.value })}
+              placeholder="Registon tongda"
+              className={inputClass}
+              maxLength={120}
+              required
+            />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              <Video size={10} /> Video havolasi (mp4)
+            </span>
+            <input
+              value={reelForm.video}
+              onChange={(event) => setReelForm({ ...reelForm, video: event.target.value })}
+              placeholder="https://cdn.sayt.uz/kliplar/registon.mp4"
+              className={inputClass}
+              required
+            />
+          </label>
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Poster (ixtiyoriy)
+            </span>
+            <input
+              value={reelForm.image}
+              onChange={(event) => setReelForm({ ...reelForm, image: event.target.value })}
+              placeholder="/images/samarkand.jpg"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Operator
+            </span>
+            <select
+              value={reelForm.operatorId}
+              onChange={(event) => setReelForm({ ...reelForm, operatorId: event.target.value })}
+              className={inputClass}
+            >
+              <option value="">— operator tanlanmagan —</option>
+              {state.operators.map((operator) => (
+                <option key={operator.id} value={operator.id}>
+                  {operator.name}
+                  {operator.channel ? ` ${operator.channel}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Tavsif (ixtiyoriy)
+            </span>
+            <textarea
+              value={reelForm.caption}
+              onChange={(event) => setReelForm({ ...reelForm, caption: event.target.value })}
+              placeholder="Birinchi qator sarlavha bo‘lib qoladi."
+              rows={2}
+              maxLength={600}
+              className="mt-2 w-full rounded-[13px] border border-black/[0.08] bg-white px-3.5 py-2.5 text-[12.5px] font-medium outline-none transition focus:border-brand/50 focus:ring-4 focus:ring-brand/10"
+            />
+          </label>
+          <div className="flex items-center gap-3 sm:col-span-2">
+            <button
+              type="submit"
+              disabled={busy || reelForm.title.trim().length < 2 || !reelForm.video.trim()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[10.5px] font-semibold text-white transition hover:bg-black disabled:opacity-40"
+            >
+              {busy ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+              Reelni qo‘shish
+            </button>
+            <span className="text-[10px] text-ink-mute">
+              Layk va izohlar 0 dan boshlanadi.
+            </span>
+          </div>
+        </form>
+
+        {state.reels.length > 0 && (
+          <ul className="mt-4 divide-y divide-black/[0.05] border-t border-black/[0.05] pt-1">
+            {state.reels.map((reel) => (
+              <li key={reel.id} className="flex items-center gap-3 py-2.5">
+                <span className="h-10 w-7 shrink-0 overflow-hidden rounded-[6px] bg-shell">
+                  {reel.image ? (
+                    <img src={reel.image} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="grid h-full w-full place-items-center text-ink-mute">
+                      <Video size={12} />
+                    </span>
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11.5px] font-semibold">{reel.title}</p>
+                  <p className="truncate text-[9.5px] text-ink-mute">
+                    {reel.author}
+                    {reel.authorChannel ? ` · ${reel.authorChannel}` : ""} · {reel.likes} layk ·{" "}
+                    {reel.commentCount} izoh
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeReel(reel.id, reel.title)}
+                  aria-label={`${reel.title} reelini o‘chirish`}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-mute transition hover:bg-red-50 hover:text-red-500"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="mt-4 rounded-[22px] border border-black/[0.05] bg-white p-4 shadow-sm lg:p-5">
         <div className="flex items-center gap-2">

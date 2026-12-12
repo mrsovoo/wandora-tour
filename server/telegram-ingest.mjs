@@ -13,7 +13,7 @@
  * ishlashi kerak (yoki MEDIA_DIR ni ulangan volume’ga ko‘rsating).
  */
 import { findOperatorForChat } from "./operators.mjs";
-import { mediaDriver, storeMedia } from "./media.mjs";
+import { mediaDriver, mediaHint, mediaReady, storeMedia } from "./media.mjs";
 import { getReel } from "./reels.mjs";
 import { query } from "./db.mjs";
 
@@ -86,6 +86,14 @@ export function ingestStorage() {
   return mediaDriver();
 }
 
+export function ingestStorageReady() {
+  return mediaReady();
+}
+
+export function ingestStorageHint() {
+  return mediaHint();
+}
+
 export function webhookUrlHint() {
   return process.env.PUBLIC_API_URL
     ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram/webhook`
@@ -102,6 +110,12 @@ export async function handleTelegramUpdate(update = {}) {
 
   const video = pickVideo(message);
   if (!video) return { ok: true, ignored: "no_video" };
+
+  if (!mediaReady()) {
+    // Faylni vaqtinchalik diskka yozib, keyin uni yo‘qotib qo‘ymaymiz.
+    console.warn("[telegram-ingest]", mediaHint());
+    return { ok: true, ignored: "storage_not_configured", hint: mediaHint() };
+  }
 
   const operator = await findOperatorForChat(message.chat || {});
   if (!operator) {
