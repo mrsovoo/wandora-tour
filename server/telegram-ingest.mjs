@@ -145,6 +145,16 @@ async function replyTo(chatId, text) {
   }
 }
 
+/** Fayl juda katta bo‘lsa — chatga tushunarli izoh (jim qolmaymiz). */
+async function replyTooLarge(message, bytes) {
+  const limit = Math.round(MAX_BYTES() / 1024 / 1024);
+  const size = Math.max(1, Math.round(Number(bytes || 0) / 1024 / 1024));
+  await replyTo(
+    message.chat?.id,
+    `⚠️ Fayl juda katta (~${size} MB). Bot API faqat ${limit} MB gacha yuklab oladi — kichikroq (siqilgan) versiyasini tashlang.`
+  );
+}
+
 function escapeHtml(value) {
   return String(value || "")
     .replace(/&/g, "&amp;")
@@ -293,11 +303,13 @@ async function processUpdate(update = {}) {
   if (existing.rows[0]) return { ok: true, ignored: "duplicate", id: existing.rows[0].id };
 
   if (video.file_size && video.file_size > MAX_BYTES()) {
+    await replyTooLarge(message, video.file_size);
     return { ok: true, ignored: "video_too_large", limitMb: MAX_BYTES() / 1024 / 1024 };
   }
 
   const file = await callTelegram("getFile", { file_id: video.file_id });
   if (file.file_size && file.file_size > MAX_BYTES()) {
+    await replyTooLarge(message, file.file_size);
     return { ok: true, ignored: "video_too_large", limitMb: MAX_BYTES() / 1024 / 1024 };
   }
 
@@ -365,6 +377,7 @@ async function processUpdate(update = {}) {
 /** Rasm → "Yangiliklar" bo‘limidagi post. */
 async function ingestPhoto({ message, photo, operator, messageId, isPrivate }) {
   if (photo.file_size && photo.file_size > MAX_BYTES()) {
+    await replyTooLarge(message, photo.file_size);
     return { ok: true, ignored: "photo_too_large", limitMb: MAX_BYTES() / 1024 / 1024 };
   }
 
