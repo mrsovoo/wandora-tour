@@ -15,6 +15,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { loadEnv } from "./env.mjs";
 import { databaseConfigured, query } from "./db.mjs";
 import { telegramConfigured, publishToTelegram } from "./telegram.mjs";
@@ -30,13 +31,18 @@ import {
   createOperator,
   removeOperator,
 } from "./operators.mjs";
-import { handleTelegramUpdate, ingestConfigured } from "./telegram-ingest.mjs";
+import {
+  handleTelegramUpdate,
+  ingestConfigured,
+  ingestStorage,
+} from "./telegram-ingest.mjs";
+import { mediaDir, mediaUrlPath } from "./media.mjs";
 
 loadEnv();
 
 const PORT = Number(process.env.PORT || 8787);
-const MEDIA_ROOT = path.resolve(process.cwd(), process.env.MEDIA_DIR || "media/reels");
-const MEDIA_PREFIX = (process.env.MEDIA_URL_PATH || "/media/reels").replace(/\/+$/, "");
+const MEDIA_ROOT = mediaDir();
+const MEDIA_PREFIX = mediaUrlPath();
 const ORIGIN = process.env.ALLOWED_ORIGIN || "*";
 const STUDIO_KEY = process.env.STUDIO_KEY || "";
 const BODY_LIMIT = 32 * 1024;
@@ -62,6 +68,19 @@ function json(res, status, body) {
 }
 
 async function readJson(req) {
+  // Vercel Node runtime body’ni o‘zi o‘qib qo‘yishi mumkin — shunda stream bo‘sh
+  // bo‘ladi va `req.body` ishlatiladi. Lokal serverda esa stream o‘qiladi.
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === "object" && !Buffer.isBuffer(req.body)) return req.body;
+    const text = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : String(req.body);
+    if (!text) return {};
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw Object.assign(new Error("invalid json"), { status: 400 });
+    }
+  }
+
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
@@ -205,6 +224,7 @@ async function route(req, res, url) {
       telegramWebhook: ingestConfigured(),
       botUsername: process.env.TELEGRAM_BOT_USERNAME || null,
       media: MEDIA_PREFIX,
+      mediaStorage: ingestStorage(),
     };
     if (databaseConfigured()) {
       try {
@@ -367,7 +387,11 @@ async function route(req, res, url) {
   return json(res, 404, { ok: false, error: "not_found" });
 }
 
-const server = http.createServer(async (req, res) => {
+/**
+ * Bitta so‘rovni bajaradi — ham oddiy Node server, ham Vercel funksiyasi
+ * (`api/[...path].mjs`) shu funksiyadan foydalanadi.
+ */
+export async function handleRequest(req, res) {
   if (req.method === "OPTIONS") {
     cors(res);
     res.writeHead(204);
@@ -382,9 +406,15 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) fail(res, error);
     else res.end();
   }
-});
+}
 
-server.listen(PORT, "0.0.0.0", () => {
-  const db = databaseConfigured() ? "Neon" : "demo (DATABASE_URL yo‘q)";
-  console.log(`Wandora API on http://0.0.0.0:${PORT} · database: ${db}`);
-});
+const isMain =
+  process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url;
+
+if (isMain) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, "0.0.0.0", () => {
+    const db = databaseConfigured() ? "Neon" : "demo (DATABASE_URL yo‘q)";
+    console.log(`Wandora API on http://0.0.0.0:${PORT} · database: ${db}`);
+  });
+}

@@ -328,6 +328,30 @@ sifatida beriladi (Range so‘rovlari bilan). Hajm chegarasi — `MAX_VIDEO_MB`
 (`operator_id` + `telegram_message_id` unikal). Fayllar diskda turadi, shuning
 uchun API doimiy diskli hostingda ishlashi kerak; `media/` gitga tushmaydi.
 
+## Vercel
+
+Sayt va API bitta Vercel loyihasida ishlaydi: `dist/` — statik build,
+`api/[...path].mjs` — `server/api.mjs` routerini o‘raydigan funksiya.
+
+```bash
+cp vercel.env.example vercel.env   # qiymatlarni to‘ldiring
+npm run vercel:env -- --dry        # nimasi yuborilishini ko‘rish
+npm run vercel:env                 # barcha env’larni qo‘shadi (prod+preview+dev)
+npx vercel --prod                  # deploy
+```
+
+- `vercel.env` gitga tushmaydi; `vercel.env.example` — izohli namuna.
+- Skript `vercel` CLI’dan foydalanadi: avval `npx vercel login` va
+  `npx vercel link` (loyiha papkasini ulash).
+- Qo‘lda ham qo‘shish mumkin: Vercel → Project → **Settings → Environment
+  Variables** → har bir nom uchun qiymat (Production, Preview, Development).
+- Vercel’da API ham ishlaydi: Neon (`DATABASE_URL`) va Blob
+  (`BLOB_READ_WRITE_TOKEN`) qo‘shilsa, reels, layklar, izohlar va operator
+  videolari to‘liq ishlaydi. Blob bo‘lmasa videolar diskka yoziladi —
+  serverless’da disk doimiy emas, shuning uchun Blob kerak.
+- `VITE_*` qiymatlar build vaqtida singadi: o‘zgartirsangiz qayta deploy qiling.
+- `npm run telegram:webhook` ni deploy’dan keyin, `PUBLIC_API_URL` bilan bajaring.
+
 ## Structure
 
 ```
@@ -355,6 +379,11 @@ server/set-webhook.mjs setWebhook (npm run telegram:webhook)
 server/db.mjs          pg pool, DATABASE_URL
 server/seed.mjs        sxema + demo klip va operatorlar
 server/publish.mjs     faqat Telegram publish (eski buyruq uchun)
+server/media.mjs       video saqlash: Vercel Blob yoki disk
+api/[...path].mjs      Vercel funksiyasi (server/api.mjs routeri)
+scripts/vercel-env.mjs vercel.env → Vercel env’lari
+vercel.json            build, funksiya va SPA rewrite
+vercel.env.example     Vercel uchun env namunasi
 db/schema.sql          operators, reels, reel_likes, reel_comments
 media/reels/           operatorlardan tushgan videolar (gitga tushmaydi)
 public/

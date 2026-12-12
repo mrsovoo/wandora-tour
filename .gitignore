@@ -11,3 +11,6 @@ dist
 
 # Telegram operator videolari (server diskida saqlanadi)
 media/
+
+# Vercel env qiymatlari
+vercel.env
