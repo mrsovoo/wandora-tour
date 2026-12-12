@@ -40,6 +40,7 @@ import {
   ingestStorageHint,
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath } from "./media.mjs";
+import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
 
 loadEnv();
 
@@ -50,6 +51,23 @@ const ORIGIN = process.env.ALLOWED_ORIGIN || "*";
 const STUDIO_KEY = process.env.STUDIO_KEY || "";
 const BODY_LIMIT = 32 * 1024;
 const WRITE_LIMIT = Number(process.env.WRITE_LIMIT_PER_MIN || 60);
+
+/** So‘rov kelgan haqiqiy manzil (Vercel’da proxy sarlavhalari orqali). */
+function requestOrigin(req) {
+  const configured = (process.env.PUBLIC_API_URL || "").replace(/\/+$/, "");
+  if (configured) return configured;
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "localhost";
+  const proto = req.headers["x-forwarded-proto"] || "http";
+  return `${String(proto).split(",")[0]}://${String(host).split(",")[0]}`;
+}
+
+/** STUDIO_KEY o‘rnatilgan bo‘lsa, xizmat amallari uchun kalit talab qiladi. */
+async function adminOnly(req, res) {
+  if (!STUDIO_KEY) return true;
+  if (req.headers["x-studio-key"] === STUDIO_KEY) return true;
+  json(res, 401, { ok: false, error: "studio_key_required" });
+  return false;
+}
 
 function cors(res) {
   res.setHeader("Access-Control-Allow-Origin", ORIGIN);
@@ -371,6 +389,50 @@ async function route(req, res, url) {
     }
     const removed = await removeOperator(decodeURIComponent(operatorMatch[1]));
     return json(res, removed ? 200 : 404, { ok: removed });
+  }
+
+  // ── Admin: terminal kerak bo‘lmagan xizmat amallari ─────────────────────
+  if (path === "/api/admin/status" && method === "GET") {
+    return json(res, 200, {
+      ok: true,
+      database: databaseConfigured(),
+      telegram: telegramConfigured(),
+      webhook: ingestConfigured(),
+      storage: { driver: ingestStorage(), ready: ingestStorageReady(), hint: ingestStorageHint() },
+      studioKeyRequired: Boolean(STUDIO_KEY),
+      studioKeyOk: !STUDIO_KEY || req.headers["x-studio-key"] === STUDIO_KEY,
+      webhookUrl: `${requestOrigin(req)}/api/telegram/webhook`,
+      counts: databaseConfigured() ? await databaseCounts() : null,
+    });
+  }
+
+  if (path === "/api/admin/reset" && method === "POST") {
+    if (!databaseConfigured()) {
+      return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
+    }
+    if (!(await adminOnly(req, res))) return undefined;
+    const body = await readJson(req);
+    if (String(body?.confirm || "").trim().toUpperCase() !== "RESET") {
+      return json(res, 400, { ok: false, error: "confirm_required" });
+    }
+    const result = await resetDatabase({ wipeOperators: Boolean(body?.operators) });
+    return json(res, 200, { ok: true, ...result });
+  }
+
+  if (path === "/api/admin/webhook" && method === "POST") {
+    if (!ingestConfigured()) {
+      return json(res, 503, { ok: false, error: "telegram_not_configured" });
+    }
+    if (!(await adminOnly(req, res))) return undefined;
+    const body = await readJson(req);
+    const url =
+      (body?.url && String(body.url)) || `${requestOrigin(req)}/api/telegram/webhook`;
+    try {
+      const result = await connectTelegramWebhook(url);
+      return json(res, 200, { ok: true, url: result.url, description: result.description });
+    } catch (error) {
+      return json(res, 502, { ok: false, error: String(error.message || error) });
+    }
   }
 
   if (path === "/api/telegram/webhook" && method === "POST") {

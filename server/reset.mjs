@@ -8,27 +8,15 @@
  * Sxema qayta qo‘llaniladi (idempotent), shuning uchun jadvallar mavjud bo‘lmasa
  * ham ishlaydi. Demo seed qayta yozilmaydi — hamma raqam 0 dan boshlanadi.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { loadEnv } from "./env.mjs";
-import { databaseConfigured, query, closePool } from "./db.mjs";
+import { databaseConfigured, closePool } from "./db.mjs";
+import { databaseCounts, resetDatabase } from "./maintenance.mjs";
 
 loadEnv();
 
 const args = process.argv.slice(2);
 const confirmed = args.includes("--yes") || args.includes("-y");
 const wipeOperators = args.includes("--all");
-
-async function counts() {
-  const { rows } = await query(
-    `select
-       (select count(*)::int from reels) as reels,
-       (select count(*)::int from reel_likes) as likes,
-       (select count(*)::int from reel_comments) as comments,
-       (select count(*)::int from operators) as operators`
-  );
-  return rows[0];
-}
 
 async function main() {
   if (!databaseConfigured()) {
@@ -38,7 +26,7 @@ async function main() {
     process.exit(1);
   }
 
-  const before = await counts();
+  const before = await databaseCounts();
 
   console.log("Hozirgi holat:");
   console.log(
@@ -56,13 +44,7 @@ async function main() {
     return;
   }
 
-  const schema = fs.readFileSync(path.resolve(process.cwd(), "db/schema.sql"), "utf8");
-  await query(schema);
-
-  await query("truncate table reel_likes, reel_comments, reels restart identity cascade");
-  if (wipeOperators) await query("truncate table operators cascade");
-
-  const after = await counts();
+  const { after } = await resetDatabase({ wipeOperators });
   console.log("\n✓ baza nolga tushirildi:");
   console.log(
     `  reels: ${after.reels} · layklar: ${after.likes} · izohlar: ${after.comments} · operatorlar: ${after.operators}`
