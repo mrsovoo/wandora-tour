@@ -138,12 +138,12 @@ export async function deleteOperator(id) {
 
 /** Admin: tizim holati — baza, bot, Blob va webhook bir joyda. */
 export async function fetchAdminStatus() {
-  return call("/admin/status");
+  return call("/status");
 }
 
 /** Admin: bazani nolga tushirish (terminal kerak emas). */
 export async function resetDatabase({ confirm = "RESET", operators = false } = {}) {
-  return call("/admin/reset", {
+  return call("/reset", {
     method: "POST",
     body: JSON.stringify({ confirm, operators }),
   });
@@ -151,7 +151,7 @@ export async function resetDatabase({ confirm = "RESET", operators = false } = {
 
 /** Admin: Telegram webhook’ni shu saytga ulash. */
 export async function connectWebhook(url) {
-  return call("/admin/webhook", {
+  return call("/connect", {
     method: "POST",
     body: JSON.stringify({ url }),
   });
