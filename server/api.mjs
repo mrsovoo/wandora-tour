@@ -399,6 +399,16 @@ async function route(req, res, url) {
 
   // ── Admin: terminal kerak bo‘lmagan xizmat amallari ─────────────────────
   if (path === "/api/admin/status" && method === "GET") {
+    let counts = null;
+    let countsError = null;
+    if (databaseConfigured()) {
+      try {
+        counts = await databaseCounts();
+      } catch (error) {
+        countsError = String(error.message || error);
+        console.error("[admin/status] counts", countsError);
+      }
+    }
     return json(res, 200, {
       ok: true,
       database: databaseConfigured(),
@@ -408,7 +418,8 @@ async function route(req, res, url) {
       studioKeyRequired: Boolean(STUDIO_KEY),
       studioKeyOk: !STUDIO_KEY || req.headers["x-studio-key"] === STUDIO_KEY,
       webhookUrl: `${requestOrigin(req)}/api/telegram/webhook`,
-      counts: databaseConfigured() ? await databaseCounts() : null,
+      counts,
+      countsError,
     });
   }
 
