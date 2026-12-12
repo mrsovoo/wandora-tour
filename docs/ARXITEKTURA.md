@@ -68,11 +68,16 @@ Muhim tamoyil: **brauzerda maxfiy kalit yo‘q**. Bot tokeni faqat
 │  │  ├─ BookingSheet.jsx    # ariza formasi (sheet)
 │  │  ├─ FiltersSheet.jsx, FilterChips.jsx
 │  │  ├─ HeartButton.jsx, Logo.jsx, Flag.jsx, SmartImage.jsx
+│  │  ├─ ReelCard.jsx, ReelViewer.jsx
+│  │  ├─ ReviewsSection.jsx, TravelerCard.jsx
 │  │
 │  ├─ store/AppContext.jsx   # yagona store: saved, posts, users, arizalar...
 │  ├─ lib/publish.js         # kanal matni, share link, endpoint klienti
 │  ├─ data/travel.js         # yo‘nalishlar, turlar, narxlar, yordamchilar
 │  ├─ data/news.js           # boshlang‘ich postlar, sana formatlash
+│  ├─ data/reels.js          # reel posterlari, tavsif, layklar
+│  ├─ data/travelers.js      # “kim qayerga” seed lentasi, statuslar
+│  ├─ data/reviews.js        # yo‘nalishlar bo‘yicha seed izohlar
 │  └─ hooks/usePageTitle.js  # "Wandora Tour — <sahifa>"
 │
 ├─ server/publish.mjs        # Telegram bot servisi (.env o‘qiydi)
@@ -103,6 +108,8 @@ chegaralarga tayansin.
 | `/tours` | `pages/Tours.jsx` | barcha safarlar, filtr + sort |
 | `/destinations/:slug` | `pages/Destination.jsx` | galereya, ma’lumot, ariza |
 | `/news` | `pages/News.jsx` | kanal postlari |
+| `/reels` | `pages/Reels.jsx` | vertikal reels oqimi + viewer |
+| `/travelers` | `pages/Travelers.jsx` | kim qayerga yo‘l olgan |
 | `/studio` | `pages/Studio.jsx` | post yozish va chop etish |
 | `/wishlist` | `pages/Wishlist.jsx` | saqlangan yo‘nalishlar |
 | `/profile` | `pages/Profile.jsx` | akkaunt, arizalar |
@@ -145,6 +152,7 @@ sinxronlaydi:
 | `wandora:users` | ro‘yxatdan o‘tgan akkauntlar |
 | `wandora:session` | faol sessiya (demo) |
 | `wandora:applications` | barcha arizalar |
+| `wandora:reviews` | yo‘nalish izohlari va reytinglari |
 | `wandora:admin` | admin sessiyasi (demo) |
 
 ### 4.3. Kirish va OTP (demo)
@@ -174,6 +182,30 @@ ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlayd
 - Endpoint bo‘lmasa — **demo rejim**: post saytga chiqadi, matn nusxalanadi.
 - Server tokenni `.env` dan oladi, brauzerga hech qachon qaytarmaydi.
 
+### 4.6. Izohlar va reyting
+
+- `src/data/reviews.js` — boshlang‘ich izohlar (har bir yo‘nalish uchun).
+- Yangi izoh `AppContext.addReview({ slug, name, rating, text })` orqali
+  `wandora:reviews` ga yoziladi.
+- `ReviewsSection` o‘rtacha ball, izohlar soni va oxirgi izohlarni ko‘rsatadi;
+  forma hisobsiz ham ishlaydi, foydalanuvchi kirgan bo‘lsa ism oldindan to‘ladi.
+
+### 4.7. Reels
+
+- `src/data/reels.js` — poster, tavsif, muallif, davomiylik, layklar.
+- `ReelViewer` 9:16 sahnada rasmni sekin zoom bilan “o‘ynaydi”; `video` maydoni
+  to‘ldirilsa, o‘sha mp4 ko‘rsatiladi (real kliplar uchun tayyor).
+- `/reels` sahifasi va bosh sahifadagi lenta bir xil komponentdan foydalanadi.
+- Kelajakda Telegram guruhdan kelgan rasm/video shu modelga aylanadi
+  (`TELEGRAM_GROUP_ID`, `TELEGRAM_WEBHOOK_SECRET`).
+
+### 4.8. Sayohatchilar lentasi
+
+- `src/data/travelers.js` — demo sayohatchilar (ism, shahar, yo‘nalish, sana,
+  holat).
+- Joriy foydalanuvchining `slug` li arizalari lentaga birinchi bo‘lib qo‘shiladi.
+- Telefon va email hech qachon chiqarilmaydi; faqat ism, yo‘nalish va sana.
+
 ---
 
 ## 5. Env o‘zgaruvchilari
@@ -195,6 +227,7 @@ ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlayd
 | --- | --- | --- | --- |
 | `VITE_TELEGRAM_ENDPOINT` | yo‘q | `http://localhost:8787/api/publish` | bo‘sh bo‘lsa studiya demo rejimda |
 | `VITE_TELEGRAM_CHANNEL` | yo‘q | `@wandoratour` | studiyadagi standart kanal |
+| `VITE_TELEGRAM_URL` | yo‘q | `https://t.me/wandoratour` | navbar, footer va reels dagi guruh havolasi |
 
 **Server (Node):**
 
@@ -218,6 +251,9 @@ Bular hozir kodda **yo‘q** — real backendga o‘tishda kerak bo‘ladi:
 | `SESSION_SECRET` | server | httpOnly sessiya imzosi |
 | `SMS_API_KEY`, `SMS_SENDER` | server | haqiqiy OTP yuborish |
 | `S3_*` / `UPLOAD_*` | server | rasm yuklash |
+| `VITE_TELEGRAM_BOT_USERNAME` | brauzer | Telegram Login Widget |
+| `TELEGRAM_GROUP_ID` | server | guruhdan rasm/reel qabul qilish |
+| `TELEGRAM_WEBHOOK_SECRET` | server | webhook imzosini tekshirish |
 
 ---
 

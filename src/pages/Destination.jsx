@@ -25,6 +25,7 @@ import SmartImage from "../components/SmartImage";
 import HeartButton from "../components/HeartButton";
 import TourCard from "../components/TourCard";
 import BookingSheet from "../components/BookingSheet";
+import ReviewsSection from "../components/ReviewsSection";
 import { getDestination, money, tours, toursFor } from "../data/travel";
 
 function StarLine({ rating, reviews, className = "" }) {
@@ -588,6 +589,15 @@ export default function Destination() {
     ? toursFor(destination.slug)
     : tours.slice(0, 3);
 
+  const suggestions = [...tours]
+    .filter((tour) => tour.slug !== destination.slug)
+    .sort((a, b) => {
+      const aRegion = getDestination(a.slug)?.region === destination.region ? 0 : 1;
+      const bRegion = getDestination(b.slug)?.region === destination.region ? 0 : 1;
+      return aRegion - bRegion || b.rating - a.rating;
+    })
+    .slice(0, 3);
+
   const defaultTrip = {
     title: `${destination.city} safari`,
     slug: destination.slug,
@@ -629,6 +639,39 @@ export default function Destination() {
         onBook={() => openBooking()}
         onTour={openBooking}
       />
+
+      <div className="mx-auto w-full max-w-[480px] px-5 pb-28 sm:max-w-[640px] md:max-w-[760px] lg:max-w-[1340px] lg:px-8 lg:pb-0">
+        <ReviewsSection destination={destination} />
+
+        <section className="mt-14">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
+                — Keyingi safar
+              </p>
+              <h2 className="mt-3 max-w-[560px] text-[26px] font-bold leading-tight tracking-[-0.04em] lg:text-[32px]">
+                Sizga ham yoqishi mumkin.
+              </h2>
+            </div>
+            <Link
+              to="/tours"
+              className="group flex shrink-0 items-center gap-2 text-[12px] font-semibold"
+            >
+              Barchasi
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
+                <ArrowRight size={14} />
+              </span>
+            </Link>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {suggestions.map((tour) => (
+              <TourCard key={tour.id} tour={tour} onSelect={openBooking} />
+            ))}
+          </div>
+        </section>
+      </div>
+
       <BookingSheet
         open={open}
         onClose={() => setOpen(false)}

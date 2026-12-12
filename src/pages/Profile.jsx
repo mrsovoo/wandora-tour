@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  MessageSquare,
   ArrowUpRight,
   BadgeCheck,
   CalendarDays,
@@ -108,6 +109,48 @@ function Toggle({ checked, onChange, label, description }) {
         />
       </span>
     </button>
+  );
+}
+
+function TripPlanCard({ application, reviewCount }) {
+  if (!application) return null;
+  const href = application.slug ? `/destinations/${application.slug}` : "/tours";
+  return (
+    <Link
+      to={href}
+      className="group mt-3 flex items-center gap-3 rounded-[20px] border border-brand/15 bg-brand-50/70 p-3.5 transition hover:border-brand/30"
+    >
+      <SmartImage
+        src={application.image}
+        alt={application.tripTitle}
+        className="h-[54px] w-[54px] shrink-0 rounded-[14px]"
+      />
+      <div className="min-w-0 flex-1">
+        <p className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-brand-700">
+          Keyingi safar
+        </p>
+        <p className="mt-0.5 truncate text-[13px] font-bold tracking-[-0.02em]">
+          {application.tripTitle}
+        </p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-ink-mute">
+          <span>{application.date}</span>
+          <span className="text-ink/20">·</span>
+          <span>{application.guests} kishi</span>
+          {reviewCount > 0 && (
+            <>
+              <span className="text-ink/20">·</span>
+              <span className="inline-flex items-center gap-0.5">
+                <MessageSquare size={9} /> {reviewCount} izoh
+              </span>
+            </>
+          )}
+        </p>
+      </div>
+      <ArrowUpRight
+        size={15}
+        className="shrink-0 text-brand-700 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+      />
+    </Link>
   );
 }
 
@@ -263,7 +306,7 @@ function StudioLink() {
 
 export default function Profile() {
   usePageTitle("Kabinet");
-  const { user, logout, count, applications } = useApp();
+  const { user, logout, count, applications, reviews } = useApp();
   const [emailUpdates, setEmailUpdates] = useState(true);
   const [slowMode, setSlowMode] = useState(true);
 
@@ -274,6 +317,11 @@ export default function Profile() {
     : [];
   const confirmed = mine.filter((item) => item.status === "confirmed").length;
   const firstName = user?.name?.split(" ")[0] || "";
+  const myReviews = reviews.filter((item) => item.userId && item.userId === user?.id);
+  const upcoming =
+    mine.find((item) => item.status === "confirmed") ||
+    mine.find((item) => item.status === "new" || item.status === "contacted") ||
+    mine[0];
 
   return (
     <>
@@ -325,6 +373,7 @@ export default function Profile() {
                 <Stat value={confirmed} label="Tasdiq" />
                 <Stat value={count} label="Saqlangan" />
               </div>
+              <TripPlanCard application={upcoming} reviewCount={myReviews.length} />
             </div>
           ) : (
             <div className="mt-6">
@@ -403,9 +452,15 @@ export default function Profile() {
           </h1>
           <p className="mt-3 text-[13.5px] text-ink-mute">
             {user
-              ? `${mine.length} ta ariza · ${count} ta saqlangan yo‘nalish.`
+              ? `${mine.length} ta ariza · ${count} ta saqlangan yo‘nalish · ${myReviews.length} ta izoh.`
               : "Ism, email va telefon raqamini kiriting — arizalar tarixi shu hisobda saqlanadi."}
           </p>
+
+          {user && (
+            <div className="max-w-[520px]">
+              <TripPlanCard application={upcoming} reviewCount={myReviews.length} />
+            </div>
+          )}
 
           <div className="mt-8 grid gap-4 lg:grid-cols-[1.6fr_1fr] lg:items-start">
             <div className="space-y-4">

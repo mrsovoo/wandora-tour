@@ -11,6 +11,8 @@ const columns = [
       { label: "Kichik guruh safarlari", to: "/tours" },
       { label: "Shoshilmas sayohat", to: "/tours" },
       { label: "Saqlanganlar", to: "/wishlist" },
+      { label: "Reels", to: "/reels" },
+      { label: "Sayohatchilar", to: "/travelers" },
     ],
   },
   {
