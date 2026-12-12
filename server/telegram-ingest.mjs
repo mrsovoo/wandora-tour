@@ -94,10 +94,9 @@ export function ingestStorageHint() {
   return mediaHint();
 }
 
-export function webhookUrlHint() {
-  return process.env.PUBLIC_API_URL
-    ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram`
-    : "https://api.sizning-domen.uz/api/telegram";
+export function webhookUrlHint(origin) {
+  const base = (process.env.PUBLIC_API_URL || origin || "").replace(/\/+$/, "");
+  return base ? `${base}/api/telegram` : null;
 }
 
 /**
@@ -199,6 +198,31 @@ export async function handleTelegramUpdate(update = {}) {
 }
 
 /** `npm run telegram:webhook` — setWebhook ni bir marta chaqiradi. */
+let webhookTask = null;
+
+/**
+ * Webhook’ni o‘zi ulaydi (idempotent): birinchi chaqiruvda `getWebhookInfo`,
+ * manzil boshqacha bo‘lsa `setWebhook`. Storage tayyor bo‘lmasa — tegmaydi,
+ * aks holda kanaldan kelgan videolar yo‘qolib ketardi.
+ */
+export function ensureWebhook(origin) {
+  if (!ingestConfigured()) return Promise.resolve({ ok: false, reason: "not_configured" });
+  if (!mediaReady()) return Promise.resolve({ ok: false, reason: "storage_not_ready" });
+  if (webhookTask) return webhookTask;
+  const url = webhookUrlHint(origin);
+  if (!url) return Promise.resolve({ ok: false, reason: "origin_missing" });
+  webhookTask = (async () => {
+    const info = await callTelegram("getWebhookInfo");
+    if (info?.url === url) return { ok: true, url, already: true };
+    const result = await registerWebhook(url);
+    return { ok: true, url, registered: true, description: result?.description || "ok" };
+  })().catch((error) => {
+    webhookTask = null;
+    return { ok: false, reason: String(error.message || error) };
+  });
+  return webhookTask;
+}
+
 export async function registerWebhook(url) {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   if (!secret) throw new Error("TELEGRAM_WEBHOOK_SECRET is not set");
