@@ -250,7 +250,12 @@ faqat `server/publish.mjs` da, ya’ni serverda ishlatiladi.
 | `VITE_TELEGRAM_ENDPOINT` | brauzer | publish server manzili; bo‘sh bo‘lsa demo rejim |
 | `VITE_TELEGRAM_CHANNEL` | brauzer | studiyadagi standart kanal |
 | `VITE_TELEGRAM_URL` | brauzer | navbar/footer/reels dagi Telegram havolasi |
-| `DATABASE_URL` | server | Neon/Postgres ulanish satri (reels) |
+| `DATABASE_URL` | server | Neon/Postgres ulanish satri (reels, operatorlar) |
+| `TELEGRAM_WEBHOOK_SECRET` | server | webhook imzosi (majburiy, kanal qabuli uchun) |
+| `TELEGRAM_BOT_USERNAME` | server | admin panelidagi bot havolasi |
+| `PUBLIC_API_URL` | server | webhook manzili uchun tashqi HTTPS domen |
+| `MEDIA_DIR` / `MEDIA_URL_PATH` | server | video saqlash joyi va saytdagi yo‘l |
+| `MAX_VIDEO_MB` | server | klip hajmi chegarasi (sukut 20) |
 | `VITE_API_URL` | brauzer | API boshqa domenda bo‘lsa (aks holda `/api`) |
 | `PORT` | server | API va publish server porti (`8787`) |
 | `TELEGRAM_BOT_TOKEN` | server | BotFather tokeni |
@@ -280,6 +285,7 @@ npm run dev            # /api so‘rovlari 8787 ga proksilanadi
 
 - `npm run db:seed -- --demo` — taqdimot uchun demo izohlarni ham qo‘shadi;
   layklar baribir 0 bo‘lib qoladi.
+- Seed 8 demo operatorni ham yaratadi — har birining o‘z kanali bor.
 - Baza bo‘sh bo‘lsa `/reels` “Hozircha reel yo‘q → Studiyaga o‘tish” holatini
   ko‘rsatadi.
 - Sxema: `db/schema.sql` (`reels`, `reel_likes`, `reel_comments`).
@@ -291,6 +297,36 @@ npm run dev            # /api so‘rovlari 8787 ga proksilanadi
 - Productionda API’ni alohida joylashtiring (`node server/api.mjs`) va build
   vaqtida `VITE_API_URL=https://api.domen.uz` bering; `POST /api/reels` uchun
   `STUDIO_KEY` qo‘yishni unutmang.
+
+### Operatorlar va Telegram kanallari
+
+Har bir tur operatorining o‘z kanali bo‘lishi mumkin: kanalga tashlangan video
+**avtomatik `/reels` ga** tushadi, operator nomi, tasdiqlangan belgisi va kanal
+havolasi bilan. Layk va izoh noldan boshlanadi.
+
+1. Admin panel → **Operatorlar** → operator nomi va `@kanal`ini qo‘shing
+   (yoki `POST /api/operators`).
+2. Botni o‘sha kanalga **administrator** qilib qo‘shing (post yuborish huquqi).
+3. Webhook’ni bir marta ro‘yxatdan o‘tkazing:
+
+```bash
+# .env
+PUBLIC_API_URL=https://api.domen.uz
+TELEGRAM_BOT_USERNAME=wandoratour_bot
+TELEGRAM_WEBHOOK_SECRET=$(openssl rand -hex 24)
+
+npm run api               # server ishlab turishi kerak
+npm run telegram:webhook  # setWebhook
+```
+
+4. Kanalga video tashlang — 3–10 soniyada `/reels` da paydo bo‘ladi.
+
+Texnik tafsilotlar: video Bot API orqali yuklab olinadi (`getFile`) va
+`MEDIA_DIR` (sukut: `media/reels`) ga saqlanadi, saytga esa `/media/reels/<fayl>`
+sifatida beriladi (Range so‘rovlari bilan). Hajm chegarasi — `MAX_VIDEO_MB`
+(sukut 20 MB, Telegram Bot API chegarasi). Bir post ikki marta qo‘shilmaydi
+(`operator_id` + `telegram_message_id` unikal). Fayllar diskda turadi, shuning
+uchun API doimiy diskli hostingda ishlashi kerak; `media/` gitga tushmaydi.
 
 ## Structure
 
@@ -311,12 +347,16 @@ src/
   hooks/usePageTitle.js
   hooks/useReels.js    Neon’dan reels, xato bo‘lsa demo lentaga qaytadi
   lib/reelsApi.js      /api/reels klienti (sessiya, layk, izoh)
-server/api.mjs         Neon reels + Telegram publish (PORT 8787)
+server/api.mjs         Neon reels + operators + Telegram publish (PORT 8787)
 server/reels.mjs       reels so‘rovlari (layk/izoh hisoblari jadvaldan)
+server/operators.mjs   operatorlar CRUD, kanal bo‘yicha qidirish
+server/telegram-ingest.mjs  kanal posti → video yuklab olish → reels
+server/set-webhook.mjs setWebhook (npm run telegram:webhook)
 server/db.mjs          pg pool, DATABASE_URL
-server/seed.mjs        sxema + demo klip seed
+server/seed.mjs        sxema + demo klip va operatorlar
 server/publish.mjs     faqat Telegram publish (eski buyruq uchun)
-db/schema.sql          reels, reel_likes, reel_comments
+db/schema.sql          operators, reels, reel_likes, reel_comments
+media/reels/           operatorlardan tushgan videolar (gitga tushmaydi)
 public/
   brand/               Wandora Tour logo (dark, light, mark)
   images/              photography used across the app

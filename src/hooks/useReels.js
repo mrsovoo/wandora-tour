@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reels as demoReels } from "../data/reels";
-import { fetchHealth, fetchReels } from "../lib/reelsApi";
+import { fetchHealth, fetchReels, mediaUrl } from "../lib/reelsApi";
 
 /**
  * Reels source: Neon when DATABASE_URL is configured on the API, demo data
  * otherwise. The demo layer keeps the first-run experience alive; as soon as
  * the database answers, every count comes from real rows (new reels start at 0).
  */
+function normalize(item) {
+  return {
+    ...item,
+    image: mediaUrl(item.image),
+    video: mediaUrl(item.video),
+  };
+}
+
 export default function useReels() {
   const [state, setState] = useState({
     items: demoReels,
@@ -29,7 +37,7 @@ export default function useReels() {
         });
         return;
       }
-      const items = await fetchReels();
+      const items = (await fetchReels()).map(normalize);
       if (!alive.current) return;
       setState({ items, source: "neon", loading: false, error: "" });
     } catch (error) {

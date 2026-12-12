@@ -6,7 +6,7 @@ create table if not exists reels (
   slug        text not null,
   title       text not null,
   caption     text not null default '',
-  image       text not null,
+  image       text,
   video       text,
   position    text default '50% 50%',
   author      text not null,
@@ -17,6 +17,33 @@ create table if not exists reels (
 );
 
 create index if not exists reels_created_idx on reels (created_at desc);
+
+-- Tur operatorlari: har biri o‘z Telegram kanaliga ega. Bot o‘sha kanalga
+-- administrator bo‘lsa, kanalga tashlangan video avtomatik reelsga tushadi.
+create table if not exists operators (
+  id          text primary key,
+  name        text not null,
+  slug        text not null unique,
+  channel     text,                       -- @username (kichik harflar bilan)
+  chat_id     text,                       -- -100... (username bo‘lmasa)
+  place       text default '',
+  site        text,
+  logo        text,
+  verified    boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists operators_channel_idx on operators (lower(channel));
+
+-- Mavjud bazani buzmasdan ustun qo‘shish (idempotent migratsiya).
+alter table reels add column if not exists operator_id text references operators(id) on delete set null;
+alter table reels add column if not exists source text not null default 'manual';
+alter table reels add column if not exists telegram_message_id text;
+alter table reels add column if not exists channel_handle text;
+
+create unique index if not exists reels_telegram_unique
+  on reels (operator_id, telegram_message_id)
+  where telegram_message_id is not null;
 
 -- Layklar sessiya bo‘yicha: yangi reel 0 laykdan boshlanadi, demo raqamlar yo‘q.
 create table if not exists reel_likes (

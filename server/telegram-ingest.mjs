@@ -1,0 +1,206 @@
+/**
+ * Kanal posti → reels.
+ *
+ * Operator o‘z Telegram kanaliga video tashlaydi, bot esa shu kanalda
+ * administrator bo‘ladi. Telegram webhook orqali `channel_post` keladi:
+ *
+ *   1. kanal egasi `operators` jadvalida bormi — tekshiriladi;
+ *   2. video Bot API orqali yuklab olinadi (getFile → /file/bot...);
+ *   3. fayl MEDIA_DIR ga saqlanadi, saytda `/media/reels/<fayl>` bo‘ladi;
+ *   4. reels qatoriga operator nomi bilan yoziladi — layk va izoh 0 dan.
+ *
+ * Fayl server diskida turadi, shuning uchun API doimiy diskli hostingda
+ * ishlashi kerak (yoki MEDIA_DIR ni ulangan volume’ga ko‘rsating).
+ */
+import fs from "node:fs/promises";
+import path from "node:path";
+import crypto from "node:crypto";
+import { findOperatorForChat } from "./operators.mjs";
+import { getReel } from "./reels.mjs";
+import { query } from "./db.mjs";
+
+const API_BASE = () => (process.env.TELEGRAM_API_BASE || "https://api.telegram.org").replace(/\/+$/, "");
+const FILE_BASE = () => (process.env.TELEGRAM_FILE_BASE || `${API_BASE()}/file`).replace(/\/+$/, "");
+const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN || "";
+const MEDIA_DIR = () => path.resolve(process.cwd(), process.env.MEDIA_DIR || "media/reels");
+const MEDIA_URL = () => (process.env.MEDIA_URL_PATH || "/media/reels").replace(/\/+$/, "");
+const MAX_BYTES = () => Number(process.env.MAX_VIDEO_MB || 20) * 1024 * 1024;
+
+function pickVideo(message = {}) {
+  if (message.video) return message.video;
+  if (message.animation) return message.animation;
+  if (message.document && /^video\//.test(message.document.mime_type || "")) {
+    return message.document;
+  }
+  return null;
+}
+
+function firstLine(text, fallback, max = 80) {
+  const line = String(text || "")
+    .split(/\r?\n/)
+    .map((part) => part.trim())
+    .find(Boolean);
+  const clean = (line || "").replace(/\s+/g, " ").slice(0, max);
+  return clean || fallback;
+}
+
+function formatDuration(seconds) {
+  const total = Number(seconds || 0);
+  if (!total) return "";
+  const m = Math.floor(total / 60);
+  const s = Math.round(total % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function extensionFor(filePath, fallback = ".mp4") {
+  const match = String(filePath || "").match(/\.([a-z0-9]{2,4})$/i);
+  return match ? `.${match[1].toLowerCase()}` : fallback;
+}
+
+async function callTelegram(method, params = {}) {
+  const token = TOKEN();
+  if (!token) throw new Error("TELEGRAM_BOT_TOKEN is not set");
+  const url = `${API_BASE()}/bot${token}/${method}`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  const data = await response.json();
+  if (!data.ok) throw new Error(data.description || `Telegram ${method} failed`);
+  return data.result;
+}
+
+async function downloadFile(filePath) {
+  const token = TOKEN();
+  const response = await fetch(`${FILE_BASE()}/bot${token}/${filePath}`);
+  if (!response.ok) throw new Error(`file download failed: HTTP ${response.status}`);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.length > MAX_BYTES()) {
+    throw Object.assign(new Error("video_too_large"), { status: 413 });
+  }
+  return buffer;
+}
+
+async function store(buffer, extension) {
+  const dir = MEDIA_DIR();
+  await fs.mkdir(dir, { recursive: true });
+  const name = `${Date.now().toString(36)}-${crypto.randomBytes(4).toString("hex")}${extension}`;
+  await fs.writeFile(path.join(dir, name), buffer);
+  return { name, url: `${MEDIA_URL()}/${name}` };
+}
+
+export function ingestConfigured() {
+  return Boolean(TOKEN() && process.env.TELEGRAM_WEBHOOK_SECRET);
+}
+
+export function webhookUrlHint() {
+  return process.env.PUBLIC_API_URL
+    ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram/webhook`
+    : "https://api.sizning-domen.uz/api/telegram/webhook";
+}
+
+/**
+ * Telegram update’ini qayta ishlaydi.
+ * @returns {Promise<{ok:boolean, ignored?:string, reel?:object}>}
+ */
+export async function handleTelegramUpdate(update = {}) {
+  const message = update.channel_post || update.message;
+  if (!message) return { ok: true, ignored: "no_message" };
+
+  const video = pickVideo(message);
+  if (!video) return { ok: true, ignored: "no_video" };
+
+  const operator = await findOperatorForChat(message.chat || {});
+  if (!operator) {
+    return {
+      ok: true,
+      ignored: "operator_not_registered",
+      chat: {
+        id: message.chat?.id || null,
+        username: message.chat?.username || null,
+        title: message.chat?.title || null,
+      },
+    };
+  }
+
+  const messageId = String(message.message_id || "");
+  if (!messageId) return { ok: true, ignored: "no_message_id" };
+
+  const existing = await query(
+    `select id from reels where operator_id = $1 and telegram_message_id = $2 limit 1`,
+    [operator.id, messageId]
+  );
+  if (existing.rows[0]) return { ok: true, ignored: "duplicate", id: existing.rows[0].id };
+
+  if (video.file_size && video.file_size > MAX_BYTES()) {
+    return { ok: true, ignored: "video_too_large", limitMb: MAX_BYTES() / 1024 / 1024 };
+  }
+
+  const file = await callTelegram("getFile", { file_id: video.file_id });
+  if (file.file_size && file.file_size > MAX_BYTES()) {
+    return { ok: true, ignored: "video_too_large", limitMb: MAX_BYTES() / 1024 / 1024 };
+  }
+
+  const bytes = await downloadFile(file.file_path);
+  const stored = await store(bytes, extensionFor(file.file_path));
+
+  let posterUrl = null;
+  const thumb = video.thumbnail || video.thumb;
+  if (thumb?.file_id) {
+    try {
+      const thumbFile = await callTelegram("getFile", { file_id: thumb.file_id });
+      const thumbBytes = await downloadFile(thumbFile.file_path);
+      const poster = await store(thumbBytes, extensionFor(thumbFile.file_path, ".jpg"));
+      posterUrl = poster.url;
+    } catch {
+      posterUrl = null; // poster ixtiyoriy — video birinchi kadri bilan ochiladi
+    }
+  }
+
+  const caption = String(message.caption || "").slice(0, 600);
+  const title = firstLine(caption, `${operator.name} · video`);
+  const reelId = `tg-${operator.slug}-${messageId}`;
+
+  const { rows } = await query(
+    `insert into reels
+       (id, slug, title, caption, image, video, position, author, place, duration,
+        operator_id, source, telegram_message_id, channel_handle, created_at)
+     values ($1, $2, $3, $4, $5, $6, '50% 50%', $7, $8, $9, $10, 'telegram', $11, $12, now())
+     on conflict do nothing
+     returning id`,
+    [
+      reelId,
+      operator.slug,
+      title,
+      caption,
+      posterUrl,
+      stored.url,
+      operator.name,
+      operator.place || "",
+      formatDuration(video.duration),
+      operator.id,
+      messageId,
+      operator.channel || null,
+    ]
+  );
+
+  if (!rows[0]) {
+    return { ok: true, ignored: "duplicate", id: reelId };
+  }
+
+  return { ok: true, reel: await getReel(reelId, ""), created: true };
+}
+
+/** `npm run telegram:webhook` — setWebhook ni bir marta chaqiradi. */
+export async function registerWebhook(url) {
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (!secret) throw new Error("TELEGRAM_WEBHOOK_SECRET is not set");
+  const result = await callTelegram("setWebhook", {
+    url,
+    secret_token: secret,
+    allowed_updates: ["channel_post", "message"],
+    drop_pending_updates: true,
+  });
+  return result;
+}

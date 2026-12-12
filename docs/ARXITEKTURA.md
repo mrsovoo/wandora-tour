@@ -86,14 +86,18 @@ bilan ishlaydi — server umuman shart emas.
 │  └─ lib/reelsApi.js        # /api/reels klienti
 │
 ├─ server/
-│  ├─ api.mjs                # Neon reels + Telegram publish (PORT 8787)
+│  ├─ api.mjs                # reels + operatorlar + Telegram (PORT 8787)
 │  ├─ reels.mjs              # so‘rovlar: layk/izoh hisoblari jadvaldan
+│  ├─ operators.mjs          # operatorlar CRUD, kanal → operator
+│  ├─ telegram-ingest.mjs    # kanal posti → video → reels
+│  ├─ set-webhook.mjs        # npm run telegram:webhook
 │  ├─ db.mjs                 # pg pool, DATABASE_URL
 │  ├─ seed.mjs               # sxema + demo klip seed
 │  ├─ telegram.mjs           # kanalga yuborish
 │  └─ publish.mjs            # faqat publish (eski buyruq)
 │
-├─ db/schema.sql             # reels, reel_likes, reel_comments
+├─ db/schema.sql             # operators, reels, reel_likes, reel_comments
+├─ media/reels/              # operator videolari (gitga tushmaydi)
 │
 ├─ public/
 │  ├─ brand/                 # logo: to‘liq, light, mark (SVG + PNG)
@@ -235,8 +239,36 @@ ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlayd
 - `POST /api/reels` studiya uchun: yangi qator **0 layk, 0 izoh** bilan tug‘iladi.
 - Baza bo‘sh bo‘lsa lenta “Hozircha reel yo‘q → Studiyaga o‘tish” ni ko‘rsatadi.
 - Seed: `npm run db:seed` (statistika 0), `npm run db:seed -- --demo` (demo izohlar).
-- Kelajakda Telegram guruhdan kelgan rasm/video shu modelga aylanadi
-  (`TELEGRAM_GROUP_ID`, `TELEGRAM_WEBHOOK_SECRET`).
+### 4.7.1. Operator kanallari → reels
+
+Har bir tur operatorining o‘z Telegram kanali bor. Bot kanalda administrator
+bo‘lsa, kanalga tashlangan video avtomatik lentaga tushadi:
+
+```
+operator kanali → Telegram webhook → POST /api/telegram/webhook
+   → chat.username bo‘yicha operator topiladi
+   → getFile + /file/bot... → MEDIA_DIR ga saqlanadi
+   → reels qatori (operator_id, telegram_message_id) bilan yoziladi
+   → /reels da birinchi bo‘lib ko‘rinadi (0 layk)
+```
+
+- **Ro‘yxatdan o‘tgan kanallar.** Noma’lum kanaldan kelgan post e’tiborsiz
+  qoldiriladi (`ignored: operator_not_registered`) va Telegram’ga 200 qaytadi.
+- **Dublikat yo‘q.** `(operator_id, telegram_message_id)` unikal indeks.
+- **Xavfsizlik.** `X-Telegram-Bot-Api-Secret-Token` `TELEGRAM_WEBHOOK_SECRET`
+  bilan solishtiriladi; mos kelmasa 401. Webhook butunlay o‘chirilgan bo‘lsa 503.
+- **Media.** Video `MEDIA_DIR` (sukut `media/reels`) ga tushadi va
+  `MEDIA_URL_PATH` (sukut `/media/reels`) orqali beriladi. API Range so‘rovlarini
+  qo‘llab-quvvatlaydi (206), shuning uchun iOS Safari ham ijro etadi.
+- **Chegaralar.** `MAX_VIDEO_MB` (sukut 20 MB — Bot API yuklab olish chegarasi),
+  bir IP uchun yozuv limiti.
+- **Attributsiya.** Reelsda operator nomi, `BadgeCheck` va `@kanal` havolasi
+  ko‘rinadi; `source: "telegram"` bo‘lgani uchun layk/izoh baribir 0 dan boshlanadi.
+- **Admin UI.** `/admin` → *Operatorlar*: qo‘shish, o‘chirish, kanal holati,
+  webhook ko‘rsatmalari. `STUDIO_KEY` qo‘yilgan bo‘lsa `X-Studio-Key` talab
+  qilinadi (admin panelda kalit maydoni bor).
+- Fayllar diskda: API doimiy diskli hostingda ishlashi kerak (yoki `MEDIA_DIR` ni
+  volume/CDN’ga ko‘rsatish). `media/` gitga tushmaydi.
 
 ### 4.8. Sayohatchilar lentasi
 
@@ -268,6 +300,7 @@ ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlayd
 | `VITE_TELEGRAM_CHANNEL` | yo‘q | `@wandoratour` | studiyadagi standart kanal |
 | `VITE_TELEGRAM_URL` | yo‘q | `https://t.me/wandoratour` | navbar, footer va reels dagi guruh havolasi |
 | `VITE_API_URL` | yo‘q | `https://api.wandoratour.uz` | API boshqa domenda bo‘lsa; bo‘sh bo‘lsa `/api` |
+| `VITE_MEDIA_URL` | yo‘q | `https://cdn.wandoratour.uz` | `/media/reels` boshqa domenda bo‘lsa |
 
 **Server (Node):**
 
@@ -276,7 +309,13 @@ ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlayd
 | `PORT` | yo‘q | `8787` | API va publish server porti |
 | `DATABASE_URL` | yo‘q | `postgresql://...neon.tech/neondb?sslmode=require` | Neon reels bazasi; bo‘sh bo‘lsa demo |
 | `POSTGRES_URL` | yo‘q | — | Neon/Vercel integratsiyasi beradigan muqobil nom |
-| `STUDIO_KEY` | yo‘q | uzun tasodifiy matn | `POST /api/reels` uchun `X-Studio-Key` |
+| `STUDIO_KEY` | yo‘q | uzun tasodifiy matn | reels/operator yozuvlari uchun `X-Studio-Key` |
+| `TELEGRAM_BOT_USERNAME` | yo‘q | `wandoratour_bot` | admin panelidagi “botni admin qiling” havolasi |
+| `TELEGRAM_WEBHOOK_SECRET` | **ha** | `openssl rand -hex 24` | webhook imzosi |
+| `PUBLIC_API_URL` | yo‘q | `https://api.wandoratour.uz` | `npm run telegram:webhook` manzili |
+| `MEDIA_DIR` | yo‘q | `media/reels` | operator videolari saqlanadigan papka |
+| `MEDIA_URL_PATH` | yo‘q | `/media/reels` | shu fayllarning saytdagi yo‘li |
+| `MAX_VIDEO_MB` | yo‘q | `20` | klip hajmi chegarasi |
 | `WRITE_LIMIT_PER_MIN` | yo‘q | `60` | bir IP uchun yozuv amallari chegarasi |
 | `TELEGRAM_BOT_TOKEN` | yo‘q | `123456:ABC...` | BotFather tokeni (publish uchun) |
 | `TELEGRAM_CHANNEL_ID` | yo‘q | `@wandoratour` | standart kanal |

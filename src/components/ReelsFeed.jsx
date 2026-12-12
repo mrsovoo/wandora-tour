@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Bookmark,
+  BadgeCheck,
   ChevronDown,
   ChevronUp,
   Compass,
@@ -17,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { reelComments } from "../data/reelComments";
+import { getDestination } from "../data/travel";
 import {
   addComment as apiAddComment,
   fetchComments,
@@ -509,13 +511,15 @@ export default function ReelsFeed({
   return (
     <div className="relative bg-black text-white">
       <div className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
-        <img
-          key={reel?.id}
-          src={reel?.image}
-          alt=""
-          aria-hidden="true"
-          className="h-full w-full scale-125 object-cover opacity-25 blur-3xl transition-opacity duration-700"
-        />
+        {reel?.image && (
+          <img
+            key={reel.id}
+            src={reel.image}
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full scale-125 object-cover opacity-25 blur-3xl transition-opacity duration-700"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/80" />
       </div>
 
@@ -533,6 +537,7 @@ export default function ReelsFeed({
           const isFollowing = following.has(item.id);
           const isExpanded = expanded.has(item.id);
           const canExpand = overflowMap[item.id] || isExpanded;
+          const destination = getDestination(item.slug);
 
           return (
             <section
@@ -550,7 +555,7 @@ export default function ReelsFeed({
                       videoRefs.current[index] = node;
                     }}
                     src={item.video}
-                    poster={item.image}
+                    poster={item.image || undefined}
                     muted={muted}
                     loop
                     playsInline
@@ -571,13 +576,17 @@ export default function ReelsFeed({
                     style={{ objectPosition: item.position || "50% 50%" }}
                     className="h-full w-full cursor-pointer object-cover"
                   />
-                ) : (
+                ) : item.image ? (
                   <img
                     src={item.image}
                     alt={item.title}
                     style={{ objectPosition: item.position || "50% 50%" }}
                     className={`h-full w-full object-cover ${isActive ? "reel-drift" : ""}`}
                   />
+                ) : (
+                  <div className="grid h-full w-full place-items-center bg-gradient-to-br from-brand-900 via-ink to-black">
+                    <span className="text-[11px] font-semibold text-white/50">Klip yuklanmoqda…</span>
+                  </div>
                 )}
 
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/15" />
@@ -645,15 +654,48 @@ export default function ReelsFeed({
                 >
                   <div className="pointer-events-auto flex items-center gap-2.5">
                     <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${toneFor(
+                      className={`grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br ${toneFor(
                         item.author
                       )} text-[11px] font-bold ring-2 ring-white/25`}
                     >
-                      {initials(item.author)}
+                      {item.operator?.logo ? (
+                        <img
+                          src={item.operator.logo}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        initials(item.author)
+                      )}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-[12px] font-bold">{item.author}</p>
-                      <p className="text-[9.5px] text-white/55">{item.place}</p>
+                      <p className="flex items-center gap-1 text-[12px] font-bold">
+                        <span className="truncate">{item.author}</span>
+                        {item.authorVerified && (
+                          <BadgeCheck
+                            size={13}
+                            className="shrink-0 fill-brand text-white"
+                            aria-label="Tasdiqlangan operator"
+                          />
+                        )}
+                      </p>
+                      <p className="flex items-center gap-1 truncate text-[9.5px] text-white/55">
+                        <span className="truncate">{item.place}</span>
+                        {item.authorChannel && (
+                          <>
+                            <span className="text-white/25">·</span>
+                            <a
+                              href={`https://t.me/${item.authorChannel.replace(/^@/, "")}`}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              onClick={(event) => event.stopPropagation()}
+                              className="pointer-events-auto truncate font-semibold text-white/70 underline decoration-white/20 underline-offset-2 hover:text-white"
+                            >
+                              {item.authorChannel}
+                            </a>
+                          </>
+                        )}
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -686,14 +728,24 @@ export default function ReelsFeed({
                         {isExpanded ? "Yopish" : "Batafsil"}
                       </button>
                     )}
-                    <Link
-                      to={`/destinations/${item.slug}`}
-                      className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[9.5px] font-semibold text-white/85 backdrop-blur transition hover:bg-black/45"
-                    >
-                      <MapPin size={10} /> {String(item.place).split(",")[0]} safari
-                    </Link>
+                    {destination && (
+                      <Link
+                        to={`/destinations/${item.slug}`}
+                        className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[9.5px] font-semibold text-white/85 backdrop-blur transition hover:bg-black/45"
+                      >
+                        <MapPin size={10} /> {String(item.place).split(",")[0]} safari
+                      </Link>
+                    )}
                     <span className="inline-flex items-center gap-1 text-[9.5px] text-white/60">
-                      <Music2 size={10} /> Original audio · {item.author}
+                      {item.authorChannel ? (
+                        <>
+                          <Send size={10} /> {item.authorChannel} · operator kanali
+                        </>
+                      ) : (
+                        <>
+                          <Music2 size={10} /> Original audio · {item.author}
+                        </>
+                      )}
                     </span>
                   </div>
                 </div>
@@ -729,15 +781,17 @@ export default function ReelsFeed({
                     <Bookmark size={19} className={isSaved ? "fill-brand-300" : ""} />
                   </RailButton>
 
-                  <Link
-                    to={`/destinations/${item.slug}`}
-                    aria-label={`${item.place} sahifasi`}
-                    className="group flex flex-col items-center gap-1 text-white transition active:scale-90"
-                  >
-                    <span className="grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-black/30 backdrop-blur-md transition group-hover:bg-black/50">
-                      <MapPin size={19} />
-                    </span>
-                  </Link>
+                  {destination ? (
+                    <Link
+                      to={`/destinations/${item.slug}`}
+                      aria-label={`${item.place} sahifasi`}
+                      className="group flex flex-col items-center gap-1 text-white transition active:scale-90"
+                    >
+                      <span className="grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-black/30 backdrop-blur-md transition group-hover:bg-black/50">
+                        <MapPin size={19} />
+                      </span>
+                    </Link>
+                  ) : null}
                 </div>
               </div>
             </section>
