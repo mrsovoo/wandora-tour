@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { seedPosts } from "../data/news";
+import { seedReviews } from "../data/reviews";
 
 const KEYS = {
   saved: "wandora:saved",
@@ -8,6 +9,7 @@ const KEYS = {
   users: "wandora:users",
   session: "wandora:session",
   applications: "wandora:applications",
+  reviews: "wandora:reviews",
   admin: "wandora:admin",
 };
 
@@ -89,6 +91,10 @@ export function AppProvider({ children }) {
     const parsed = read(KEYS.applications, []);
     return Array.isArray(parsed) ? parsed : [];
   });
+  const [reviews, setReviews] = useState(() => {
+    const parsed = read(KEYS.reviews, null);
+    return Array.isArray(parsed) && parsed.length ? parsed : seedReviews;
+  });
 
   useEffect(() => write(KEYS.saved, saved), [saved]);
   useEffect(() => write(KEYS.posts, posts), [posts]);
@@ -96,6 +102,7 @@ export function AppProvider({ children }) {
   useEffect(() => write(KEYS.users, users), [users]);
   useEffect(() => write(KEYS.session, session), [session]);
   useEffect(() => write(KEYS.applications, applications), [applications]);
+  useEffect(() => write(KEYS.reviews, reviews), [reviews]);
   useEffect(() => write(KEYS.admin, adminSession), [adminSession]);
 
   const user = useMemo(
@@ -225,8 +232,25 @@ export function AppProvider({ children }) {
         ),
       deleteApplication: (id) =>
         setApplications((current) => current.filter((item) => item.id !== id)),
+
+      // --- reviews ---------------------------------------------------------
+      reviews,
+      addReview: ({ slug, name, rating, text, trip }) => {
+        const review = {
+          id: `rev-${Date.now()}`,
+          slug,
+          name: (name || "Mehmon").trim(),
+          rating: Math.min(5, Math.max(1, Number(rating) || 5)),
+          text: text.trim(),
+          trip: trip || "",
+          userId: session || null,
+          createdAt: new Date().toISOString(),
+        };
+        setReviews((current) => [review, ...current]);
+        return review;
+      },
     }),
-    [saved, posts, channel, users, session, pending, adminSession, applications, user]
+    [saved, posts, channel, users, session, pending, adminSession, applications, reviews, user]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
+  Clapperboard,
   Compass,
   Heart,
   Info,
@@ -11,6 +12,7 @@ import {
   PenLine,
   Sparkles,
   UserRound,
+  Users,
   X,
 } from "lucide-react";
 import Logo from "./Logo";
@@ -19,6 +21,8 @@ import { formatPhone, useApp } from "../store/AppContext";
 const links = [
   { to: "/", label: "Kashf etish", hint: "Bosh sahifa va yo‘nalishlar", icon: Compass },
   { to: "/tours", label: "Safarlar", hint: "Sanalar va narxlar", icon: Sparkles },
+  { to: "/reels", label: "Reels", hint: "Harakatdagi sayohat", icon: Clapperboard },
+  { to: "/travelers", label: "Sayohatchilar", hint: "Kim qayerga yo‘l olgan", icon: Users },
   { to: "/news", label: "Yangiliklar", hint: "Kanal postlari", icon: Newspaper },
   { to: "/wishlist", label: "Saqlanganlar", hint: "Tanlangan joylar", icon: Heart },
   { to: "/studio", label: "Kontent studiyasi", hint: "Post yozish va kanalga chiqarish", icon: PenLine },

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Star } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Star } from "lucide-react";
+import Flag from "./Flag";
 import SmartImage from "./SmartImage";
 import HeartButton from "./HeartButton";
 import { getDestination, money } from "../data/travel";
@@ -49,16 +50,22 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
         <h3 className="mt-3 text-[15.5px] font-bold tracking-[-0.025em] text-ink">
           {tour.title}
         </h3>
-        <p className="mt-1 text-[11.5px] text-ink-mute">
-          {tour.days} kun ·{" "}
-          <span className="font-semibold text-ink-soft">
-            1 kishi uchun {money(tour.price)}
+        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-ink-mute">
+          <span>{tour.days} kun</span>
+          <span className="text-ink/20">·</span>
+          <span>{tour.nextDate}</span>
+          <span className="text-ink/20">·</span>
+          <span className={tour.spots <= 5 ? "font-semibold text-amber-700" : "font-semibold text-ink-soft"}>
+            {tour.spots} joy qoldi
           </span>
         </p>
         <div className="mt-2.5 flex items-center gap-2">
           <PriceRow tour={tour} compact />
-          <span className="ml-auto grid h-9 w-9 place-items-center rounded-full bg-ink text-white transition group-hover:bg-ink-soft">
-            <ArrowUpRight size={15} />
+          <span className="ml-auto text-[12.5px] font-extrabold tracking-tight">
+            {money(tour.price)}
+          </span>
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-ink text-white transition group-hover:bg-brand">
+            <ArrowUpRight size={14} />
           </span>
         </div>
       </Link>
@@ -109,6 +116,7 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
           className="absolute inset-0"
           imgClassName="transition-transform duration-[900ms] group-hover:scale-[1.06]"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
         {tour.tag && (
           <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.08em] text-ink backdrop-blur">
             {tour.tag}
@@ -119,6 +127,17 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
           className="absolute right-3 top-3 h-9 w-9"
           size={16}
         />
+
+        <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/30 py-1 pl-1.5 pr-2.5 text-[10px] font-semibold text-white backdrop-blur-md">
+            <Flag code={destination?.flagCode} className="h-3.5 w-5" />
+            {destination?.city}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/30 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
+            <CalendarDays size={10} />
+            {tour.nextDate}
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col px-1.5 pb-1 pt-4">
@@ -128,11 +147,17 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
           </h3>
           <ArrowUpRight
             size={17}
-            className="ml-auto mt-1 shrink-0 text-ink-mute transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
+            className="ml-auto mt-1 shrink-0 text-ink-mute transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand"
           />
         </div>
-        <p className="mt-1 text-[11.5px] text-ink-mute">
-          {destination?.city}, {destination?.country} · {tour.days} kun
+        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-ink-mute">
+          <span>{tour.days} kun</span>
+          <span className="text-ink/20">·</span>
+          <span>{destination?.country}</span>
+          <span className="text-ink/20">·</span>
+          <span className={tour.spots <= 5 ? "font-semibold text-amber-700" : "font-semibold text-ink-soft"}>
+            {tour.spots} joy qoldi
+          </span>
         </p>
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <div>
@@ -145,7 +170,7 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
           </div>
           <div className="text-right">
             <PriceRow tour={tour} compact />
-            <p className="mt-1 text-[10px] text-ink-mute">Keyingi: {tour.nextDate}</p>
+            <p className="mt-1 text-[10px] text-ink-mute">Ko‘pi bilan 12 kishi</p>
           </div>
         </div>
       </div>

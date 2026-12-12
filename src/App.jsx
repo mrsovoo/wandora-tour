@@ -10,6 +10,8 @@ import News from "./pages/News";
 import Studio from "./pages/Studio";
 import Home from "./pages/Home";
 import Profile from "./pages/Profile";
+import Reels from "./pages/Reels";
+import Travelers from "./pages/Travelers";
 import Tours from "./pages/Tours";
 import Wishlist from "./pages/Wishlist";
 
@@ -65,6 +67,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/tours" element={<Tours />} />
           <Route path="/news" element={<News />} />
+          <Route path="/reels" element={<Reels />} />
+          <Route path="/travelers" element={<Travelers />} />
           <Route path="/studio" element={<Studio />} />
           <Route path="/kirish" element={<Auth />} />
           <Route path="/destinations/:slug" element={<Destination />} />

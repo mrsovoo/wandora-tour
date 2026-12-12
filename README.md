@@ -53,6 +53,8 @@ ratings.
 
 ## What works
 
+- **Navigation** – a tighter desktop header (Reels, Sayohatchilar, Telegram link,
+  account pill) and a five-tab bar on phones; nothing wraps at `1024–1536px`.
 - **Responsive shell** – below `1024px` the app layout is used (max-width `480px`,
   floating tab bar with icon + label per tab, safe-area padding); at `1024px` and
   up the desktop site takes over with its own navigation and footer.
@@ -63,8 +65,17 @@ ratings.
 - **Wishlist** – persisted in `localStorage`, visible in the header, tab bar,
   wishlist page and account page.
 - **Destination detail** – gallery, expandable description, highlights, practical
-  info, local host, upcoming tours, and an **application flow** (departure,
+  info, local host, upcoming tours, traveller **reviews with ratings**, “sizga ham
+  yoqishi mumkin” recommendations, and an **application flow** (departure,
   travellers, contact details, note, live total, confirmation).
+- **Reels** – a vertical short-trip feed (`/reels`) built from photo posters with a
+  play viewer, likes, next-reel rail and a Telegram submit link; a `video` field is
+  ready for real clips.
+- **Sayohatchilar** – `/travelers` answers “kim qayerga yo‘l olgan”: name, origin,
+  destination, dates and status, with the signed-in traveller’s own application
+  pinned first. Phone and email never appear.
+- **Reviewlar** – every destination accepts a rating and a comment; the average,
+  the count and the newest reviews update everywhere through `wandora:reviews`.
 - **News** – `/news` mirrors the Telegram channel: seeded posts plus anything
   published from the studio, with tags, dates and links back to destinations.
 - **Content studio** – `/studio` writes one post and publishes it to the site and
@@ -184,6 +195,11 @@ npm run publish                    # http://0.0.0.0:8787/api/publish
 `server/publish.mjs` `.env` ni o‘zi o‘qiydi (qo‘shimcha kutubxonasiz); haqiqiy
 muhit o‘zgaruvchilari fayldagidan ustun turadi.
 
+Reels uchun guruhdan avtomatik qabul keyingi bosqichda: `TELEGRAM_GROUP_ID` va
+webhook secret bilan bot rasm/videoni oladi, moderator tasdiqlagach u
+`src/data/reels.js` dagi modelga o‘tadi. Hozircha lenta demo posterlar bilan
+ishlaydi va guruhga havola beradi.
+
 So‘ng saytni endpoint bilan yig‘ing:
 
 ```bash
@@ -229,6 +245,7 @@ faqat `server/publish.mjs` da, ya’ni serverda ishlatiladi.
 | --- | --- | --- |
 | `VITE_TELEGRAM_ENDPOINT` | brauzer | publish server manzili; bo‘sh bo‘lsa demo rejim |
 | `VITE_TELEGRAM_CHANNEL` | brauzer | studiyadagi standart kanal |
+| `VITE_TELEGRAM_URL` | brauzer | navbar/footer/reels dagi Telegram havolasi |
 | `PORT` | server | publish server porti (`8787`) |
 | `TELEGRAM_BOT_TOKEN` | server | BotFather tokeni |
 | `TELEGRAM_CHANNEL_ID` | server | standart kanal |
@@ -242,13 +259,16 @@ To‘liq jadval, papka tuzilishi va deploy qo‘llanmasi:
 ```
 src/
   App.jsx              host switch (site/admin), routes, scroll handling, shell
-  pages/               Home, Tours, Destination, News, Studio, Wishlist, Profile, Auth
+  pages/               Home, Tours, Destination, News, Reels, Travelers, Studio, Wishlist, Profile, Auth
   admin/               AdminApp shell + dashboard, applications, customers, settings
-  components/          cards, carousel pieces, header/footer, sheets, mobile menu
+  components/          cards, carousel, header/footer, sheets, reels, reviews, travellers
   store/AppContext.jsx wishlist, posts, users, applications, admin + localStorage
   lib/publish.js       channel text, share link, publish endpoint client
   data/travel.js       destinations, tours, helpers
   data/news.js         seeded channel posts + date formatting
+  data/reels.js        vertical reel posters, captions, likes
+  data/travelers.js    seeded “kim qayerga” feed + status labels
+  data/reviews.js      seeded ratings and comments per destination
   hooks/usePageTitle.js
 server/publish.mjs     Telegram bot service (token stays on the server)
 public/

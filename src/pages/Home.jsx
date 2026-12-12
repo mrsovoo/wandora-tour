@@ -10,8 +10,13 @@ import MobileMenu from "../components/MobileMenu";
 import SmartImage from "../components/SmartImage";
 import TourCard from "../components/TourCard";
 import PostCard from "../components/PostCard";
+import ReelCard from "../components/ReelCard";
+import ReelViewer from "../components/ReelViewer";
+import TravelerCard from "../components/TravelerCard";
 import HeartButton from "../components/HeartButton";
 import { destinations, regions, tours } from "../data/travel";
+import { reels } from "../data/reels";
+import { travelers } from "../data/travelers";
 import { useApp } from "../store/AppContext";
 
 /* ------------------------------------------------------------------ */
@@ -138,6 +143,7 @@ function MobileHome() {
   const [sort, setSort] = useState("Tavsiya etilgan");
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [activeReel, setActiveReel] = useState(null);
 
   const items = useMemo(
     () => sortList(destinations.filter((item) => item.region === region), sort),
@@ -261,6 +267,57 @@ function MobileHome() {
         </Link>
 
         <div className="mt-9 flex items-end justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
+              — Reels
+            </p>
+            <h2 className="mt-1.5 text-[20px] font-bold tracking-[-0.035em]">
+              Harakatdagi sayohat
+            </h2>
+          </div>
+          <Link
+            to="/reels"
+            className="text-[12px] font-semibold text-ink underline decoration-ink/30 underline-offset-4"
+          >
+            Barchasi
+          </Link>
+        </div>
+
+        <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
+          {reels.slice(0, 5).map((reel) => (
+            <ReelCard
+              key={reel.id}
+              reel={reel}
+              variant="rail"
+              onOpen={(item) => setActiveReel(item)}
+            />
+          ))}
+        </div>
+
+        <div className="mt-9 flex items-end justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
+              — Sayohatchilar
+            </p>
+            <h2 className="mt-1.5 text-[20px] font-bold tracking-[-0.035em]">
+              Kim qayerga yo‘l olgan
+            </h2>
+          </div>
+          <Link
+            to="/travelers"
+            className="text-[12px] font-semibold text-ink underline decoration-ink/30 underline-offset-4"
+          >
+            Barchasi
+          </Link>
+        </div>
+
+        <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
+          {travelers.slice(0, 5).map((traveler) => (
+            <TravelerCard key={traveler.id} traveler={traveler} variant="rail" />
+          ))}
+        </div>
+
+        <div className="mt-9 flex items-end justify-between">
           <h2 className="text-[20px] font-bold tracking-[-0.035em]">Yangiliklar</h2>
           <Link
             to="/news"
@@ -294,6 +351,14 @@ function MobileHome() {
           <ArrowUpRight size={15} className="shrink-0 text-brand-700" />
         </Link>
       </div>
+
+      {activeReel && (
+        <ReelViewer
+          items={reels}
+          startIndex={reels.findIndex((item) => item.id === activeReel.id)}
+          onClose={() => setActiveReel(null)}
+        />
+      )}
 
       <FiltersSheet
         open={filtersOpen}
@@ -424,6 +489,7 @@ function DesktopHome() {
   const [region, setRegion] = useState("Hammasi");
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
+  const [activeReel, setActiveReel] = useState(null);
 
   const list = useMemo(
     () =>
@@ -672,6 +738,68 @@ function DesktopHome() {
           </div>
         </section>
 
+        {/* Reels */}
+        <section className="mt-20">
+          <div className="flex items-end justify-between gap-6">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
+                — Reels
+              </p>
+              <h2 className="mt-3 text-[34px] font-bold tracking-[-0.045em]">
+                Harakatdagi sayohat.
+              </h2>
+            </div>
+            <Link
+              to="/reels"
+              className="group flex shrink-0 items-center gap-2 text-[12.5px] font-semibold"
+            >
+              Barcha reels
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
+                <ArrowUpRight size={15} />
+              </span>
+            </Link>
+          </div>
+
+          <div className="mt-7 grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            {reels.slice(0, 4).map((reel) => (
+              <ReelCard key={reel.id} reel={reel} onOpen={(item) => setActiveReel(item)} />
+            ))}
+          </div>
+        </section>
+
+        {/* Travellers */}
+        <section className="mt-20">
+          <div className="flex items-end justify-between gap-6">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
+                — Sayohatchilar
+              </p>
+              <h2 className="mt-3 text-[34px] font-bold tracking-[-0.045em]">
+                Kim qayerga yo‘l olgan.
+              </h2>
+              <p className="mt-3 max-w-[460px] text-[13px] leading-relaxed text-ink-mute">
+                Har bir sayohatchi yo‘nalishini o‘zi tanlaydi. Faqat ism, joy va sana —
+                telefon hech qachon ko‘rinmaydi.
+              </p>
+            </div>
+            <Link
+              to="/travelers"
+              className="group flex shrink-0 items-center gap-2 text-[12.5px] font-semibold"
+            >
+              Barchasi
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
+                <ArrowUpRight size={15} />
+              </span>
+            </Link>
+          </div>
+
+          <div className="mt-7 grid gap-3 md:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+            {travelers.slice(0, 3).map((traveler) => (
+              <TravelerCard key={traveler.id} traveler={traveler} />
+            ))}
+          </div>
+        </section>
+
         {/* News */}
         <section className="mt-20">
           <div className="flex items-end justify-between gap-6">
@@ -799,6 +927,14 @@ function DesktopHome() {
           </div>
         </section>
       </div>
+
+      {activeReel && (
+        <ReelViewer
+          items={reels}
+          startIndex={reels.findIndex((item) => item.id === activeReel.id)}
+          onClose={() => setActiveReel(null)}
+        />
+      )}
     </div>
   );
 }
