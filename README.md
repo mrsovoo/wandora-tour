@@ -68,9 +68,11 @@ ratings.
   info, local host, upcoming tours, traveller **reviews with ratings**, “sizga ham
   yoqishi mumkin” recommendations, and an **application flow** (departure,
   travellers, contact details, note, live total, confirmation).
-- **Reels** – a vertical short-trip feed (`/reels`) built from photo posters with a
-  play viewer, likes, next-reel rail and a Telegram submit link; a `video` field is
-  ready for real clips.
+- **Reels** – `/reels` behaves like Instagram Reels: one full-screen 9:16 clip per
+  viewport, snap scrolling, autoplay for the visible clip only, mute toggle,
+  like / comment sheet / share / save, a destination link and a Telegram submit
+  link. Real mp4 clips live in `public/reels/`; `?start=<reel-id>` deep-links a
+  single reel (the home rail uses it).
 - **Sayohatchilar** – `/travelers` answers “kim qayerga yo‘l olgan”: name, origin,
   destination, dates and status, with the signed-in traveller’s own application
   pinned first. Phone and email never appear.
@@ -197,8 +199,9 @@ muhit o‘zgaruvchilari fayldagidan ustun turadi.
 
 Reels uchun guruhdan avtomatik qabul keyingi bosqichda: `TELEGRAM_GROUP_ID` va
 webhook secret bilan bot rasm/videoni oladi, moderator tasdiqlagach u
-`src/data/reels.js` dagi modelga o‘tadi. Hozircha lenta demo posterlar bilan
-ishlaydi va guruhga havola beradi.
+`src/data/reels.js` dagi modelga o‘tadi. Hozircha lenta `public/reels/` dagi demo
+kliplar bilan ishlaydi (`video` maydoni bo‘sh bo‘lsa, poster zoom bilan
+ko‘rsatiladi) va guruhga havola beradi.
 
 So‘ng saytni endpoint bilan yig‘ing:
 
@@ -266,7 +269,8 @@ src/
   lib/publish.js       channel text, share link, publish endpoint client
   data/travel.js       destinations, tours, helpers
   data/news.js         seeded channel posts + date formatting
-  data/reels.js        vertical reel posters, captions, likes
+  data/reels.js        vertical reel clips, posters, captions, likes
+  data/reelComments.js seeded comments per reel
   data/travelers.js    seeded “kim qayerga” feed + status labels
   data/reviews.js      seeded ratings and comments per destination
   hooks/usePageTitle.js
