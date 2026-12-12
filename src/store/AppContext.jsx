@@ -11,6 +11,7 @@ const KEYS = {
   applications: "wandora:applications",
   reviews: "wandora:reviews",
   admin: "wandora:admin",
+  adminCreds: "wandora:admin-creds",
 };
 
 const envChannel =
@@ -23,11 +24,18 @@ const defaultChannel = {
   title: "Wandora Tour",
 };
 
-/** Demo admin account — replace with the real API in production. */
-export const DEMO_ADMIN = {
-  email: "admin@wandoratour.uz",
-  password: "wandora2026",
+/** Boshlang‘ich admin hisobi — panel ichida o‘zgartiriladi (Sozlamalar → Admin hisobi). */
+export const DEFAULT_ADMIN = {
+  login: "demo",
+  password: "demo",
   name: "Wandora admin",
+};
+
+/** Eski nom — kod boshqa joylarda ham ishlatadi. */
+export const DEMO_ADMIN = {
+  email: DEFAULT_ADMIN.login,
+  password: DEFAULT_ADMIN.password,
+  name: DEFAULT_ADMIN.name,
 };
 
 function read(key, fallback) {
@@ -87,6 +95,10 @@ export function AppProvider({ children }) {
   const [session, setSession] = useState(() => read(KEYS.session, null));
   const [pending, setPending] = useState(null);
   const [adminSession, setAdminSession] = useState(() => read(KEYS.admin, null));
+  const [adminCreds, setAdminCreds] = useState(() => ({
+    ...DEFAULT_ADMIN,
+    ...read(KEYS.adminCreds, {}),
+  }));
   const [applications, setApplications] = useState(() => {
     const parsed = read(KEYS.applications, []);
     return Array.isArray(parsed) ? parsed : [];
@@ -195,14 +207,41 @@ export function AppProvider({ children }) {
 
       // --- admin ----------------------------------------------------------
       admin: adminSession,
-      loginAdmin: (email, password) => {
-        if (
-          email.trim().toLowerCase() !== DEMO_ADMIN.email ||
-          password !== DEMO_ADMIN.password
-        ) {
-          return { ok: false, error: "Email yoki parol xato." };
+      adminLogin: adminCreds.login,
+      loginAdmin: (login, password) => {
+        const id = String(login || "").trim().toLowerCase();
+        const matches =
+          id === String(adminCreds.login || "").toLowerCase() ||
+          id === String(adminCreds.email || "").toLowerCase();
+        if (!id || !matches || password !== adminCreds.password) {
+          return { ok: false, error: "Login yoki parol xato." };
         }
-        setAdminSession({ email: DEMO_ADMIN.email, name: DEMO_ADMIN.name });
+        setAdminSession({
+          login: adminCreds.login,
+          email: adminCreds.login,
+          name: adminCreds.name,
+        });
+        return { ok: true };
+      },
+      updateAdminCredentials: ({ login, password }) => {
+        const nextLogin = String(login || "").trim();
+        const nextPassword = String(password || "");
+        if (nextLogin.length < 3) {
+          return { ok: false, error: "Login kamida 3 ta belgidan iborat bo‘lsin." };
+        }
+        if (nextPassword && nextPassword.length < 3) {
+          return { ok: false, error: "Parol kamida 3 ta belgidan iborat bo‘lsin." };
+        }
+        const next = {
+          ...adminCreds,
+          login: nextLogin,
+          password: nextPassword || adminCreds.password,
+        };
+        setAdminCreds(next);
+        write(KEYS.adminCreds, next);
+        setAdminSession((current) =>
+          current ? { ...current, login: next.login, email: next.login } : current
+        );
         return { ok: true };
       },
       logoutAdmin: () => setAdminSession(null),
@@ -250,7 +289,19 @@ export function AppProvider({ children }) {
         return review;
       },
     }),
-    [saved, posts, channel, users, session, pending, adminSession, applications, reviews, user]
+    [
+      saved,
+      posts,
+      channel,
+      users,
+      session,
+      pending,
+      adminSession,
+      adminCreds,
+      applications,
+      reviews,
+      user,
+    ]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

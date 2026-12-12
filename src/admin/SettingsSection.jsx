@@ -45,10 +45,14 @@ function StatusRow({ label, ok, on, off }) {
 }
 
 export default function SettingsSection() {
-  const { channel, setChannel, admin, logoutAdmin } = useApp();
+  const { channel, setChannel, admin, adminLogin, logoutAdmin, updateAdminCredentials } = useApp();
   const [handle, setHandle] = useState(channel.handle);
   const [title, setTitle] = useState(channel.title);
   const [saved, setSaved] = useState(false);
+  const [credLogin, setCredLogin] = useState(adminLogin || "");
+  const [credPassword, setCredPassword] = useState("");
+  const [credRepeat, setCredRepeat] = useState("");
+  const [credNote, setCredNote] = useState(null);
 
   const [status, setStatus] = useState(null);
   const [statusError, setStatusError] = useState("");
@@ -123,6 +127,22 @@ export default function SettingsSection() {
     } finally {
       setBusy("");
     }
+  }
+
+  function saveCredentials(event) {
+    event.preventDefault();
+    if (credPassword && credPassword !== credRepeat) {
+      setCredNote({ kind: "error", text: "Parollar mos kelmadi." });
+      return;
+    }
+    const result = updateAdminCredentials({ login: credLogin, password: credPassword });
+    if (!result.ok) {
+      setCredNote({ kind: "error", text: result.error });
+      return;
+    }
+    setCredPassword("");
+    setCredRepeat("");
+    setCredNote({ kind: "ok", text: "Yangilandi — keyingi kirishda shu ma’lumot ishlatiladi." });
   }
 
   function save(event) {
@@ -313,7 +333,9 @@ export default function SettingsSection() {
           </span>
           <div>
             <h2 className="text-[13px] font-bold">Admin hisobi</h2>
-            <p className="text-[10px] text-ink-mute">{admin?.email}</p>
+            <p className="text-[10px] text-ink-mute">
+              Kirish: <b className="font-semibold text-ink-soft">{admin?.login || admin?.email}</b>
+            </p>
           </div>
           <button
             type="button"
@@ -323,10 +345,74 @@ export default function SettingsSection() {
             <LogOut size={11} /> Chiqish
           </button>
         </div>
-        <p className="mt-3 rounded-[12px] bg-shell px-3 py-2 text-[10.5px] leading-relaxed text-ink-mute">
-          Demo parol: <b className="font-semibold text-ink-soft">wandora2026</b>. Ishlab
-          chiqarishda admin kirishi serverdagi haqiqiy autentifikatsiya va 2FA bilan
-          almashtirilishi kerak.
+
+        <form onSubmit={saveCredentials} className="mt-3 grid gap-2.5 sm:grid-cols-3">
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Login
+            </span>
+            <input
+              value={credLogin}
+              onChange={(event) => {
+                setCredLogin(event.target.value);
+                setCredNote(null);
+              }}
+              autoCapitalize="none"
+              placeholder="demo"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Yangi parol
+            </span>
+            <input
+              type="password"
+              value={credPassword}
+              onChange={(event) => {
+                setCredPassword(event.target.value);
+                setCredNote(null);
+              }}
+              placeholder="bo‘sh qoldirsangiz — o‘zgarmaydi"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Parol (takror)
+            </span>
+            <input
+              type="password"
+              value={credRepeat}
+              onChange={(event) => {
+                setCredRepeat(event.target.value);
+                setCredNote(null);
+              }}
+              placeholder="••••••"
+              className={inputClass}
+            />
+          </label>
+          <div className="flex items-center gap-3 sm:col-span-3">
+            <button
+              type="submit"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[10.5px] font-semibold text-white transition hover:bg-ink/85"
+            >
+              <Check size={12} /> Kirishni yangilash
+            </button>
+            {credNote ? (
+              <span
+                className={`text-[10px] font-semibold ${
+                  credNote.kind === "ok" ? "text-emerald-600" : "text-red-500"
+                }`}
+              >
+                {credNote.text}
+              </span>
+            ) : null}
+          </div>
+        </form>
+        <p className="mt-2.5 rounded-[12px] bg-shell px-3 py-2 text-[10.5px] leading-relaxed text-ink-mute">
+          Login va parol shu brauzerda saqlanadi (demo autentifikatsiya). Ishlab chiqarishda
+          serverdagi haqiqiy kirish va 2FA bilan almashtiriladi.
         </p>
       </section>
 
