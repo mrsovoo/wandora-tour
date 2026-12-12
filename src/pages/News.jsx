@@ -6,7 +6,9 @@ import { useApp } from "../store/AppContext";
 
 export default function News() {
   usePageTitle("Yangiliklar");
-  const { posts, channel } = useApp();
+  const { newsPosts: posts, channel } = useApp();
+  const channelUrl =
+    channel?.url || `https://t.me/${String(channel?.handle || "").replace(/^@/, "")}`;
   const [featured, ...rest] = posts;
 
   return (
@@ -31,14 +33,16 @@ export default function News() {
               <Sparkles size={22} className="mx-auto text-brand" />
               <h2 className="mt-3 text-[16px] font-bold">Hozircha post yo‘q</h2>
               <p className="mt-1.5 text-[12px] text-ink-mute">
-                Studiyada birinchi materialni yozing — u shu yerda va kanalda chiqadi.
+                {channel.handle} kanaliga rasm tashlang — post shu yerda o‘zi paydo bo‘ladi.
               </p>
-              <Link
-                to="/studio"
+              <a
+                href={channelUrl}
+                target="_blank"
+                rel="noreferrer"
                 className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[12px] font-semibold text-white"
               >
-                Post yozish <ArrowRight size={14} />
-              </Link>
+                Kanalni ochish <ArrowRight size={14} />
+              </a>
             </div>
           ) : (
             <>
@@ -77,8 +81,8 @@ export default function News() {
                 Yangiliklar
               </h1>
               <p className="mt-3 max-w-[520px] text-[13.5px] leading-relaxed text-ink-mute">
-                {channel.handle} kanaliga chiqqan materiallar. Har bir post studiyada
-                yoziladi va sayt hamda kanalga bir vaqtda yuboriladi.
+                {channel.handle} kanaliga chiqqan materiallar. Kanalga rasm tashlansa,
+                post avtomatik saytda ham paydo bo‘ladi.
               </p>
             </div>
           </div>
@@ -88,14 +92,17 @@ export default function News() {
               <Sparkles size={24} className="mx-auto text-brand" />
               <h2 className="mt-4 text-[20px] font-bold tracking-[-0.03em]">Hozircha post yo‘q</h2>
               <p className="mt-2 text-[12.5px] text-ink-mute">
-                Materiallar {channel.handle} kanaliga chiqishi bilan shu yerda ko‘rinadi.
+                {channel.handle} kanaliga rasm tashlanishi bilan post shu yerda ko‘rinadi —
+                qo‘lda hech narsa qilish kerak emas.
               </p>
-              <Link
-                to="/studio"
+              <a
+                href={channelUrl}
+                target="_blank"
+                rel="noreferrer"
                 className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-brand px-6 text-[12.5px] font-semibold text-white"
               >
-                Studiyani ochish <ArrowRight size={15} />
-              </Link>
+                Kanalni ochish <ArrowRight size={15} />
+              </a>
             </div>
           ) : (
             <div className="mt-9 grid gap-4 lg:grid-cols-[1.35fr_1fr]">

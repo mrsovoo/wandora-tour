@@ -97,7 +97,8 @@ bilan ishlaydi — server umuman shart emas.
 │  ├─ telegram-ingest.mjs    # kanal posti → video → reels
 │  ├─ set-webhook.mjs        # npm run telegram:webhook
 │  ├─ db.mjs                 # pg pool, DATABASE_URL
-│  ├─ media.mjs              # video saqlash: Blob yoki disk
+│  ├─ media.mjs              # video/rasm: Blob, baza (bytea) yoki disk
+│  ├─ posts.mjs              # rasm → post ("Yangiliklar")
 │  ├─ seed.mjs               # sxema + demo klip seed
 │  ├─ telegram.mjs           # kanalga yuborish
 │  └─ publish.mjs            # faqat publish (eski buyruq)
@@ -262,9 +263,15 @@ operator kanali → Telegram webhook → POST /api/telegram
   `/api/bot` so‘rovi `getWebhookInfo` → kerak bo‘lsa `setWebhook` qiladi
   (`ensureWebhook`, jarayon davomida keshlanadi). Storage yo‘qligi webhook’ni
   to‘xtatmaydi.
-- **Shaxsiy chat.** `/start`, `/help` yoki oddiy matnga bot qisqa yo‘riqnoma
-  yuboradi. Operator kanalida video saqlash sozlanmagan bo‘lsa yoki kanal
-  ro‘yxatdan o‘tmagan bo‘lsa — kanalga ogohlantirish yoziladi.
+- **Shaxsiy chat.** Botga tashlangan **video → reels**, **rasm → post**
+  (`posts`, saytning “Yangiliklar” bo‘limi). `/start`, `/help` yoki oddiy
+  matnga bot qisqa yo‘riqnoma yuboradi. Fayl qabul qilinganda chatda havola
+  bilan tasdiq yoziladi. Shaxsiy chatdagi fayl standart operatorga
+  (`DEFAULT_OPERATOR_CHANNEL` yoki birinchi operator) bog‘lanadi; operator
+  bo‘lmasa muallif — “Wandora Tour”.
+- **O‘z kanalimiz.** `TELEGRAM_CHANNEL_ID` / `TELEGRAM_CHANNEL` /
+  `VITE_TELEGRAM_CHANNEL` da ko‘rsatilgan kanal operatorlar jadvalida bo‘lmasa
+  ham qabul qilinadi (standart operator nomi bilan).
 - **Ro‘yxatdan o‘tgan kanallar.** Noma’lum kanaldan kelgan post e’tiborsiz
   qoldiriladi (`ignored: operator_not_registered`) va Telegram’ga 200 qaytadi.
 - **Dublikat yo‘q.** `(operator_id, telegram_message_id)` unikal indeks.
@@ -274,9 +281,11 @@ operator kanali → Telegram webhook → POST /api/telegram
   ko‘rish mumkin (Vercel loglarini ochish shart emas).
 - **Xavfsizlik.** `X-Telegram-Bot-Api-Secret-Token` `TELEGRAM_WEBHOOK_SECRET`
   bilan solishtiriladi; mos kelmasa 401. Webhook butunlay o‘chirilgan bo‘lsa 503.
-- **Media.** Video `MEDIA_DIR` (sukut `media/reels`) ga tushadi va
-  `MEDIA_URL_PATH` (sukut `/media/reels`) orqali beriladi. API Range so‘rovlarini
-  qo‘llab-quvvatlaydi (206), shuning uchun iOS Safari ham ijro etadi.
+- **Media.** Uch haydovchi: `blob` (Vercel Blob), `db` (Postgres `media_blobs`,
+  `DATABASE_URL` bo‘lsa sukut) va `disk` (`MEDIA_DIR`, lokal). `db` va `disk`
+  fayllari Range bilan beriladi (206), shuning uchun iOS Safari ham ijro etadi.
+  `db` haydovchisida fayl `/api/media?id=<nom>` orqali, bo‘lak 4 MB dan oshmaydi.
+  `MEDIA_DRIVER=blob|db|disk` bilan majburlash mumkin.
 - **Chegaralar.** `MAX_VIDEO_MB` (sukut 20 MB — Bot API yuklab olish chegarasi),
   bir IP uchun yozuv limiti.
 - **Attributsiya.** Reelsda operator nomi, `BadgeCheck` va `@kanal` havolasi
@@ -408,7 +417,7 @@ bir xil router, bir xil env nomlari.
 | Sayt | `dist/` | `npm run build`, SPA rewrite `/*` → `index.html` |
 | API | `api/[...path].mjs` | `maxDuration: 30`, Node runtime |
 | Baza | Neon | `DATABASE_URL` (Neon “pooled” satri) |
-| Video | Vercel Blob | `BLOB_READ_WRITE_TOKEN`; bo‘lmasa `MEDIA_DIR` (doimiy emas) |
+| Video/rasm | Postgres yoki Blob | `DATABASE_URL` bo‘lsa `media_blobs` (bytea), `BLOB_READ_WRITE_TOKEN` bo‘lsa Vercel Blob; lokarda disk |
 
 Env’larni yuklash:
 
@@ -423,9 +432,10 @@ qiymatlar build vaqtida olinadi — o‘zgartirgandan keyin qayta deploy kerak.
 `MAX_VIDEO_MB`, `ALLOWED_ORIGIN`, `STUDIO_KEY` kabi qiymatlar API funksiyasida
 o‘qiladi.
 
-Muhim: serverless funksiyada fayl tizimi doimiy emas, shuning uchun kanal
-videolari uchun Blob tokeni shart. Webhook’ni deploy’dan keyin
-`PUBLIC_API_URL` bilan `npm run telegram:webhook` orqali o‘rnating.
+Muhim: serverless funksiyada fayl tizimi doimiy emas. Shuning uchun kanal
+videolari yo bazada (`media_blobs`, `DATABASE_URL` bilan avtomatik), yo
+Vercel Blob’da (`BLOB_READ_WRITE_TOKEN`) saqlanadi — Blob shart emas.
+Webhook o‘zi ulanadi (`/api/status`, `/api/bot` birinchi so‘rovi).
 
 **Terminalsiz yo‘l.** Repo GitHub’da, loyiha Vercel’da ulangan bo‘lsa har bir
 push avtomatik deploy bo‘ladi — lokal nusxa shart emas. Faqat `DATABASE_URL`

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { seedPosts } from "../data/news";
+import { fetchPosts } from "../lib/reelsApi";
 import { seedReviews } from "../data/reviews";
 
 const KEYS = {
@@ -22,6 +22,7 @@ const defaultChannel = {
       ? envChannel
       : `@${envChannel}`,
   title: "Wandora Tour",
+  url: `https://t.me/${(envChannel || "@wandoratour").replace(/^@/, "")}`,
 };
 
 /** Boshlang‘ich admin hisobi — panel ichida o‘zgartiriladi (Sozlamalar → Admin hisobi). */
@@ -82,10 +83,13 @@ export function AppProvider({ children }) {
     const parsed = read(KEYS.saved, []);
     return Array.isArray(parsed) ? parsed : [];
   });
+  // Demo postlar yo‘q: kanaldan/botdan tushgan postlar API’dan olinadi,
+  // saytda yozilganlari esa lokal saqlanadi.
   const [posts, setPosts] = useState(() => {
     const parsed = read(KEYS.posts, null);
-    return Array.isArray(parsed) && parsed.length ? parsed : seedPosts;
+    return Array.isArray(parsed) ? parsed : [];
   });
+  const [serverPosts, setServerPosts] = useState([]);
   const [channel, setChannelState] = useState(() => read(KEYS.channel, defaultChannel));
 
   const [users, setUsers] = useState(() => {
@@ -110,6 +114,21 @@ export function AppProvider({ children }) {
 
   useEffect(() => write(KEYS.saved, saved), [saved]);
   useEffect(() => write(KEYS.posts, posts), [posts]);
+
+  // Telegram kanalidan/botdan tushgan postlar (rasmlar) — API’dan.
+  useEffect(() => {
+    let alive = true;
+    fetchPosts()
+      .then((list) => {
+        if (alive) setServerPosts(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        /* API yo‘q — lokal postlar bilan davom etamiz */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => write(KEYS.channel, channel), [channel]);
   useEffect(() => write(KEYS.users, users), [users]);
   useEffect(() => write(KEYS.session, session), [session]);
@@ -122,6 +141,15 @@ export function AppProvider({ children }) {
     [session, users]
   );
 
+  const newsPosts = useMemo(() => {
+    const merged = new Map();
+    for (const post of serverPosts) merged.set(post.id, post);
+    for (const post of posts) if (!merged.has(post.id)) merged.set(post.id, post);
+    return [...merged.values()].sort((a, b) =>
+      String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+    );
+  }, [serverPosts, posts]);
+
   const value = useMemo(
     () => ({
       saved,
@@ -133,6 +161,7 @@ export function AppProvider({ children }) {
         ),
 
       posts,
+      newsPosts,
       channel,
       setChannel: (next) => setChannelState((current) => ({ ...current, ...next })),
       publishPost: (draft) => {

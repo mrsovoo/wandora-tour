@@ -43,7 +43,8 @@ import {
   botEvents,
   webhookSecret,
 } from "./telegram-ingest.mjs";
-import { mediaDir, mediaUrlPath } from "./media.mjs";
+import { mediaDir, mediaUrlPath, mediaMeta, mediaChunk } from "./media.mjs";
+import { listPosts, getPost } from "./posts.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
 import { ensureSchema } from "./schema.mjs";
 
@@ -209,6 +210,55 @@ function serveMedia(req, res, name) {
   return fs.createReadStream(file).pipe(res);
 }
 
+/**
+ * Bazadagi fayl (`media_blobs`): Range bilan beriladi, shuning uchun iOS Safari
+ * ham videoni ijro etadi. Bo‘lak 4 MB dan oshmaydi (serverless javob chegarasi).
+ */
+const MEDIA_CHUNK = 4 * 1024 * 1024;
+
+async function serveDbMedia(req, res, url) {
+  const name = url.searchParams.get("id") || "";
+  const meta = await mediaMeta(name);
+  if (!meta) return json(res, 404, { ok: false, error: "not_found" });
+
+  const headers = {
+    "Content-Type": meta.mime,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "Access-Control-Allow-Origin": ORIGIN,
+  };
+
+  let start = 0;
+  let end = meta.size - 1;
+  let status = 200;
+
+  const range = req.headers.range;
+  if (range) {
+    const [rawStart, rawEnd] = String(range).replace("bytes=", "").split("-");
+    start = Math.max(0, Number(rawStart) || 0);
+    end = Math.min(rawEnd ? Number(rawEnd) : meta.size - 1, meta.size - 1);
+    status = 206;
+    if (start > end) {
+      res.writeHead(416, { "Content-Range": `bytes */${meta.size}` });
+      return res.end();
+    }
+  }
+
+  if (end - start + 1 > MEDIA_CHUNK) {
+    end = Math.min(meta.size - 1, start + MEDIA_CHUNK - 1);
+    status = 206;
+  }
+
+  const length = end - start + 1;
+  const responseHeaders = { ...headers, "Content-Length": length };
+  if (status === 206) responseHeaders["Content-Range"] = `bytes ${start}-${end}/${meta.size}`;
+  res.writeHead(status, responseHeaders);
+  if (req.method === "HEAD" || !length) return res.end();
+
+  const chunk = await mediaChunk(name, start, length);
+  return res.end(chunk);
+}
+
 function fail(res, error) {
   const status = error.status || 500;
   const code = error.code;
@@ -275,6 +325,24 @@ async function route(req, res, url) {
     // Health is a status report: always 200 so clients can read the mode
     // without a noisy 5xx in the browser console.
     return json(res, 200, info);
+  }
+
+  // Bazadagi media: `/api/media?id=<nom>` (Range qo‘llab-quvvatlanadi).
+  if (path === "/api/media" && (method === "GET" || method === "HEAD")) {
+    if (!databaseConfigured()) return json(res, 503, { ok: false, error: "database_not_configured" });
+    return serveDbMedia(req, res, url);
+  }
+
+  // Botga/kanalga tashlangan rasmlar — "Yangiliklar" bo‘limi.
+  if ((path === "/api/posts" || path === "/api/news") && method === "GET") {
+    if (!databaseConfigured()) return json(res, 200, { ok: true, posts: [] });
+    const id = url.searchParams.get("id");
+    if (id) {
+      const post = await getPost(id);
+      return json(res, post ? 200 : 404, post ? { ok: true, post } : { ok: false, error: "not_found" });
+    }
+    const posts = await listPosts(Number(url.searchParams.get("limit")) || 60);
+    return json(res, 200, { ok: true, source: "neon", posts });
   }
 
   if (path === "/api/reels" && method === "GET") {

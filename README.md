@@ -345,10 +345,10 @@ npx vercel --prod                  # deploy
   `npx vercel link` (loyiha papkasini ulash).
 - Qo‘lda ham qo‘shish mumkin: Vercel → Project → **Settings → Environment
   Variables** → har bir nom uchun qiymat (Production, Preview, Development).
-- Vercel’da API ham ishlaydi: Neon (`DATABASE_URL`) va Blob
-  (`BLOB_READ_WRITE_TOKEN`) qo‘shilsa, reels, layklar, izohlar va operator
-  videolari to‘liq ishlaydi. Blob bo‘lmasa videolar diskka yoziladi —
-  serverless’da disk doimiy emas, shuning uchun Blob kerak.
+- Vercel’da API ham ishlaydi: `DATABASE_URL` (Neon) yetarli — videolar va
+  rasmlar bazadagi `media_blobs` jadvalida saqlanadi va `/api/media?id=...`
+  orqali Range bilan beriladi. `BLOB_READ_WRITE_TOKEN` bo‘lsa, fayllar
+  avtomatik Vercel Blob’ga ketadi; lokarda esa disk (`MEDIA_DIR`) ishlatiladi.
 - `VITE_*` qiymatlar build vaqtida singadi: o‘zgartirsangiz qayta deploy qiling.
 - `npm run telegram:webhook` ni deploy’dan keyin, `PUBLIC_API_URL` bilan bajaring.
 
@@ -406,12 +406,13 @@ server/set-webhook.mjs setWebhook (npm run telegram:webhook)
 server/db.mjs          pg pool, DATABASE_URL
 server/seed.mjs        sxema + demo klip va operatorlar
 server/publish.mjs     faqat Telegram publish (eski buyruq uchun)
-server/media.mjs       video saqlash: Vercel Blob yoki disk
+server/posts.mjs       kanaldan/botdan tushgan rasmlar — "Yangiliklar"
+server/media.mjs       video/rasm saqlash: Blob, baza (bytea) yoki disk
 api/[...path].mjs      Vercel funksiyasi (server/api.mjs routeri)
 scripts/vercel-env.mjs vercel.env → Vercel env’lari
 vercel.json            build, funksiya va SPA rewrite
 vercel.env.example     Vercel uchun env namunasi
-db/schema.sql          operators, reels, reel_likes, reel_comments
+db/schema.sql          operators, reels, reel_likes, reel_comments, posts, media_blobs
 media/reels/           operatorlardan tushgan videolar (gitga tushmaydi)
 public/
   brand/               Wandora Tour logo (dark, light, mark)

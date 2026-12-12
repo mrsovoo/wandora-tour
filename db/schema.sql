@@ -81,3 +81,35 @@ create table if not exists bot_events (
 );
 
 create index if not exists bot_events_created_idx on bot_events (created_at desc);
+
+-- Fayllar bazada (Blob ulanmagan serverless hosting uchun).
+create table if not exists media_blobs (
+  name        text primary key,
+  mime        text not null default 'application/octet-stream',
+  size        integer not null default 0,
+  bytes       bytea not null,
+  created_at  timestamptz not null default now()
+);
+
+-- Kanaldan/botga tashlangan rasmlar — saytning "Yangiliklar" bo'limi.
+create table if not exists posts (
+  id                  text primary key,
+  slug                text not null default 'post',
+  title               text not null,
+  body                text not null default '',
+  tag                 text not null default 'Yangilik',
+  image               text,
+  destination         text,
+  channel             text,
+  author              text not null default 'Wandora Tour',
+  operator_id         text references operators(id) on delete set null,
+  telegram_message_id text,
+  source              text not null default 'telegram',
+  created_at          timestamptz not null default now()
+);
+
+create index if not exists posts_created_idx on posts (created_at desc);
+
+create unique index if not exists posts_telegram_unique
+  on posts (telegram_message_id)
+  where telegram_message_id is not null;
