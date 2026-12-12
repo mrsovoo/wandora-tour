@@ -39,6 +39,7 @@ import {
   ingestStorageReady,
   ingestStorageHint,
   ensureWebhook,
+  botInfo,
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath } from "./media.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
@@ -420,6 +421,27 @@ async function route(req, res, url) {
       ok: true,
       path,
       segments: path.split("/").filter(Boolean).length,
+    });
+  }
+
+  // Bot haqiqatan ishlayaptimi: getMe + getWebhookInfo (sirsiz).
+  if (path === "/api/bot" && method === "GET") {
+    const info = await botInfo();
+    let operators = null;
+    if (databaseConfigured()) {
+      try {
+        await ensureSchema();
+        const { rows } = await query("select count(*)::int as total from operators");
+        operators = rows[0]?.total ?? 0;
+      } catch (error) {
+        operators = null;
+      }
+    }
+    return json(res, 200, {
+      ok: true,
+      ...info,
+      operators,
+      webhookUrlExpected: `${requestOrigin(req)}/api/telegram`,
     });
   }
 
