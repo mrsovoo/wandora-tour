@@ -158,16 +158,19 @@ export default function ReelsFeed({
   const slideRefs = useRef([]);
   const videoRefs = useRef([]);
   const sheetInputRef = useRef(null);
+  const sheetListRef = useRef(null);
   const lastTapRef = useRef(0);
   const burstTimerRef = useRef(null);
 
   const [active, setActive] = useState(startIndex);
-  const [muted, setMuted] = useState(true);
+  // Ovoz doim yoniq boshlanadi. Brauzer ovoqli autoplay'ni to'ssa, jim rejimda
+  // davom etamiz va birinchi tegishda ovozni o'zi yoqadi (`soundBlocked`).
+  const [muted, setMuted] = useState(false);
+  const [soundBlocked, setSoundBlocked] = useState(false);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [likeMap, setLikeMap] = useState(() => new Map());
   const [saved, setSaved] = useState(() => new Set());
-  const [following, setFollowing] = useState(() => new Set());
   const [expanded, setExpanded] = useState(() => new Set());
   const [overflowMap, setOverflowMap] = useState({});
   const [commentMap, setCommentMap] = useState({});
@@ -235,12 +238,25 @@ export default function ReelsFeed({
 
   // Only the reel in view plays; the rest stay paused and rewind.
   useEffect(() => {
+    const silent = muted || soundBlocked;
     videoRefs.current.forEach((video, index) => {
       if (!video) return;
-      video.muted = muted;
+      video.muted = silent;
       if (index === active) {
         const played = video.play();
-        if (played?.catch) played.catch(() => setPaused(true));
+        if (played?.catch) {
+          played.catch(() => {
+            // Ovozli autoplay to'sildi — jim rejimda qo'yamiz, keyin birinchi
+            // tegishda ovozni yoqamiz (pastdagi `unlock` effekti).
+            if (!silent) {
+              video.muted = true;
+              setSoundBlocked(true);
+              video.play().catch(() => setPaused(true));
+              return;
+            }
+            setPaused(true);
+          });
+        }
       } else {
         video.pause();
         try {
@@ -255,7 +271,7 @@ export default function ReelsFeed({
     if (reel && window.history?.replaceState && !loading) {
       window.history.replaceState(null, "", `/reels?start=${reel.id}`);
     }
-  }, [active, muted, reel, loading]);
+  }, [active, muted, soundBlocked, reel, loading]);
 
   // One-time swipe hint.
   useEffect(() => {
@@ -271,6 +287,29 @@ export default function ReelsFeed({
       return undefined;
     }
   }, []);
+
+  // Ovoz bloklangan bo'lsa — foydalanuvchining birinchi harakati ovozni yoqadi.
+  useEffect(() => {
+    if (!soundBlocked) return undefined;
+    const unlock = () => {
+      setSoundBlocked(false);
+      setMuted(false);
+      const video = videoRefs.current[active];
+      if (video) {
+        video.muted = false;
+        video.play().catch(() => {});
+      }
+    };
+    const options = { capture: true, once: true };
+    window.addEventListener("pointerdown", unlock, options);
+    window.addEventListener("touchstart", unlock, options);
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock, { capture: true });
+      window.removeEventListener("touchstart", unlock, { capture: true });
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [soundBlocked, active]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -342,6 +381,13 @@ export default function ReelsFeed({
     const timer = setTimeout(() => sheetInputRef.current?.focus({ preventScroll: true }), 220);
     return () => clearTimeout(timer);
   }, [sheetId]);
+
+  // Yangi izoh qo'shilganda ro'yxat oxiriga tushamiz (Instagram odati).
+  useEffect(() => {
+    const node = sheetListRef.current;
+    if (!node) return;
+    node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
+  }, [sheet.items.length, sheetId]);
 
   const reportOverflow = useCallback((id, needs) => {
     setOverflowMap((current) => (current[id] === needs ? current : { ...current, [id]: needs }));
@@ -535,7 +581,6 @@ export default function ReelsFeed({
             liked: false,
           };
           const isSaved = saved.has(item.id);
-          const isFollowing = following.has(item.id);
           const isExpanded = expanded.has(item.id);
           const canExpand = overflowMap[item.id] || isExpanded;
           const destination = getDestination(item.slug);
@@ -557,7 +602,7 @@ export default function ReelsFeed({
                     }}
                     src={item.video}
                     poster={item.image || undefined}
-                    muted={muted}
+                    muted={muted || soundBlocked}
                     loop
                     playsInline
                     preload={isActive ? "auto" : "none"}
@@ -616,11 +661,24 @@ export default function ReelsFeed({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setMuted((value) => !value)}
-                    aria-label={muted ? "Ovozni yoqish" : "Ovozni o‘chirish"}
+                    onClick={() => {
+                      // Bu tugma ham "foydalanuvchi harakati" — bloklangan ovozni ochadi.
+                      if (soundBlocked) {
+                        setSoundBlocked(false);
+                        setMuted(false);
+                        const video = videoRefs.current[active];
+                        if (video) {
+                          video.muted = false;
+                          video.play().catch(() => {});
+                        }
+                        return;
+                      }
+                      setMuted((value) => !value);
+                    }}
+                    aria-label={muted || soundBlocked ? "Ovozni yoqish" : "Ovozni o‘chirish"}
                     className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55 active:scale-90"
                   >
-                    {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                    {muted || soundBlocked ? <VolumeX size={15} /> : <Volume2 size={15} />}
                   </button>
                 </div>
 
@@ -639,6 +697,25 @@ export default function ReelsFeed({
                   </div>
                 )}
 
+                {soundBlocked && isActive && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSoundBlocked(false);
+                      setMuted(false);
+                      const video = videoRefs.current[active];
+                      if (video) {
+                        video.muted = false;
+                        video.play().catch(() => {});
+                      }
+                    }}
+                    className="absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-white/25 bg-black/55 px-4 py-2.5 text-[11.5px] font-semibold text-white backdrop-blur-md transition active:scale-95"
+                  >
+                    <Volume2 size={15} />
+                    Ovozni yoqish
+                  </button>
+                )}
+
                 {paused && isActive && !buffering && (
                   <div
                     aria-hidden="true"
@@ -653,62 +730,35 @@ export default function ReelsFeed({
                     isActive ? "reel-in" : ""
                   }`}
                 >
-                  <div className="pointer-events-auto flex items-center gap-2.5">
-                    <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br ${toneFor(
-                        item.author
-                      )} text-[11px] font-bold ring-2 ring-white/25`}
-                    >
-                      {item.operator?.logo ? (
-                        <img
-                          src={item.operator.logo}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        initials(item.author)
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1 text-[12px] font-bold">
-                        <span className="truncate">{item.author}</span>
+                  {/* Profil bloki yo‘q: faqat kichik kanal yozuvi va joy. */}
+                  <div className="pointer-events-auto flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold text-white/85">
+                    {item.authorChannel ? (
+                      <a
+                        href={`https://t.me/${String(item.authorChannel).replace(/^@/, "")}`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        onClick={(event) => event.stopPropagation()}
+                        className="inline-flex items-center gap-1 text-white/85 underline decoration-white/25 underline-offset-2 transition hover:text-white"
+                      >
+                        {item.authorChannel.startsWith("@")
+                          ? item.authorChannel
+                          : `@${item.authorChannel}`}
                         {item.authorVerified && (
                           <BadgeCheck
-                            size={13}
+                            size={12}
                             className="shrink-0 fill-brand text-white"
                             aria-label="Tasdiqlangan operator"
                           />
                         )}
-                      </p>
-                      <p className="flex items-center gap-1 truncate text-[9.5px] text-white/55">
-                        <span className="truncate">{item.place}</span>
-                        {item.authorChannel && (
-                          <>
-                            <span className="text-white/25">·</span>
-                            <a
-                              href={`https://t.me/${item.authorChannel.replace(/^@/, "")}`}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                              onClick={(event) => event.stopPropagation()}
-                              className="pointer-events-auto truncate font-semibold text-white/70 underline decoration-white/20 underline-offset-2 hover:text-white"
-                            >
-                              {item.authorChannel}
-                            </a>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleSet(setFollowing, item.id)}
-                      className={`ml-1 h-7 rounded-full border px-2.5 text-[9.5px] font-bold transition active:scale-95 ${
-                        isFollowing
-                          ? "border-white/30 bg-white/15 text-white"
-                          : "border-white bg-white text-ink hover:bg-brand-50"
-                      }`}
-                    >
-                      {isFollowing ? "Kuzatilmoqda" : "Kuzatish"}
-                    </button>
+                      </a>
+                    ) : null}
+                    {item.place ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-white/55">
+                        {item.authorChannel && <span className="text-white/25">·</span>}
+                        <MapPin size={10} />
+                        {String(item.place).split(",")[0]}
+                      </span>
+                    ) : null}
                   </div>
 
                   <CaptionText
@@ -737,16 +787,8 @@ export default function ReelsFeed({
                         <MapPin size={10} /> {String(item.place).split(",")[0]} safari
                       </Link>
                     )}
-                    <span className="inline-flex items-center gap-1 text-[9.5px] text-white/60">
-                      {item.authorChannel ? (
-                        <>
-                          <Send size={10} /> {item.authorChannel} · operator kanali
-                        </>
-                      ) : (
-                        <>
-                          <Music2 size={10} /> Original audio · {item.author}
-                        </>
-                      )}
+                    <span className="inline-flex items-center gap-1 text-[9.5px] text-white/55">
+                      <Music2 size={10} /> Original audio
                     </span>
                   </div>
                 </div>
@@ -840,7 +882,7 @@ export default function ReelsFeed({
 
       {sheetReel && (
         <div
-          className="fixed inset-0 z-[95] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center"
           onClick={() => setSheetId(null)}
           role="presentation"
         >
@@ -849,33 +891,64 @@ export default function ReelsFeed({
             aria-modal="true"
             aria-label={`${sheetReel.title} izohlari`}
             onClick={(event) => event.stopPropagation()}
-            className="sheet-in flex max-h-[82vh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[26px] bg-paper text-ink shadow-[0_-20px_60px_rgba(0,0,0,0.35)] sm:rounded-[26px]"
+            className="sheet-in flex max-h-[88vh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] bg-paper text-ink shadow-[0_-24px_70px_rgba(0,0,0,0.4)] sm:max-h-[78vh] sm:rounded-[28px] sm:shadow-[0_30px_80px_rgba(0,0,0,0.45)]"
           >
-            <div className="flex items-center justify-between border-b border-black/[0.07] px-5 py-4">
-              <div>
-                <p className="text-[13px] font-bold">Izohlar</p>
-                <p className="mt-0.5 text-[10px] text-ink-mute">
-                  {formatCount(countFor(sheetReel))} ta · {sheetReel.title}
-                </p>
+            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-ink/15 sm:hidden" />
+
+            <div className="flex items-center gap-3 px-5 pb-3 pt-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="flex items-center gap-2 text-[15px] font-bold tracking-[-0.02em]">
+                  Izohlar
+                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold tabular-nums text-brand-700">
+                    {formatCount(countFor(sheetReel))}
+                  </span>
+                </h2>
+                <p className="mt-0.5 truncate text-[10.5px] text-ink-mute">{sheetReel.title}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSheetId(null)}
                 aria-label="Izohlarni yopish"
-                className="grid h-9 w-9 place-items-center rounded-full bg-shell text-ink-soft transition active:scale-90"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-shell text-ink-soft transition hover:bg-ink/10 active:scale-90"
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 
-            <div className="min-h-[140px] flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <div className="flex items-center gap-3 border-y border-black/[0.06] bg-white/70 px-5 py-2.5">
+              <span className="h-11 w-11 shrink-0 overflow-hidden rounded-[12px] bg-ink">
+                {sheetReel.image ? (
+                  <img src={sheetReel.image} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="grid h-full w-full place-items-center text-white/60">
+                    <Play size={14} />
+                  </span>
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className="flex items-center gap-1 truncate text-[11.5px] font-semibold">
+                  {sheetReel.author}
+                  {sheetReel.authorVerified && (
+                    <BadgeCheck size={12} className="shrink-0 fill-brand text-white" />
+                  )}
+                </p>
+                <p className="truncate text-[10.5px] text-ink-mute">
+                  {sheetReel.caption || sheetReel.title}
+                </p>
+              </div>
+            </div>
+
+            <div
+              ref={sheetListRef}
+              className="no-scrollbar min-h-[150px] flex-1 overflow-y-auto overscroll-contain px-5 py-4"
+            >
               {sheet.loading && (
-                <div className="space-y-3 py-2">
-                  {[0, 1, 2].map((row) => (
-                    <div key={row} className="flex items-start gap-2.5">
-                      <span className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-shell" />
-                      <div className="flex-1 space-y-1.5">
-                        <span className="block h-2.5 w-24 animate-pulse rounded-full bg-shell" />
+                <div className="space-y-4 py-1">
+                  {[0, 1, 2, 3].map((row) => (
+                    <div key={row} className="flex items-start gap-3">
+                      <span className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-shell" />
+                      <div className="flex-1 space-y-1.5 pt-0.5">
+                        <span className="block h-2.5 w-28 animate-pulse rounded-full bg-shell" />
                         <span className="block h-2.5 w-full animate-pulse rounded-full bg-shell" />
                       </div>
                     </div>
@@ -884,75 +957,92 @@ export default function ReelsFeed({
               )}
 
               {!sheet.loading && sheet.error && (
-                <p className="py-6 text-center text-[11.5px] text-ink-mute">
-                  Izohlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.
-                </p>
+                <div className="py-10 text-center">
+                  <p className="text-[12px] font-semibold">Izohlarni yuklab bo‘lmadi</p>
+                  <p className="mt-1 text-[11px] text-ink-mute">Internetni tekshirib, qayta urinib ko‘ring.</p>
+                </div>
               )}
 
               {!sheet.loading && !sheet.error && listFor(sheetReel).length === 0 && (
-                <p className="py-8 text-center text-[11.5px] text-ink-mute">
-                  Birinchi izohni siz qoldiring.
-                </p>
+                <div className="py-10 text-center">
+                  <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-50 text-brand-700">
+                    <MessageCircle size={20} />
+                  </span>
+                  <p className="mt-3 text-[12.5px] font-semibold">Hozircha izoh yo‘q</p>
+                  <p className="mt-1 text-[11px] text-ink-mute">
+                    Birinchi bo‘lib fikringizni yozing — operator ko‘radi.
+                  </p>
+                </div>
               )}
 
-              {listFor(sheetReel).map((comment) => (
-                <div key={comment.id} className="flex items-start gap-2.5">
-                  <span
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br ${toneFor(
-                      comment.name
-                    )} text-[10px] font-bold text-white`}
-                  >
-                    {initials(comment.name)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11.5px] font-semibold">
-                      {comment.name}{" "}
-                      <span className="ml-1 text-[9.5px] font-medium text-ink-mute">
-                        {comment.time || timeAgo(comment.createdAt)}
-                      </span>
-                    </p>
-                    <p className="mt-0.5 break-words text-[11px] leading-relaxed text-ink-soft">
-                      {comment.text}
-                    </p>
+              <div className="space-y-4">
+                {listFor(sheetReel).map((comment) => (
+                  <div key={comment.id} className="flex items-start gap-3">
+                    <span
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${toneFor(
+                        comment.name
+                      )} text-[10.5px] font-bold text-white`}
+                    >
+                      {initials(comment.name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-baseline gap-x-2 text-[11.5px] font-semibold">
+                        <span className="truncate">{comment.name}</span>
+                        <span className="text-[9.5px] font-medium text-ink-mute">
+                          {comment.time || timeAgo(comment.createdAt)}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[12px] leading-relaxed text-ink-soft">
+                        {comment.text}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
-            <form onSubmit={submitComment} className="border-t border-black/[0.07] bg-white px-4 py-3">
+            <form
+              onSubmit={submitComment}
+              className="border-t border-black/[0.07] bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3"
+            >
               <div className="flex items-center gap-2">
+                <span
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${toneFor(
+                    commentName || "Siz"
+                  )} text-[10.5px] font-bold text-white`}
+                >
+                  {initials(commentName || "Siz")}
+                </span>
+                <input
+                  ref={sheetInputRef}
+                  value={commentText}
+                  onChange={(event) => setCommentText(event.target.value)}
+                  aria-label="Izoh"
+                  maxLength={280}
+                  className="h-10 min-w-0 flex-1 rounded-full border border-ink/10 bg-shell/60 px-4 text-[12px] outline-none transition placeholder:text-ink-mute/70 focus:border-brand/50 focus:bg-white"
+                  placeholder="Izoh yozing…"
+                />
+                <button
+                  type="submit"
+                  disabled={!commentText.trim() || sending}
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-white transition hover:bg-brand-700 active:scale-90 disabled:bg-ink/10 disabled:text-ink-mute"
+                  aria-label="Izohni yuborish"
+                >
+                  {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                </button>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 pl-11">
                 <input
                   value={commentName}
                   onChange={(event) => setCommentName(event.target.value)}
                   aria-label="Ismingiz"
                   maxLength={40}
-                  className="h-9 w-[86px] shrink-0 rounded-full border border-ink/10 px-3 text-[11px] outline-none transition focus:border-brand/50"
-                  placeholder="Ism"
+                  placeholder="Ismingiz"
+                  className="h-7 w-[130px] rounded-full border border-ink/10 bg-white px-3 text-[10.5px] outline-none transition focus:border-brand/50"
                 />
-                <div className="relative min-w-0 flex-1">
-                  <input
-                    ref={sheetInputRef}
-                    value={commentText}
-                    onChange={(event) => setCommentText(event.target.value)}
-                    aria-label="Izoh"
-                    maxLength={280}
-                    className="h-9 w-full rounded-full border border-ink/10 px-3.5 pr-10 text-[11.5px] outline-none transition focus:border-brand/50"
-                    placeholder="Izoh yozing…"
-                  />
-                  {commentText.length > 240 && (
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-semibold text-ink-mute">
-                      {280 - commentText.length}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="submit"
-                  disabled={!commentText.trim() || sending}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white transition active:scale-90 disabled:opacity-40"
-                  aria-label="Izohni yuborish"
-                >
-                  {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                </button>
+                <span className="text-[9.5px] font-medium tabular-nums text-ink-mute">
+                  {commentText.length > 200 ? `${280 - commentText.length}` : ""}
+                </span>
               </div>
             </form>
           </div>
