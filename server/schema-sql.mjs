@@ -1,0 +1,77 @@
+/**
+ * `db/schema.sql` ning nusxasi (JS modul) — Vercel funksiyasi fayl tizimidan
+ * o‘qiy olmaydi, shuning uchun sxema import qilinadi.
+ *
+ *   npm run schema:sync   # db/schema.sql o‘zgargach qayta yaratish
+ */
+export const schemaSql = `-- Wandora Tour — reels sxemasi (Neon / Postgres).
+-- \`npm run db:seed\` shu faylni bajaradi, ya'ni qayta ishga tushirish xavfsiz.
+
+create table if not exists reels (
+  id          text primary key,
+  slug        text not null,
+  title       text not null,
+  caption     text not null default '',
+  image       text,
+  video       text,
+  position    text default '50% 50%',
+  author      text not null,
+  place       text default '',
+  duration    text default '',
+  visibility  text not null default 'public',
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists reels_created_idx on reels (created_at desc);
+
+-- Tur operatorlari: har biri o‘z Telegram kanaliga ega. Bot o‘sha kanalga
+-- administrator bo‘lsa, kanalga tashlangan video avtomatik reelsga tushadi.
+create table if not exists operators (
+  id          text primary key,
+  name        text not null,
+  slug        text not null unique,
+  channel     text,                       -- @username (kichik harflar bilan)
+  chat_id     text,                       -- -100... (username bo‘lmasa)
+  place       text default '',
+  site        text,
+  logo        text,
+  verified    boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists operators_channel_idx on operators (lower(channel));
+
+-- Mavjud bazani buzmasdan ustun qo‘shish (idempotent migratsiya).
+alter table reels add column if not exists operator_id text references operators(id) on delete set null;
+alter table reels add column if not exists source text not null default 'manual';
+alter table reels add column if not exists telegram_message_id text;
+alter table reels add column if not exists channel_handle text;
+
+create unique index if not exists reels_telegram_unique
+  on reels (operator_id, telegram_message_id)
+  where telegram_message_id is not null;
+
+-- Layklar sessiya bo‘yicha: yangi reel 0 laykdan boshlanadi, demo raqamlar yo‘q.
+create table if not exists reel_likes (
+  reel_id     text not null references reels(id) on delete cascade,
+  session_id  text not null,
+  created_at  timestamptz not null default now(),
+  primary key (reel_id, session_id)
+);
+
+create index if not exists reel_likes_reel_idx on reel_likes (reel_id);
+
+create table if not exists reel_comments (
+  id          bigserial primary key,
+  reel_id     text not null references reels(id) on delete cascade,
+  name        text not null,
+  body        text not null,
+  session_id  text,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists reel_comments_reel_idx
+  on reel_comments (reel_id, created_at);
+`;
+
+export default schemaSql;

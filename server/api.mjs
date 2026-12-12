@@ -41,6 +41,7 @@ import {
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath } from "./media.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
+import { ensureSchema } from "./schema.mjs";
 
 loadEnv();
 
@@ -234,6 +235,11 @@ async function route(req, res, url) {
 
   if (path.startsWith(`${MEDIA_PREFIX}/`) && (method === "GET" || method === "HEAD")) {
     return serveMedia(req, res, path.slice(MEDIA_PREFIX.length + 1));
+  }
+
+  // Bo‘sh Neon bazasi birinchi so‘rovda o‘zi sxemani oladi (idempotent).
+  if (path.startsWith("/api/") && databaseConfigured()) {
+    await ensureSchema();
   }
   const isWrite = method !== "GET";
 
