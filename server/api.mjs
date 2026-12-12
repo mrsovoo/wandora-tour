@@ -246,9 +246,7 @@ async function route(req, res, url) {
   const isWrite = method !== "GET";
 
   if (path === "/api/health") {
-    const webhookStatus = ingestStorageReady()
-      ? await ensureWebhook(requestOrigin(req))
-      : { ok: false, reason: "storage_not_ready" };
+    const webhookStatus = await ensureWebhook(requestOrigin(req));
     const info = {
       ok: true,
       database: databaseConfigured() ? "neon" : "demo",

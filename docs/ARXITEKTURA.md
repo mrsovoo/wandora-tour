@@ -258,9 +258,13 @@ operator kanali → Telegram webhook → POST /api/telegram
    → /reels da birinchi bo‘lib ko‘rinadi (0 layk)
 ```
 
-- **Webhook o‘zi ulanadi.** Storage (Blob) tayyor bo‘lsa, birinchi
-  `/api/status` yoki `/api/health` so‘rovi `getWebhookInfo` → kerak bo‘lsa
-  `setWebhook` qiladi (`ensureWebhook`, jarayon davomida keshlanadi).
+- **Webhook o‘zi ulanadi.** Birinchi `/api/status`, `/api/health` yoki
+  `/api/bot` so‘rovi `getWebhookInfo` → kerak bo‘lsa `setWebhook` qiladi
+  (`ensureWebhook`, jarayon davomida keshlanadi). Storage yo‘qligi webhook’ni
+  to‘xtatmaydi.
+- **Shaxsiy chat.** `/start`, `/help` yoki oddiy matnga bot qisqa yo‘riqnoma
+  yuboradi. Operator kanalida video saqlash sozlanmagan bo‘lsa yoki kanal
+  ro‘yxatdan o‘tmagan bo‘lsa — kanalga ogohlantirish yoziladi.
 - **Ro‘yxatdan o‘tgan kanallar.** Noma’lum kanaldan kelgan post e’tiborsiz
   qoldiriladi (`ignored: operator_not_registered`) va Telegram’ga 200 qaytadi.
 - **Dublikat yo‘q.** `(operator_id, telegram_message_id)` unikal indeks.
