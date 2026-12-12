@@ -99,6 +99,46 @@ export function webhookUrlHint(origin) {
   return base ? `${base}/api/telegram` : null;
 }
 
+const SITE_URL = () =>
+  (process.env.PUBLIC_API_URL || "https://wandora-tour.vercel.app").replace(/\/+$/, "");
+
+/** Chatga oddiy matn yuboradi (xato bo‘lsa jim o‘tadi). */
+async function replyTo(chatId, text) {
+  if (!chatId) return false;
+  try {
+    await callTelegram("sendMessage", {
+      chat_id: chatId,
+      text,
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
+    });
+    return true;
+  } catch (error) {
+    console.warn("[telegram-ingest] sendMessage:", error.message || error);
+    return false;
+  }
+}
+
+function helpText() {
+  const lines = [
+    "<b>Assalomu alaykum!</b> Bu — Wandora Tour boti.",
+    "",
+    "Operator kanalingizga video tashsangiz, u avtomatik saytning reels lentasiga tushadi.",
+    "",
+    "<b>Qanday ishlaydi</b>",
+    "1. Kanalingiz admin panelda operator sifatida ro‘yxatdan o‘tgan bo‘lsin.",
+    "2. Bot o‘sha kanalda administrator bo‘lsin.",
+    "3. Kanalga video tashlang — bir necha soniyada lentada ko‘rinadi.",
+    "",
+    `Sayt: ${SITE_URL()}/reels`,
+  ];
+  if (!mediaReady()) {
+    lines.push("");
+    lines.push("⚠️ Hozircha video saqlash (Vercel Blob) sozlanmagan — videolar lentaga tushmaydi.");
+  }
+  return lines.join("\n");
+}
+
 /**
  * Telegram update’ini qayta ishlaydi.
  * @returns {Promise<{ok:boolean, ignored?:string, reel?:object}>}
@@ -108,16 +148,27 @@ export async function handleTelegramUpdate(update = {}) {
   if (!message) return { ok: true, ignored: "no_message" };
 
   const video = pickVideo(message);
-  if (!video) return { ok: true, ignored: "no_video" };
 
-  if (!mediaReady()) {
-    // Faylni vaqtinchalik diskka yozib, keyin uni yo‘qotib qo‘ymaymiz.
-    console.warn("[telegram-ingest]", mediaHint());
-    return { ok: true, ignored: "storage_not_configured", hint: mediaHint() };
+  if (!video) {
+    // Shaxsiy chatda /start, /help yoki oddiy matn — yordam xabari.
+    if (message.chat?.type === "private" || /^\/(start|help)\b/i.test(message.text || "")) {
+      const text = helpText();
+      const sent = await replyTo(message.chat?.id, text);
+      return { ok: true, replied: sent, ignored: "help_sent" };
+    }
+    return { ok: true, ignored: "no_video" };
   }
 
   const operator = await findOperatorForChat(message.chat || {});
+
   if (!operator) {
+    // Noma’lum kanal: operator ro‘yxatdan o‘tmagan — kanalda ogohlantiramiz.
+    if (message.chat?.type !== "private") {
+      await replyTo(
+        message.chat?.id,
+        "⚠️ Bu kanal operator sifatida ro‘yxatdan o‘tmagan. Admin panel → Operatorlar bo‘limida qo‘shing."
+      );
+    }
     return {
       ok: true,
       ignored: "operator_not_registered",
@@ -127,6 +178,16 @@ export async function handleTelegramUpdate(update = {}) {
         title: message.chat?.title || null,
       },
     };
+  }
+
+  if (!mediaReady()) {
+    // Video faylini saqlab bo‘lmaydi — operatorni kanalda ogohlantiramiz.
+    await replyTo(
+      message.chat?.id,
+      "⚠️ Video qabul qilindi, lekin saqlash (Vercel Blob) sozlanmagan — lenta uchun saqlanmadi."
+    );
+    console.warn("[telegram-ingest]", mediaHint());
+    return { ok: true, ignored: "storage_not_configured", hint: mediaHint() };
   }
 
   const messageId = String(message.message_id || "");
@@ -243,7 +304,6 @@ let webhookTask = null;
  */
 export function ensureWebhook(origin) {
   if (!ingestConfigured()) return Promise.resolve({ ok: false, reason: "not_configured" });
-  if (!mediaReady()) return Promise.resolve({ ok: false, reason: "storage_not_ready" });
   if (webhookTask) return webhookTask;
   const url = webhookUrlHint(origin);
   if (!url) return Promise.resolve({ ok: false, reason: "origin_missing" });
