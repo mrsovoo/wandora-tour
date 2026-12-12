@@ -113,3 +113,10 @@ create index if not exists posts_created_idx on posts (created_at desc);
 create unique index if not exists posts_telegram_unique
   on posts (telegram_message_id)
   where telegram_message_id is not null;
+
+-- Eski yozuvlar: shaxsiy chatdan tushgan fayllarda chat.username atributsiya
+-- bo'lib qolgan edi. Kanal manzili doim '@' bilan boshlanadi.
+update reels set channel_handle = null
+ where channel_handle is not null and channel_handle not like '@%';
+update posts set channel = null
+ where channel is not null and channel not like '@%';

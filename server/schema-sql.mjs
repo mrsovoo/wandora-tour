@@ -76,6 +76,13 @@ create table if not exists reel_comments (
 create index if not exists reel_comments_reel_idx
   on reel_comments (reel_id, created_at);
 
+-- Eski yozuvlar: shaxsiy chatdan tushgan fayllarda chat.username atributsiya
+-- bo'lib qolgan edi. Kanal manzili doim '@' bilan boshlanadi.
+update reels set channel_handle = null
+ where channel_handle is not null and channel_handle not like '@%';
+update posts set channel = null
+ where channel is not null and channel not like '@%';
+
 -- Bot hodisalari: webhook haqiqatan xabar qabul qilganini ko'rish uchun.
 create table if not exists bot_events (
   id          bigserial primary key,
