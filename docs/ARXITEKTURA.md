@@ -267,6 +267,11 @@ operator kanali → Telegram webhook → POST /api/telegram
   akkauntlar yuklay oladi. Ro‘yxat bo‘sh bo‘lsa cheklov qo‘llanmaydi — prodda
   doim to‘ldirilgan bo‘lishi kerak. Begona odam `/start` bossa faqat qisqa
   ma’lumot oladi (`ignored: not_admin`), saytga hech narsa tushmaydi.
+- **`/start` → Mini App.** Uzun matn o‘rniga qisqa “🚀 Wandora Tour” xabari va
+  inline tugmalar: **Boshlash** (`web_app`, saytni Mini App sifatida ochadi) va
+  “Saytni brauzerda ochish” (`url`). `web_app` rad etilsa — oddiy havola bilan
+  qayta yuboriladi. Chat menyu tugmasi ham `setChatMenuButton` bilan
+  “Boshlash” qilib o‘rnatiladi (`GET /api/bot` → `menu`).
 - **Shaxsiy chat.** Botga tashlangan **video → reels**, **rasm → post**
   (`posts`, saytning “Yangiliklar” bo‘limi). `/start`, `/help` yoki oddiy
   matnga bot qisqa yo‘riqnoma yuboradi. Fayl qabul qilinganda chatda havola

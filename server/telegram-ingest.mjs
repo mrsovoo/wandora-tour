@@ -189,6 +189,48 @@ async function replyTo(chatId, text) {
 }
 
 /** Fayl juda katta bo‘lsa — chatga tushunarli izoh (jim qolmaymiz). */
+/**
+ * `/start` — uzun matn emas, Mini App tugmasi.
+ * `web_app` qo'llab-quvvatlanmasa (masalan, domen BotFather'da tasdiqlanmagan),
+ * oddiy havola tugmasi bilan qayta yuboriladi — foydalanuvchi hech qachon
+ * bo'sh javob olmaydi.
+ */
+async function sendStartCard(chatId) {
+  if (!chatId) return false;
+  const url = SITE_URL();
+  const text = "🚀 <b>Wandora Tour</b>";
+  try {
+    await callTelegram("sendMessage", {
+      chat_id: chatId,
+      text,
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "Boshlash", web_app: { url } }],
+          [{ text: "Saytni brauzerda ochish", url }],
+        ],
+      },
+    });
+    return true;
+  } catch (error) {
+    console.warn("[telegram-ingest] web_app tugmasi:", error.message || error);
+    try {
+      await callTelegram("sendMessage", {
+        chat_id: chatId,
+        text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+        reply_markup: { inline_keyboard: [[{ text: "Boshlash", url }]] },
+      });
+      return true;
+    } catch (fallbackError) {
+      console.warn("[telegram-ingest] sendMessage:", fallbackError.message || fallbackError);
+      return false;
+    }
+  }
+}
+
 async function replyTooLarge(message, bytes) {
   const limit = Math.round(MAX_BYTES() / 1024 / 1024);
   const size = Math.max(1, Math.round(Number(bytes || 0) / 1024 / 1024));
@@ -285,10 +327,21 @@ async function processUpdate(update = {}) {
   const photo = video ? null : pickPhoto(message);
   const isPrivate = message.chat?.type === "private";
 
+  // `/start` — matn emas, Mini App tugmasi (hamma uchun).
+  if (isPrivate && /^\/start\b/i.test(String(message.text || ""))) {
+    const sent = await sendStartCard(message.chat?.id);
+    return { ok: true, replied: sent, ignored: "start_card" };
+  }
+
   // Shaxsiy chatda faqat ruxsat etilgan akkauntlar yuklay oladi: begona odam
-  // /start bossa ham, video/rasm tashlasa ham saytga hech narsa tushmaydi.
+  // video/rasm tashlasa saytga hech narsa tushmaydi.
   if (isPrivate && adminAllowed(message.from?.id ?? message.chat?.id) === false) {
-    await replyTo(message.chat?.id, guestText());
+    await replyTo(
+      message.chat?.id,
+      video || photo
+        ? "⛔️ Yuklash huquqi yo‘q. Kontent faqat operatorlar uchun."
+        : guestText()
+    );
     return {
       ok: true,
       ignored: "not_admin",
@@ -534,11 +587,27 @@ export async function botInfo() {
     } catch (error) {
       webhookError = String(error.message || error);
     }
+
+    // Chat menyusidagi tugma (Mini App) — Telegram qabul qilganini shu yerdan
+    // ko'rish mumkin: `type: "web_app"` bo'lsa "Boshlash" tugmasi o'rnatilgan.
+    let menu = null;
+    try {
+      const current = await callTelegram("getChatMenuButton");
+      menu = {
+        type: current?.type || null,
+        text: current?.text || null,
+        url: current?.web_app?.url || null,
+      };
+    } catch (error) {
+      menu = { error: String(error.message || error) };
+    }
+
     return {
       configured: true,
       bot: { id: me?.id ?? null, username: me?.username ?? null, name: me?.first_name ?? null },
       webhook,
       webhookError,
+      menu,
       storageReady: mediaReady(),
       storageHint: mediaHint(),
     };
@@ -554,8 +623,27 @@ let webhookTask = null;
  * manzil boshqacha bo‘lsa `setWebhook`. Storage tayyor bo‘lmasa — tegmaydi,
  * aks holda kanaldan kelgan videolar yo‘qolib ketardi.
  */
+/**
+ * Chat menyusidagi tugma: “Boshlash” → Mini App. Bir marta uriniladi; Telegram
+ * rad etsa (domen BotFather’da tasdiqlanmagan bo‘lsa) ingest buzilmaydi —
+ * inline tugma baribir ishlaydi.
+ */
+let menuTask = null;
+
+export function ensureMenuButton() {
+  if (!ingestConfigured()) return Promise.resolve({ ok: false, reason: "not_configured" });
+  if (menuTask) return menuTask;
+  menuTask = callTelegram("setChatMenuButton", {
+    menu_button: { type: "web_app", text: "Boshlash", web_app: { url: SITE_URL() } },
+  })
+    .then(() => ({ ok: true }))
+    .catch((error) => ({ ok: false, reason: String(error.message || error) }));
+  return menuTask;
+}
+
 export function ensureWebhook(origin) {
   if (!ingestConfigured()) return Promise.resolve({ ok: false, reason: "not_configured" });
+  ensureMenuButton().catch(() => {});
   if (webhookTask) return webhookTask;
   const url = webhookUrlHint(origin);
   if (!url) return Promise.resolve({ ok: false, reason: "origin_missing" });
