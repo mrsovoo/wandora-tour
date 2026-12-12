@@ -198,6 +198,42 @@ export async function handleTelegramUpdate(update = {}) {
 }
 
 /** `npm run telegram:webhook` — setWebhook ni bir marta chaqiradi. */
+/**
+ * Botning haqiqiy holati: `getMe` + `getWebhookInfo`. Token qaytarilmaydi —
+ * faqat bot nomi, webhook manzili va oxirgi xato matni.
+ */
+export async function botInfo() {
+  if (!TOKEN()) return { configured: false };
+  try {
+    const me = await callTelegram("getMe");
+    let webhook = null;
+    let webhookError = null;
+    try {
+      const info = await callTelegram("getWebhookInfo");
+      webhook = {
+        url: info?.url || "",
+        pending: info?.pending_update_count ?? 0,
+        lastError: info?.last_error_message || null,
+        lastErrorAt: info?.last_error_date || null,
+        allowed: info?.allowed_updates || null,
+        maxConnections: info?.max_connections ?? null,
+      };
+    } catch (error) {
+      webhookError = String(error.message || error);
+    }
+    return {
+      configured: true,
+      bot: { id: me?.id ?? null, username: me?.username ?? null, name: me?.first_name ?? null },
+      webhook,
+      webhookError,
+      storageReady: mediaReady(),
+      storageHint: mediaHint(),
+    };
+  } catch (error) {
+    return { configured: true, error: String(error.message || error) };
+  }
+}
+
 let webhookTask = null;
 
 /**
