@@ -495,13 +495,14 @@ export default function ReelsFeed({
           </span>
           <h1 className="mt-4 text-[16px] font-bold">Hozircha reel yo‘q</h1>
           <p className="mt-2 text-[12px] leading-relaxed text-white/60">
-            Birinchi klipni studiyadan joylang — layk va izohlar noldan boshlanadi.
+            Operatorlar Telegram kanallariga video tashlashi bilan kliplar shu yerda
+            paydo bo‘ladi.
           </p>
           <Link
-            to="/studio"
+            to="/tours"
             className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-brand px-5 text-[12px] font-bold text-white"
           >
-            Studiyaga o‘tish
+            Safarlarni ko‘rish
           </Link>
         </div>
       </div>

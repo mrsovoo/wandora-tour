@@ -1,20 +1,8 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, PenLine, Send, Sparkles } from "lucide-react";
+import { ArrowRight, Send, Sparkles } from "lucide-react";
 import PostCard from "../components/PostCard";
 import usePageTitle from "../hooks/usePageTitle";
 import { useApp } from "../store/AppContext";
-
-function StudioPill() {
-  return (
-    <Link
-      to="/studio"
-      className="inline-flex h-11 items-center gap-2 rounded-full border border-brand/25 bg-brand-50 px-4 text-[11.5px] font-semibold text-brand-700 transition hover:border-brand hover:bg-brand hover:text-white"
-    >
-      <PenLine size={14} />
-      Kontent studiyasi
-    </Link>
-  );
-}
 
 export default function News() {
   usePageTitle("Yangiliklar");
@@ -33,13 +21,6 @@ export default function News() {
             <h1 className="text-[28px] font-bold leading-none tracking-[-0.045em]">
               Yangiliklar
             </h1>
-            <Link
-              to="/studio"
-              aria-label="Kontent studiyasi"
-              className="grid h-10 w-10 place-items-center rounded-full bg-ink text-white"
-            >
-              <PenLine size={16} />
-            </Link>
           </div>
           <p className="mt-2 text-[12px] leading-relaxed text-ink-mute">
             {channel.handle} kanalidagi postlar — saytda ham shu yerda.
@@ -100,7 +81,6 @@ export default function News() {
                 yoziladi va sayt hamda kanalga bir vaqtda yuboriladi.
               </p>
             </div>
-            <StudioPill />
           </div>
 
           {posts.length === 0 ? (
@@ -108,7 +88,7 @@ export default function News() {
               <Sparkles size={24} className="mx-auto text-brand" />
               <h2 className="mt-4 text-[20px] font-bold tracking-[-0.03em]">Hozircha post yo‘q</h2>
               <p className="mt-2 text-[12.5px] text-ink-mute">
-                Birinchi materialni studiyada yozing — u saytda va kanalda chiqadi.
+                Materiallar {channel.handle} kanaliga chiqishi bilan shu yerda ko‘rinadi.
               </p>
               <Link
                 to="/studio"
@@ -124,25 +104,6 @@ export default function News() {
                 {rest.slice(0, 4).map((post) => (
                   <PostCard key={post.id} post={post} variant="row" className="bg-white" />
                 ))}
-                <Link
-                  to="/studio"
-                  className="group mt-auto flex flex-col rounded-[22px] border border-brand/20 bg-brand-50/70 p-5 transition hover:border-brand/50"
-                >
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-700">
-                    <PenLine size={11} /> Studiya
-                  </span>
-                  <span className="mt-3 block text-[15px] font-bold leading-snug tracking-[-0.02em] text-brand-900">
-                    Yangi material yozing — sayt va kanalga bir tugma bilan.
-                  </span>
-                  <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700">
-                    Post yaratish
-                    <ArrowUpRight
-                      size={12}
-                      className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    />
-                  </span>
-                </Link>
-
                 <div className="flex items-center gap-3 rounded-[22px] bg-ink p-4 text-white">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand">
                     <Send size={16} />
