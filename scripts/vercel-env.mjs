@@ -49,6 +49,20 @@ if (entries.length === 0) {
   process.exit(1);
 }
 
+const REQUIRED = ["DATABASE_URL", "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "PUBLIC_API_URL"];
+const placeholders = entries.filter((entry) => /REPLACE_ME|CHANGE_ME|your[-_]?token/i.test(entry.value));
+const missing = REQUIRED.filter(
+  (key) => !entries.some((entry) => entry.key === key && !placeholders.includes(entry))
+);
+
+if (placeholders.length) {
+  console.warn("\n⚠ To‘ldirilmagan (REPLACE_ME) qiymatlar:");
+  placeholders.forEach((entry) => console.warn(`  • ${entry.key}`));
+}
+if (missing.length) {
+  console.warn(`\n⚠ Majburiy, lekin bo‘sh: ${missing.join(", ")}`);
+}
+
 const targets = ["production", "preview", "development"];
 
 console.log(`Vercel env → ${entries.length} o‘zgaruvchi × ${targets.length} muhit`);
@@ -60,8 +74,21 @@ for (const { key, value } of entries) {
 
 if (dry) {
   console.log("\n--dry: hech narsa yuborilmadi.");
+  if (placeholders.length || missing.length) {
+    console.log("  Avval yuqoridagi qiymatlarni to‘ldiring, keyin `npm run vercel:env`.");
+  }
   process.exit(0);
 }
+
+if (placeholders.length || missing.length) {
+  console.error(
+    "\n✗ To‘ldirilmagan qiymatlar bor — Vercel’ga hech narsa yuborilmadi.\n" +
+      "  REPLACE_ME larni almashtiring va qayta urinib ko‘ring (yoki `--dry` bilan tekshiring)."
+  );
+  process.exit(1);
+}
+
+const pushable = entries.filter((entry) => !placeholders.includes(entry));
 
 function run(cmd, cmdArgs, input) {
   return spawnSync(cmd, cmdArgs, {
@@ -79,7 +106,7 @@ if (useNpx) {
 const base = useNpx ? ["--yes", "vercel"] : [];
 
 let failed = 0;
-for (const { key, value } of entries) {
+for (const { key, value } of pushable) {
   for (const target of targets) {
     const result = run("npx", [...base, "env", "add", key, target, "--force", "--yes"], value);
     if (result.status !== 0) {
