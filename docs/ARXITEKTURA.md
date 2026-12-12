@@ -263,6 +263,10 @@ operator kanali → Telegram webhook → POST /api/telegram
   `/api/bot` so‘rovi `getWebhookInfo` → kerak bo‘lsa `setWebhook` qiladi
   (`ensureWebhook`, jarayon davomida keshlanadi). Storage yo‘qligi webhook’ni
   to‘xtatmaydi.
+- **Ruxsat.** Shaxsiy chatda faqat `TELEGRAM_ADMIN_IDS` (vergul bilan user id) dagi
+  akkauntlar yuklay oladi. Ro‘yxat bo‘sh bo‘lsa cheklov qo‘llanmaydi — prodda
+  doim to‘ldirilgan bo‘lishi kerak. Begona odam `/start` bossa faqat qisqa
+  ma’lumot oladi (`ignored: not_admin`), saytga hech narsa tushmaydi.
 - **Shaxsiy chat.** Botga tashlangan **video → reels**, **rasm → post**
   (`posts`, saytning “Yangiliklar” bo‘limi). `/start`, `/help` yoki oddiy
   matnga bot qisqa yo‘riqnoma yuboradi. Fayl qabul qilinganda chatda havola
