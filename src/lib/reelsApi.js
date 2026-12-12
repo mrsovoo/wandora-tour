@@ -88,6 +88,11 @@ export async function fetchReels() {
   return data.reels || [];
 }
 
+export async function fetchPosts(limit = 60) {
+  const data = await call(`/posts?limit=${limit}`);
+  return data.posts || [];
+}
+
 export async function setReelLike(id, liked) {
   return call("/like", {
     method: "POST",

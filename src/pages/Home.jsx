@@ -136,7 +136,7 @@ function FeaturedCarousel({ items }) {
 function MobileHome({ feed }) {
   usePageTitle();
   const navigate = useNavigate();
-  const { posts, user } = useApp();
+  const { newsPosts: posts, user } = useApp();
   const [region, setRegion] = useState("Osiyo");
   const [sort, setSort] = useState("Tavsiya etilgan");
   const [query, setQuery] = useState("");
@@ -455,7 +455,7 @@ function HeroSearch() {
 }
 
 function DesktopHome({ feed }) {
-  const { posts } = useApp();
+  const { newsPosts: posts } = useApp();
   const navigate = useNavigate();
   const [region, setRegion] = useState("Hammasi");
   const [query, setQuery] = useState("");

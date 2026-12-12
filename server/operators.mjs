@@ -118,3 +118,31 @@ export async function findOperatorForChat(chat = {}) {
   }
   return null;
 }
+
+/**
+ * Botga (shaxsiy chatga) tashlangan fayllar uchun javobgar operator.
+ * `DEFAULT_OPERATOR_CHANNEL` / `DEFAULT_OPERATOR_SLUG` berilgan bo‘lsa — o‘sha,
+ * aks holda eng birinchi qo‘shilgan operator. Hech kim bo‘lmasa null.
+ */
+export async function defaultOperator() {
+  const wanted = String(
+    process.env.DEFAULT_OPERATOR_CHANNEL || process.env.DEFAULT_OPERATOR_SLUG || ""
+  )
+    .trim()
+    .toLowerCase();
+  if (wanted) {
+    const handle = wanted.startsWith("@") ? wanted : `@${wanted}`;
+    const slug = wanted.replace(/^@/, "");
+    const { rows } = await query(
+      `select * from operators
+        where lower(coalesce(channel, '')) in ($1, $2) or lower(slug) = $2
+        limit 1`,
+      [handle, slug]
+    );
+    if (rows[0]) return mapOperator(rows[0]);
+  }
+  const { rows } = await query(
+    `select * from operators order by created_at asc limit 1`
+  );
+  return rows[0] ? mapOperator(rows[0]) : null;
+}

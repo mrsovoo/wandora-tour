@@ -13,9 +13,10 @@
  * ishlashi kerak (yoki MEDIA_DIR ni ulangan volume’ga ko‘rsating).
  */
 import { createHash } from "node:crypto";
-import { findOperatorForChat } from "./operators.mjs";
+import { findOperatorForChat, defaultOperator } from "./operators.mjs";
 import { mediaDriver, mediaHint, mediaReady, storeMedia } from "./media.mjs";
 import { getReel } from "./reels.mjs";
+import { createMediaPost } from "./posts.mjs";
 import { query } from "./db.mjs";
 
 const API_BASE = () => (process.env.TELEGRAM_API_BASE || "https://api.telegram.org").replace(/\/+$/, "");
@@ -27,6 +28,17 @@ function pickVideo(message = {}) {
   if (message.video) return message.video;
   if (message.animation) return message.animation;
   if (message.document && /^video\//.test(message.document.mime_type || "")) {
+    return message.document;
+  }
+  return null;
+}
+
+/** Rasm: `photo` (eng katta o‘lcham) yoki rasm turidagi `document`. */
+function pickPhoto(message = {}) {
+  if (Array.isArray(message.photo) && message.photo.length) {
+    return message.photo[message.photo.length - 1];
+  }
+  if (message.document && /^image\//.test(message.document.mime_type || "")) {
     return message.document;
   }
   return null;
@@ -133,23 +145,24 @@ async function replyTo(chatId, text) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function helpText() {
   const lines = [
     "<b>Assalomu alaykum!</b> Bu — Wandora Tour boti.",
     "",
-    "Operator kanalingizga video tashsangiz, u avtomatik saytning reels lentasiga tushadi.",
+    "Menga <b>video</b> tashlang — u reels lentasiga tushadi.",
+    "Menga <b>rasm</b> tashlang — u «Yangiliklar» bo‘limiga post bo‘ladi.",
+    "Operator kanalingizga tashlagan video/rasm ham xuddi shunday avtomatik tushadi.",
     "",
-    "<b>Qanday ishlaydi</b>",
-    "1. Kanalingiz admin panelda operator sifatida ro‘yxatdan o‘tgan bo‘lsin.",
-    "2. Bot o‘sha kanalda administrator bo‘lsin.",
-    "3. Kanalga video tashlang — bir necha soniyada lentada ko‘rinadi.",
-    "",
-    `Sayt: ${SITE_URL()}/reels`,
+    `<b>Lenta:</b> ${SITE_URL()}/reels`,
+    `<b>Yangiliklar:</b> ${SITE_URL()}/news`,
   ];
-  if (!mediaReady()) {
-    lines.push("");
-    lines.push("⚠️ Hozircha video saqlash (Vercel Blob) sozlanmagan — videolar lentaga tushmaydi.");
-  }
   return lines.join("\n");
 }
 
@@ -157,14 +170,19 @@ function helpText() {
  * Hodisani bazaga yozadi — bot haqiqatan xabar qabul qilganini tekshirish uchun.
  * Xato bo‘lsa jim o‘tadi: jurnal hech qachon ingest’ni buzmasligi kerak.
  */
-async function logEvent(message, result = {}) {
+async function logEvent(message, result = {}, kind = "other") {
+  const status = result?.reel
+    ? "reel_created"
+    : result?.post
+      ? "post_created"
+      : result?.ignored || "handled";
   try {
     await query(
       `insert into bot_events (kind, status, chat_id, chat_title)
        values ($1, $2, $3, $4)`,
       [
-        message?.channel_post ? "channel_post" : message?.message ? "message" : "other",
-        String(result?.reel ? "reel_created" : result?.ignored || "handled").slice(0, 60),
+        String(kind).slice(0, 40),
+        String(status).slice(0, 60),
         message?.chat?.id ? String(message.chat.id) : null,
         String(message?.chat?.title || message?.chat?.username || "").slice(0, 120) || null,
       ]
@@ -194,8 +212,15 @@ export async function botEvents(limit = 5) {
  */
 export async function handleTelegramUpdate(update = {}) {
   const message = update.channel_post || update.message;
+  const kind = update.channel_post
+    ? "channel_post"
+    : update.message
+      ? message?.chat?.type === "private"
+        ? "private"
+        : "message"
+      : "other";
   const result = await processUpdate(update);
-  if (message) await logEvent(message, result);
+  if (message) await logEvent(message, result, kind);
   return result;
 }
 
@@ -204,10 +229,12 @@ async function processUpdate(update = {}) {
   if (!message) return { ok: true, ignored: "no_message" };
 
   const video = pickVideo(message);
+  const photo = video ? null : pickPhoto(message);
+  const isPrivate = message.chat?.type === "private";
 
-  if (!video) {
+  if (!video && !photo) {
     // Shaxsiy chatda /start, /help yoki oddiy matn — yordam xabari.
-    if (message.chat?.type === "private" || /^\/(start|help)\b/i.test(message.text || "")) {
+    if (isPrivate || /^\/(start|help)\b/i.test(message.text || "")) {
       const text = helpText();
       const sent = await replyTo(message.chat?.id, text);
       return { ok: true, replied: sent, ignored: "help_sent" };
@@ -215,16 +242,19 @@ async function processUpdate(update = {}) {
     return { ok: true, ignored: "no_video" };
   }
 
-  const operator = await findOperatorForChat(message.chat || {});
+  // Kanal → operator @username / chat_id bo‘yicha. Shaxsiy chatda (botga
+  // tashlangan fayl) operator yo‘q bo‘lsa — standart operator yoki "Wandora
+  // Tour" nomi bilan qabul qilinadi.
+  const operator =
+    (await findOperatorForChat(message.chat || {})) ||
+    (isPrivate || isOwnChannel(message.chat) ? await defaultOperator() : null);
 
-  if (!operator) {
+  if (!operator && !isPrivate) {
     // Noma’lum kanal: operator ro‘yxatdan o‘tmagan — kanalda ogohlantiramiz.
-    if (message.chat?.type !== "private") {
-      await replyTo(
-        message.chat?.id,
-        "⚠️ Bu kanal operator sifatida ro‘yxatdan o‘tmagan. Admin panel → Operatorlar bo‘limida qo‘shing."
-      );
-    }
+    await replyTo(
+      message.chat?.id,
+      "⚠️ Bu kanal operator sifatida ro‘yxatdan o‘tmagan. Admin panel → Operatorlar bo‘limida qo‘shing."
+    );
     return {
       ok: true,
       ignored: "operator_not_registered",
@@ -237,10 +267,10 @@ async function processUpdate(update = {}) {
   }
 
   if (!mediaReady()) {
-    // Video faylini saqlab bo‘lmaydi — operatorni kanalda ogohlantiramiz.
+    // Faylni saqlab bo‘lmaydi — chatda/kanalda ogohlantiramiz.
     await replyTo(
       message.chat?.id,
-      "⚠️ Video qabul qilindi, lekin saqlash (Vercel Blob) sozlanmagan — lenta uchun saqlanmadi."
+      "⚠️ Fayl qabul qilindi, lekin saqlash joyi sozlanmagan — lentaga tushmadi."
     );
     console.warn("[telegram-ingest]", mediaHint());
     return { ok: true, ignored: "storage_not_configured", hint: mediaHint() };
@@ -249,9 +279,16 @@ async function processUpdate(update = {}) {
   const messageId = String(message.message_id || "");
   if (!messageId) return { ok: true, ignored: "no_message_id" };
 
+  if (photo) {
+    return ingestPhoto({ message, photo, operator, messageId, isPrivate });
+  }
+
   const existing = await query(
-    `select id from reels where operator_id = $1 and telegram_message_id = $2 limit 1`,
-    [operator.id, messageId]
+    `select id from reels
+      where telegram_message_id = $2
+        and (($1::text is null and operator_id is null) or operator_id = $1)
+      limit 1`,
+    [operator?.id || null, messageId]
   );
   if (existing.rows[0]) return { ok: true, ignored: "duplicate", id: existing.rows[0].id };
 
@@ -280,9 +317,10 @@ async function processUpdate(update = {}) {
     }
   }
 
+  const authorName = operator?.name || "Wandora Tour";
   const caption = String(message.caption || "").slice(0, 600);
-  const title = firstLine(caption, `${operator.name} · video`);
-  const reelId = `tg-${operator.slug}-${messageId}`;
+  const title = firstLine(caption, `${authorName} · video`);
+  const reelId = `tg-${operator?.slug || "wandora"}-${messageId}`;
 
   const { rows } = await query(
     `insert into reels
@@ -293,17 +331,17 @@ async function processUpdate(update = {}) {
      returning id`,
     [
       reelId,
-      operator.slug,
+      operator?.slug || "wandora",
       title,
       caption,
       posterUrl,
       stored.url,
-      operator.name,
-      operator.place || "",
+      authorName,
+      operator?.place || "",
       formatDuration(video.duration),
-      operator.id,
+      operator?.id || null,
       messageId,
-      operator.channel || null,
+      operator?.channel || message.chat?.username || null,
     ]
   );
 
@@ -311,7 +349,77 @@ async function processUpdate(update = {}) {
     return { ok: true, ignored: "duplicate", id: reelId };
   }
 
-  return { ok: true, reel: await getReel(reelId, ""), created: true };
+  const reel = await getReel(reelId, "");
+
+  // Botga (shaxsiy chatga) tashlangan bo‘lsa — darhol tasdiq va havola.
+  if (isPrivate) {
+    await replyTo(
+      message.chat?.id,
+      `✅ Video reels lentasiga tushdi.\n\n<b>${escapeHtml(title)}</b>\n${SITE_URL()}/reels`
+    );
+  }
+
+  return { ok: true, reel, created: true };
+}
+
+/** Rasm → "Yangiliklar" bo‘limidagi post. */
+async function ingestPhoto({ message, photo, operator, messageId, isPrivate }) {
+  if (photo.file_size && photo.file_size > MAX_BYTES()) {
+    return { ok: true, ignored: "photo_too_large", limitMb: MAX_BYTES() / 1024 / 1024 };
+  }
+
+  const file = await callTelegram("getFile", { file_id: photo.file_id });
+  const bytes = await downloadFile(file.file_path);
+  const stored = await storeMedia(bytes, extensionFor(file.file_path, ".jpg"));
+
+  const caption = String(message.caption || "").slice(0, 1000);
+  const authorName = operator?.name || message.chat?.title || "Wandora Tour";
+  const title = firstLine(caption, `${authorName} · yangi post`, 120);
+
+  const { post, duplicate } = await createMediaPost({
+    title,
+    body: caption,
+    tag: operator?.name || "Yangilik",
+    image: stored.url,
+    channel: operator?.channel || message.chat?.username || null,
+    author: authorName,
+    operatorId: operator?.id || null,
+    telegramMessageId: messageId,
+  });
+
+  if (duplicate) return { ok: true, ignored: "duplicate" };
+
+  if (isPrivate) {
+    await replyTo(
+      message.chat?.id,
+      `✅ Rasm saytga post bo‘lib tushdi.\n\n<b>${escapeHtml(title)}</b>\n${SITE_URL()}/news`
+    );
+  }
+
+  return { ok: true, post, created: true };
+}
+
+/** Env’da ko‘rsatilgan o‘z kanalimiz (chat id yoki @username). */
+function configuredChannelHandles() {
+  return [process.env.TELEGRAM_CHANNEL_ID, process.env.TELEGRAM_CHANNEL, process.env.VITE_TELEGRAM_CHANNEL]
+    .filter(Boolean)
+    .map((value) =>
+      String(value)
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\/(t\.me|telegram\.me)\//, "")
+        .replace(/^@/, "")
+    )
+    .filter(Boolean);
+}
+
+/** Post shu kanaldan kelganmi (env’dagi kanal)? */
+function isOwnChannel(chat = {}) {
+  const handles = configuredChannelHandles();
+  if (!handles.length) return false;
+  const username = String(chat.username || "").toLowerCase();
+  const id = String(chat.id || "").toLowerCase();
+  return handles.some((handle) => handle === username || handle === id);
 }
 
 /** `npm run telegram:webhook` — setWebhook ni bir marta chaqiradi. */
