@@ -54,6 +54,7 @@ export default function App() {
   const isDetail = pathname.startsWith("/destinations/");
   const isAuth = pathname === "/kirish";
   const isAdmin = isAdminHost || pathname === "/admin" || pathname.startsWith("/admin/");
+  const isReels = pathname === "/reels";
 
   if (isAdmin) return <AdminApp />;
 
@@ -62,7 +63,7 @@ export default function App() {
       <ScrollManager />
       {!isAuth && <DesktopHeader />}
 
-      <main className={isDetail || isAuth ? "" : "pb-32 lg:pb-0"}>
+      <main className={isDetail || isAuth || isReels ? "" : "pb-32 lg:pb-0"}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tours" element={<Tours />} />
@@ -78,7 +79,7 @@ export default function App() {
         </Routes>
       </main>
 
-      {!isAuth && <DesktopFooter />}
+      {!isAuth && !isReels && <DesktopFooter />}
       {!isDetail && !isAuth && <BottomTabBar />}
     </div>
   );

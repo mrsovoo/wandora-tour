@@ -11,7 +11,6 @@ import SmartImage from "../components/SmartImage";
 import TourCard from "../components/TourCard";
 import PostCard from "../components/PostCard";
 import ReelCard from "../components/ReelCard";
-import ReelViewer from "../components/ReelViewer";
 import TravelerCard from "../components/TravelerCard";
 import HeartButton from "../components/HeartButton";
 import { destinations, regions, tours } from "../data/travel";
@@ -143,7 +142,6 @@ function MobileHome() {
   const [sort, setSort] = useState("Tavsiya etilgan");
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [activeReel, setActiveReel] = useState(null);
 
   const items = useMemo(
     () => sortList(destinations.filter((item) => item.region === region), sort),
@@ -289,7 +287,7 @@ function MobileHome() {
               key={reel.id}
               reel={reel}
               variant="rail"
-              onOpen={(item) => setActiveReel(item)}
+              onOpen={(item) => navigate(`/reels?start=${item.id}`)}
             />
           ))}
         </div>
@@ -351,14 +349,6 @@ function MobileHome() {
           <ArrowUpRight size={15} className="shrink-0 text-brand-700" />
         </Link>
       </div>
-
-      {activeReel && (
-        <ReelViewer
-          items={reels}
-          startIndex={reels.findIndex((item) => item.id === activeReel.id)}
-          onClose={() => setActiveReel(null)}
-        />
-      )}
 
       <FiltersSheet
         open={filtersOpen}
@@ -486,10 +476,10 @@ function HeroSearch() {
 
 function DesktopHome() {
   const { posts } = useApp();
+  const navigate = useNavigate();
   const [region, setRegion] = useState("Hammasi");
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
-  const [activeReel, setActiveReel] = useState(null);
 
   const list = useMemo(
     () =>
@@ -762,7 +752,7 @@ function DesktopHome() {
 
           <div className="mt-7 grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
             {reels.slice(0, 4).map((reel) => (
-              <ReelCard key={reel.id} reel={reel} onOpen={(item) => setActiveReel(item)} />
+              <ReelCard key={reel.id} reel={reel} onOpen={(item) => navigate(`/reels?start=${item.id}`)} />
             ))}
           </div>
         </section>
@@ -928,13 +918,6 @@ function DesktopHome() {
         </section>
       </div>
 
-      {activeReel && (
-        <ReelViewer
-          items={reels}
-          startIndex={reels.findIndex((item) => item.id === activeReel.id)}
-          onClose={() => setActiveReel(null)}
-        />
-      )}
     </div>
   );
 }

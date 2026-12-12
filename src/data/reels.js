@@ -16,7 +16,8 @@ export const reels = [
     place: "Bali, Indoneziya",
     duration: "0:27",
     likes: 1840,
-    video: null,
+    video: "/reels/bali-temple.mp4",
+    commentCount: 36,
   },
   {
     id: "reel-cappadocia-sky",
@@ -30,7 +31,8 @@ export const reels = [
     place: "Kapadokiya, Turkiya",
     duration: "0:34",
     likes: 3210,
-    video: null,
+    video: "/reels/cappadocia-sky.mp4",
+    commentCount: 58,
   },
   {
     id: "reel-kyoto-street",
@@ -44,7 +46,8 @@ export const reels = [
     place: "Kioto, Yaponiya",
     duration: "0:22",
     likes: 2680,
-    video: null,
+    video: "/reels/kyoto-street.mp4",
+    commentCount: 41,
   },
   {
     id: "reel-santorini-domes",
@@ -58,7 +61,8 @@ export const reels = [
     place: "Santorini, Gretsiya",
     duration: "0:31",
     likes: 4120,
-    video: null,
+    video: "/reels/santorini-domes.mp4",
+    commentCount: 72,
   },
   {
     id: "reel-samarkand-square",
@@ -72,7 +76,8 @@ export const reels = [
     place: "Samarqand, O‘zbekiston",
     duration: "0:19",
     likes: 5270,
-    video: null,
+    video: "/reels/samarkand-square.mp4",
+    commentCount: 94,
   },
   {
     id: "reel-marrakech-riad",
@@ -86,7 +91,8 @@ export const reels = [
     place: "Marrokesh, Marokash",
     duration: "0:25",
     likes: 1930,
-    video: null,
+    video: "/reels/marrakech.mp4",
+    commentCount: 33,
   },
   {
     id: "reel-banff-lake",
@@ -100,7 +106,8 @@ export const reels = [
     place: "Banff, Kanada",
     duration: "0:29",
     likes: 1440,
-    video: null,
+    video: "/reels/banff.mp4",
+    commentCount: 27,
   },
   {
     id: "reel-rio-sunset",
@@ -114,6 +121,7 @@ export const reels = [
     place: "Rio, Braziliya",
     duration: "0:36",
     likes: 2210,
-    video: null,
+    video: "/reels/rio.mp4",
+    commentCount: 45,
   },
 ];

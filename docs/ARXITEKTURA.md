@@ -68,14 +68,15 @@ Muhim tamoyil: **brauzerda maxfiy kalit yo‘q**. Bot tokeni faqat
 │  │  ├─ BookingSheet.jsx    # ariza formasi (sheet)
 │  │  ├─ FiltersSheet.jsx, FilterChips.jsx
 │  │  ├─ HeartButton.jsx, Logo.jsx, Flag.jsx, SmartImage.jsx
-│  │  ├─ ReelCard.jsx, ReelViewer.jsx
+│  │  ├─ ReelCard.jsx, ReelsFeed.jsx
 │  │  ├─ ReviewsSection.jsx, TravelerCard.jsx
 │  │
 │  ├─ store/AppContext.jsx   # yagona store: saved, posts, users, arizalar...
 │  ├─ lib/publish.js         # kanal matni, share link, endpoint klienti
 │  ├─ data/travel.js         # yo‘nalishlar, turlar, narxlar, yordamchilar
 │  ├─ data/news.js           # boshlang‘ich postlar, sana formatlash
-│  ├─ data/reels.js          # reel posterlari, tavsif, layklar
+│  ├─ data/reels.js          # reel videolari, poster, tavsif, layklar
+│  ├─ data/reelComments.js   # reels uchun boshlang‘ich izohlar
 │  ├─ data/travelers.js      # “kim qayerga” seed lentasi, statuslar
 │  ├─ data/reviews.js        # yo‘nalishlar bo‘yicha seed izohlar
 │  └─ hooks/usePageTitle.js  # "Wandora Tour — <sahifa>"
@@ -85,6 +86,7 @@ Muhim tamoyil: **brauzerda maxfiy kalit yo‘q**. Bot tokeni faqat
 ├─ public/
 │  ├─ brand/                 # logo: to‘liq, light, mark (SVG + PNG)
 │  ├─ images/                # sayt fotografiyalari
+│  ├─ reels/                 # 9:16 mp4 kliplar (reels lentasi)
 │  ├─ flags/                 # davlat bayroqlari
 │  ├─ icons/                 # PWA ikonkalari
 │  ├─ favicon.svg, favicon.png
@@ -192,10 +194,19 @@ ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlayd
 
 ### 4.7. Reels
 
-- `src/data/reels.js` — poster, tavsif, muallif, davomiylik, layklar.
-- `ReelViewer` 9:16 sahnada rasmni sekin zoom bilan “o‘ynaydi”; `video` maydoni
-  to‘ldirilsa, o‘sha mp4 ko‘rsatiladi (real kliplar uchun tayyor).
-- `/reels` sahifasi va bosh sahifadagi lenta bir xil komponentdan foydalanadi.
+- `src/data/reels.js` — mp4 manzili (`video`), poster, tavsif, muallif, layklar,
+  izohlar soni. Kliplar `public/reels/*.mp4` (720×1280, ~7 s, ovozsiz).
+- `ReelsFeed` — Instagram uslubidagi to‘liq ekran lenta: har bir slayd bitta
+  ekran (`snap-y snap-mandatory`), faqat ko‘rinib turgan video o‘ynaydi,
+  qolganlari pauza va boshiga qaytadi. Ovoz sukut bo‘yicha o‘chiq.
+- Boshqaruv: vertikal scroll yoki `↑`/`↓`, `Space` pauza, `Esc` izohlarni
+  yopadi; mobil uchun bitta tap pauza, qo‘sh tap layk (yurak animatsiyasi).
+- O‘ng paneldagi tugmalar: layk, izohlar (bottom sheet), ulashish (havola
+  nusxalanadi), saqlash, yo‘nalish sahifasi. `Kuzatish` holati lokal.
+- `?start=<reel-id>` havolasi lentani shu reelga olib keladi (bosh sahifadagi
+  `ReelCard` shu manzilga o‘tadi), scroll paytida manzil `replaceState` bilan
+  yangilanadi.
+- `/reels` sahifasida footer va ortiqcha padding yo‘q — lenta butun ekran.
 - Kelajakda Telegram guruhdan kelgan rasm/video shu modelga aylanadi
   (`TELEGRAM_GROUP_ID`, `TELEGRAM_WEBHOOK_SECRET`).
 
