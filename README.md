@@ -232,10 +232,11 @@ npm run build
 npm run preview        # dist/ ni 4173 da ko‘rsatadi
 ```
 
-Node 18+ recommended. There is no backend for the demo: destinations, tours and
-reviews live in `src/data/travel.js`; accounts (with the demo OTP), applications
-and admin sessions are kept in `localStorage`. The optional Telegram publisher in
-`server/` is the only server-side piece.
+Node 18+ recommended. Destinations, tours and reviews live in `src/data/travel.js`;
+accounts (with the demo OTP), applications and admin sessions are kept in
+`localStorage`. Reels are served by `server/api.mjs`: with a Neon `DATABASE_URL`
+they come from Postgres, without one the app falls back to the bundled demo feed
+(marked **DEMO** in the UI).
 
 ### Env
 
@@ -249,13 +250,47 @@ faqat `server/publish.mjs` da, ya’ni serverda ishlatiladi.
 | `VITE_TELEGRAM_ENDPOINT` | brauzer | publish server manzili; bo‘sh bo‘lsa demo rejim |
 | `VITE_TELEGRAM_CHANNEL` | brauzer | studiyadagi standart kanal |
 | `VITE_TELEGRAM_URL` | brauzer | navbar/footer/reels dagi Telegram havolasi |
-| `PORT` | server | publish server porti (`8787`) |
+| `DATABASE_URL` | server | Neon/Postgres ulanish satri (reels) |
+| `VITE_API_URL` | brauzer | API boshqa domenda bo‘lsa (aks holda `/api`) |
+| `PORT` | server | API va publish server porti (`8787`) |
 | `TELEGRAM_BOT_TOKEN` | server | BotFather tokeni |
 | `TELEGRAM_CHANNEL_ID` | server | standart kanal |
 | `ALLOWED_ORIGIN` | server | CORS origin |
 
 To‘liq jadval, papka tuzilishi va deploy qo‘llanmasi:
 [docs/ARXITEKTURA.md](docs/ARXITEKTURA.md).
+
+## Neon (reels bazasi)
+
+Reels endi ixtiyoriy ravishda **[Neon](https://neon.tech)** Postgres’idan
+o‘qiladi. Ulanmagan payt lenta demo bo‘lib qoladi; `DATABASE_URL` qo‘yilganda
+hamma raqam — layk, izoh, hisoblagich — haqiqiy jadval qatorlaridan olinadi,
+ya’ni **yangi klip 0 layk / 0 izohdan boshlanadi**.
+
+```bash
+# 1. Neon loyihasidan connection string oling (sslmode=require bilan)
+# 2. .env ga yozing — bu satr faqat serverda qoladi, VITE_ prefiksisiz:
+#    DATABASE_URL=postgresql://user:pass@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require
+npm run db:seed        # sxema + 8 demo klip (0 layk, 0 izoh)
+npm run api            # API + Telegram publish, http://localhost:8787
+
+# 3. Ikkinchi terminalda:
+npm run dev            # /api so‘rovlari 8787 ga proksilanadi
+```
+
+- `npm run db:seed -- --demo` — taqdimot uchun demo izohlarni ham qo‘shadi;
+  layklar baribir 0 bo‘lib qoladi.
+- Baza bo‘sh bo‘lsa `/reels` “Hozircha reel yo‘q → Studiyaga o‘tish” holatini
+  ko‘rsatadi.
+- Sxema: `db/schema.sql` (`reels`, `reel_likes`, `reel_comments`).
+- API: `GET /api/health`, `GET /api/reels`, `POST /api/reels`,
+  `POST /api/reels/:id/like`, `GET|POST /api/reels/:id/comments`,
+  `POST /api/publish`.
+- Layk sessiya bo‘yicha (`localStorage` dagi `wandora:session-id`) — bir odam
+  bir klipga bir marta layk bosadi.
+- Productionda API’ni alohida joylashtiring (`node server/api.mjs`) va build
+  vaqtida `VITE_API_URL=https://api.domen.uz` bering; `POST /api/reels` uchun
+  `STUDIO_KEY` qo‘yishni unutmang.
 
 ## Structure
 
@@ -274,7 +309,14 @@ src/
   data/travelers.js    seeded “kim qayerga” feed + status labels
   data/reviews.js      seeded ratings and comments per destination
   hooks/usePageTitle.js
-server/publish.mjs     Telegram bot service (token stays on the server)
+  hooks/useReels.js    Neon’dan reels, xato bo‘lsa demo lentaga qaytadi
+  lib/reelsApi.js      /api/reels klienti (sessiya, layk, izoh)
+server/api.mjs         Neon reels + Telegram publish (PORT 8787)
+server/reels.mjs       reels so‘rovlari (layk/izoh hisoblari jadvaldan)
+server/db.mjs          pg pool, DATABASE_URL
+server/seed.mjs        sxema + demo klip seed
+server/publish.mjs     faqat Telegram publish (eski buyruq uchun)
+db/schema.sql          reels, reel_likes, reel_comments
 public/
   brand/               Wandora Tour logo (dark, light, mark)
   images/              photography used across the app

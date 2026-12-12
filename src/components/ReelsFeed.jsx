@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Bookmark,
   ChevronDown,
   ChevronUp,
+  Compass,
   Heart,
+  Loader2,
   MapPin,
   MessageCircle,
   Music2,
@@ -15,6 +17,11 @@ import {
   X,
 } from "lucide-react";
 import { reelComments } from "../data/reelComments";
+import {
+  addComment as apiAddComment,
+  fetchComments,
+  setReelLike,
+} from "../lib/reelsApi";
 
 function initials(name) {
   return (
@@ -28,9 +35,39 @@ function initials(name) {
 }
 
 function formatCount(value) {
-  if (value >= 10000) return `${Math.round(value / 1000)}k`;
-  if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
-  return `${value}`;
+  const n = Number(value || 0);
+  if (n >= 10000) return `${Math.round(n / 1000)}k`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(".0", "")}k`;
+  return `${n}`;
+}
+
+const TONES = [
+  "from-brand to-brand-800",
+  "from-[#f97362] to-[#c2410c]",
+  "from-[#8b5cf6] to-[#4c1d95]",
+  "from-[#10b981] to-[#065f46]",
+  "from-[#f5b544] to-[#b45309]",
+  "from-[#ec4899] to-[#9d174d]",
+];
+
+function toneFor(name) {
+  let hash = 0;
+  for (const char of String(name || "")) hash = (hash * 31 + char.charCodeAt(0)) % 997;
+  return TONES[hash % TONES.length];
+}
+
+function timeAgo(iso) {
+  if (!iso) return "hozir";
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "hozir";
+  const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
+  if (minutes < 1) return "hozir";
+  if (minutes < 60) return `${minutes} daq`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} soat`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days} kun`;
+  return `${Math.round(days / 7)} hafta`;
 }
 
 function RailButton({ label, count, active, onClick, children }) {
@@ -39,17 +76,17 @@ function RailButton({ label, count, active, onClick, children }) {
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="group flex flex-col items-center gap-1 text-white transition"
+      className="group flex flex-col items-center gap-1 text-white transition active:scale-90"
     >
       <span
-        className={`grid h-11 w-11 place-items-center rounded-full bg-black/30 backdrop-blur-md transition group-hover:bg-black/50 ${
+        className={`grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-black/30 backdrop-blur-md transition group-hover:bg-black/50 ${
           active ? "text-brand-300" : "text-white"
         }`}
       >
         {children}
       </span>
       {count !== undefined && (
-        <span className="text-[10px] font-semibold text-white/85 drop-shadow">
+        <span className="text-[10px] font-semibold tabular-nums text-white/85 drop-shadow">
           {formatCount(count)}
         </span>
       )}
@@ -57,7 +94,59 @@ function RailButton({ label, count, active, onClick, children }) {
   );
 }
 
-export default function ReelsFeed({ items, startId }) {
+function CaptionText({ id, caption, expanded, onToggle, report }) {
+  const ref = useRef(null);
+
+  // "Batafsil" only appears when the text is really cut off.
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    const measure = () => {
+      if (expanded) return;
+      report(id, node.scrollHeight - node.clientHeight > 2);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [id, caption, expanded, report]);
+
+  return (
+    <p
+      ref={ref}
+      onClick={onToggle}
+      className={`mt-2.5 max-w-[86%] cursor-pointer text-[12px] leading-relaxed text-white/90 drop-shadow-sm ${
+        expanded ? "" : "line-clamp-2"
+      }`}
+    >
+      {caption}
+    </p>
+  );
+}
+
+function FeedSkeleton() {
+  return (
+    <div className="relative grid h-[100dvh] place-items-center bg-black text-white lg:h-[calc(100dvh-78px)]">
+      <div className="flex flex-col items-center gap-3">
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-white/10">
+          <Loader2 size={22} className="animate-spin" />
+        </span>
+        <p className="text-[11px] font-semibold tracking-wide text-white/60">
+          Reels yuklanmoqda…
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default function ReelsFeed({
+  items = [],
+  startId = null,
+  source = "demo",
+  loading = false,
+}) {
+  const isNeon = source === "neon";
+
   const startIndex = useMemo(() => {
     const found = items.findIndex((item) => item.id === startId);
     return found < 0 ? 0 : found;
@@ -66,37 +155,63 @@ export default function ReelsFeed({ items, startId }) {
   const scrollerRef = useRef(null);
   const slideRefs = useRef([]);
   const videoRefs = useRef([]);
+  const sheetInputRef = useRef(null);
+  const lastTapRef = useRef(0);
+  const burstTimerRef = useRef(null);
 
   const [active, setActive] = useState(startIndex);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [liked, setLiked] = useState(() => new Set());
+  const [likeMap, setLikeMap] = useState(() => new Map());
   const [saved, setSaved] = useState(() => new Set());
   const [following, setFollowing] = useState(() => new Set());
   const [expanded, setExpanded] = useState(() => new Set());
+  const [overflowMap, setOverflowMap] = useState({});
   const [commentMap, setCommentMap] = useState({});
-  const [commentsFor, setCommentsFor] = useState(null);
+  const [commentCounts, setCommentCounts] = useState({});
+  const [sheetId, setSheetId] = useState(null);
+  const [sheet, setSheet] = useState({ loading: false, error: "", items: [] });
   const [commentName, setCommentName] = useState("Siz");
   const [commentText, setCommentText] = useState("");
-  const [toast, setToast] = useState("");
+  const [sending, setSending] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [hintVisible, setHintVisible] = useState(false);
   const [burst, setBurst] = useState(null);
-  const lastTapRef = useRef(0);
-  const burstTimerRef = useRef(null);
+  const [toast, setToast] = useState("");
 
   const reel = items[active];
+
+  // Server counts are the truth: a freshly published reel arrives with 0/0.
+  useEffect(() => {
+    setLikeMap(
+      new Map(
+        items.map((item) => [
+          item.id,
+          { likes: Number(item.likes || 0), liked: Boolean(item.liked) },
+        ])
+      )
+    );
+    setCommentCounts(
+      Object.fromEntries(items.map((item) => [item.id, Number(item.commentCount || 0)]))
+    );
+  }, [items]);
+
+  useEffect(() => {
+    if (active > items.length - 1) setActive(0);
+  }, [active, items.length]);
 
   // Start on the reel requested in ?start=... (after layout is measured).
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller) return undefined;
+    if (!scroller || loading) return undefined;
     const jump = () => {
       scroller.scrollTop = startIndex * scroller.clientHeight;
     };
     jump();
     const frame = requestAnimationFrame(jump);
     return () => cancelAnimationFrame(frame);
-  }, [startIndex]);
+  }, [startIndex, loading]);
 
   // Which slide is on screen?
   useEffect(() => {
@@ -114,7 +229,7 @@ export default function ReelsFeed({ items, startId }) {
     );
     slideRefs.current.forEach((node) => node && observer.observe(node));
     return () => observer.disconnect();
-  }, [items.length]);
+  }, [items.length, loading]);
 
   // Only the reel in view plays; the rest stay paused and rewind.
   useEffect(() => {
@@ -135,16 +250,30 @@ export default function ReelsFeed({ items, startId }) {
     });
     setProgress(0);
     setPaused(false);
-    if (reel && window.history?.replaceState) {
+    if (reel && window.history?.replaceState && !loading) {
       window.history.replaceState(null, "", `/reels?start=${reel.id}`);
     }
-  }, [active, muted, reel]);
+  }, [active, muted, reel, loading]);
 
-  // Keyboard support on desktop.
+  // One-time swipe hint.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("wandora:reels-hint")) return undefined;
+      setHintVisible(true);
+      const timer = setTimeout(() => {
+        setHintVisible(false);
+        localStorage.setItem("wandora:reels-hint", "1");
+      }, 3600);
+      return () => clearTimeout(timer);
+    } catch {
+      return undefined;
+    }
+  }, []);
+
   useEffect(() => {
     const onKey = (event) => {
       if (event.key === "Escape") {
-        setCommentsFor(null);
+        setSheetId(null);
         event.target?.blur?.();
         return;
       }
@@ -160,24 +289,61 @@ export default function ReelsFeed({ items, startId }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+  }, [active, items.length]);
 
   useEffect(() => {
     if (!toast) return undefined;
-    const timer = setTimeout(() => setToast(""), 2200);
+    const timer = setTimeout(() => setToast(""), 2400);
     return () => clearTimeout(timer);
   }, [toast]);
 
   useEffect(() => () => clearTimeout(burstTimerRef.current), []);
 
   useEffect(() => {
-    if (!commentsFor) return undefined;
+    if (!sheetId) return undefined;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [commentsFor]);
+  }, [sheetId]);
+
+  // Neon comments are fetched per reel; demo comments live in the bundle.
+  useEffect(() => {
+    setSheet({ loading: false, error: "", items: [] });
+    setCommentText("");
+    if (!sheetId || !isNeon) return undefined;
+
+    let alive = true;
+    setSheet({ loading: true, error: "", items: [] });
+    fetchComments(sheetId)
+      .then(({ comments, commentCount }) => {
+        if (!alive) return;
+        setSheet({ loading: false, error: "", items: comments });
+        setCommentCounts((current) => ({ ...current, [sheetId]: commentCount }));
+      })
+      .catch((error) => {
+        if (!alive) return;
+        setSheet({
+          loading: false,
+          error: error?.code === "database_not_configured" ? "demo" : "offline",
+          items: [],
+        });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [sheetId, isNeon]);
+
+  useEffect(() => {
+    if (!sheetId) return;
+    const timer = setTimeout(() => sheetInputRef.current?.focus({ preventScroll: true }), 220);
+    return () => clearTimeout(timer);
+  }, [sheetId]);
+
+  const reportOverflow = useCallback((id, needs) => {
+    setOverflowMap((current) => (current[id] === needs ? current : { ...current, [id]: needs }));
+  }, []);
 
   const go = (step) => {
     const next = Math.min(items.length - 1, Math.max(0, active + step));
@@ -200,9 +366,36 @@ export default function ReelsFeed({ items, startId }) {
     }
   };
 
-  const likeItem = (id) => {
-    setLiked((current) => new Set(current).add(id));
-    setBurst(id);
+  const persistLike = async (item, next, previous) => {
+    if (!isNeon) return;
+    try {
+      const result = await setReelLike(item.id, next.liked);
+      setLikeMap((current) =>
+        new Map(current).set(item.id, { likes: result.likes, liked: result.liked })
+      );
+    } catch {
+      setLikeMap((current) => new Map(current).set(item.id, previous));
+      setToast("Layk saqlanmadi — qayta urinib ko‘ring");
+    }
+  };
+
+  const toggleLike = (item) => {
+    const current = likeMap.get(item.id) || {
+      likes: Number(item.likes || 0),
+      liked: false,
+    };
+    const next = {
+      likes: Math.max(0, current.likes + (current.liked ? -1 : 1)),
+      liked: !current.liked,
+    };
+    setLikeMap((map) => new Map(map).set(item.id, next));
+    persistLike(item, next, current);
+  };
+
+  const likeItem = (item) => {
+    const current = likeMap.get(item.id) || { likes: Number(item.likes || 0), liked: false };
+    if (!current.liked) toggleLike(item);
+    setBurst(item.id);
     clearTimeout(burstTimerRef.current);
     burstTimerRef.current = setTimeout(() => setBurst(null), 820);
     const video = videoRefs.current[active];
@@ -217,7 +410,7 @@ export default function ReelsFeed({ items, startId }) {
     const now = Date.now();
     if (now - lastTapRef.current < 320) {
       lastTapRef.current = 0;
-      likeItem(item.id);
+      likeItem(item);
       return;
     }
     lastTapRef.current = now;
@@ -246,30 +439,72 @@ export default function ReelsFeed({ items, startId }) {
     }
   };
 
-  const listFor = (item) => [
-    ...(reelComments[item.id] || []),
-    ...(commentMap[item.id] || []),
-  ];
+  const listFor = (item) => {
+    if (isNeon && sheetId === item.id) return sheet.items;
+    return [...(reelComments[item.id] || []), ...(commentMap[item.id] || [])];
+  };
+
   const countFor = (item) =>
-    (item.commentCount || 0) + (commentMap[item.id]?.length || 0);
+    Number(commentCounts[item.id] ?? item.commentCount ?? 0) +
+    (isNeon ? 0 : commentMap[item.id]?.length || 0);
 
-  const sheetReel = items.find((item) => item.id === commentsFor);
+  const sheetReel = items.find((item) => item.id === sheetId);
 
-  const submitComment = (event) => {
+  const submitComment = async (event) => {
     event.preventDefault();
-    if (!commentText.trim() || !sheetReel) return;
-    const entry = {
-      id: `local-${Date.now()}`,
-      name: commentName.trim() || "Siz",
-      text: commentText.trim(),
-      time: "hozir",
-    };
+    const value = commentText.trim();
+    if (!value || !sheetReel || sending) return;
+    const name = commentName.trim() || "Siz";
+
+    if (isNeon) {
+      setSending(true);
+      try {
+        const result = await apiAddComment(sheetReel.id, { name, text: value });
+        setSheet((current) => ({ ...current, items: [...current.items, result.comment] }));
+        setCommentCounts((current) => ({
+          ...current,
+          [sheetReel.id]: result.commentCount,
+        }));
+        setCommentText("");
+      } catch {
+        setToast("Izoh yuborilmadi — qayta urinib ko‘ring");
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
+    const entry = { id: `local-${Date.now()}`, name, text: value, time: "hozir" };
     setCommentMap((current) => ({
       ...current,
       [sheetReel.id]: [...(current[sheetReel.id] || []), entry],
     }));
     setCommentText("");
   };
+
+  if (loading) return <FeedSkeleton />;
+
+  if (!items.length) {
+    return (
+      <div className="grid h-[100dvh] place-items-center bg-black px-6 text-center text-white lg:h-[calc(100dvh-78px)]">
+        <div className="max-w-[320px]">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-white/10">
+            <Compass size={24} />
+          </span>
+          <h1 className="mt-4 text-[16px] font-bold">Hozircha reel yo‘q</h1>
+          <p className="mt-2 text-[12px] leading-relaxed text-white/60">
+            Birinchi klipni studiyadan joylang — layk va izohlar noldan boshlanadi.
+          </p>
+          <Link
+            to="/studio"
+            className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-brand px-5 text-[12px] font-bold text-white"
+          >
+            Studiyaga o‘tish
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative bg-black text-white">
@@ -283,15 +518,21 @@ export default function ReelsFeed({ items, startId }) {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/80" />
       </div>
+
       <div
         ref={scrollerRef}
         className="no-scrollbar relative z-10 h-[100dvh] snap-y snap-mandatory overflow-y-scroll overscroll-contain lg:h-[calc(100dvh-78px)]"
       >
         {items.map((item, index) => {
           const isActive = index === active;
-          const isLiked = liked.has(item.id);
+          const likeInfo = likeMap.get(item.id) || {
+            likes: Number(item.likes || 0),
+            liked: false,
+          };
           const isSaved = saved.has(item.id);
           const isFollowing = following.has(item.id);
+          const isExpanded = expanded.has(item.id);
+          const canExpand = overflowMap[item.id] || isExpanded;
 
           return (
             <section
@@ -302,7 +543,7 @@ export default function ReelsFeed({ items, startId }) {
               }}
               className="relative flex h-full w-full snap-start snap-always items-center justify-center"
             >
-              <div className="relative h-full w-full overflow-hidden bg-black lg:h-[calc(100%-16px)] lg:w-auto lg:aspect-[9/16] lg:rounded-[26px]">
+              <div className="relative h-full w-full overflow-hidden bg-black lg:h-[calc(100%-16px)] lg:w-auto lg:aspect-[9/16] lg:rounded-[26px] lg:shadow-[0_30px_90px_rgba(0,0,0,0.65)] lg:ring-1 lg:ring-white/10">
                 {item.video ? (
                   <video
                     ref={(node) => {
@@ -313,10 +554,13 @@ export default function ReelsFeed({ items, startId }) {
                     muted={muted}
                     loop
                     playsInline
-                    preload="metadata"
+                    preload={isActive ? "auto" : "none"}
                     aria-label={item.title}
                     onClick={() => tapVideo(item)}
-                    onDoubleClick={() => likeItem(item.id)}
+                    onDoubleClick={() => likeItem(item)}
+                    onWaiting={() => isActive && setBuffering(true)}
+                    onPlaying={() => isActive && setBuffering(false)}
+                    onCanPlay={() => isActive && setBuffering(false)}
                     onTimeUpdate={(event) => {
                       if (!isActive) return;
                       const video = event.currentTarget;
@@ -324,12 +568,14 @@ export default function ReelsFeed({ items, startId }) {
                     }}
                     onPlay={() => isActive && setPaused(false)}
                     onPause={() => isActive && setPaused(true)}
+                    style={{ objectPosition: item.position || "50% 50%" }}
                     className="h-full w-full cursor-pointer object-cover"
                   />
                 ) : (
                   <img
                     src={item.image}
                     alt={item.title}
+                    style={{ objectPosition: item.position || "50% 50%" }}
                     className={`h-full w-full object-cover ${isActive ? "reel-drift" : ""}`}
                   />
                 )}
@@ -349,19 +595,30 @@ export default function ReelsFeed({ items, startId }) {
                     <span className="rounded-full border border-white/20 bg-black/35 px-3 py-1.5 text-[11px] font-bold backdrop-blur-md">
                       Reels
                     </span>
-                    <span className="text-[10px] font-semibold text-white/60">
+                    <span className="text-[10px] font-semibold tabular-nums text-white/60">
                       {index + 1}/{items.length}
                     </span>
+                    {source !== "neon" && (
+                      <span className="rounded-full border border-amber-300/40 bg-amber-400/15 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-amber-200 backdrop-blur-md">
+                        demo
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
                     onClick={() => setMuted((value) => !value)}
                     aria-label={muted ? "Ovozni yoqish" : "Ovozni o‘chirish"}
-                    className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55"
+                    className="pointer-events-auto grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/35 text-white backdrop-blur-md transition hover:bg-black/55 active:scale-90"
                   >
                     {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
                   </button>
                 </div>
+
+                {buffering && isActive && !paused && (
+                  <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+                    <Loader2 size={30} className="animate-spin text-white/80" />
+                  </div>
+                )}
 
                 {burst === item.id && (
                   <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center">
@@ -372,7 +629,7 @@ export default function ReelsFeed({ items, startId }) {
                   </div>
                 )}
 
-                {paused && isActive && (
+                {paused && isActive && !buffering && (
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute left-1/2 top-1/2 z-10 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-md"
@@ -381,9 +638,17 @@ export default function ReelsFeed({ items, startId }) {
                   </div>
                 )}
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-[max(96px,calc(env(safe-area-inset-bottom)+88px))] pt-16 lg:px-5 lg:pb-6">
+                <div
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-[max(96px,calc(env(safe-area-inset-bottom)+88px))] pt-16 lg:px-5 lg:pb-6 ${
+                    isActive ? "reel-in" : ""
+                  }`}
+                >
                   <div className="pointer-events-auto flex items-center gap-2.5">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-brand-800 text-[11px] font-bold">
+                    <span
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${toneFor(
+                        item.author
+                      )} text-[11px] font-bold ring-2 ring-white/25`}
+                    >
                       {initials(item.author)}
                     </span>
                     <div className="min-w-0">
@@ -393,7 +658,7 @@ export default function ReelsFeed({ items, startId }) {
                     <button
                       type="button"
                       onClick={() => toggleSet(setFollowing, item.id)}
-                      className={`ml-1 h-7 rounded-full border px-2.5 text-[9.5px] font-bold transition ${
+                      className={`ml-1 h-7 rounded-full border px-2.5 text-[9.5px] font-bold transition active:scale-95 ${
                         isFollowing
                           ? "border-white/30 bg-white/15 text-white"
                           : "border-white bg-white text-ink hover:bg-brand-50"
@@ -403,30 +668,29 @@ export default function ReelsFeed({ items, startId }) {
                     </button>
                   </div>
 
-                  <p
-                    onClick={() => toggleSet(setExpanded, item.id)}
-                    className={`mt-2.5 max-w-[86%] cursor-pointer text-[12px] leading-relaxed text-white/90 ${
-                      expanded.has(item.id) ? "" : "line-clamp-2"
-                    }`}
-                  >
-                    {item.caption}
-                  </p>
+                  <CaptionText
+                    id={item.id}
+                    caption={item.caption}
+                    expanded={isExpanded}
+                    onToggle={() => toggleSet(setExpanded, item.id)}
+                    report={reportOverflow}
+                  />
 
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {item.caption.length > 72 && (
+                    {canExpand && (
                       <button
                         type="button"
                         onClick={() => toggleSet(setExpanded, item.id)}
                         className="pointer-events-auto text-[9.5px] font-semibold text-white/70 underline decoration-white/30 underline-offset-2 transition hover:text-white"
                       >
-                        {expanded.has(item.id) ? "Yopish" : "Batafsil"}
+                        {isExpanded ? "Yopish" : "Batafsil"}
                       </button>
                     )}
                     <Link
                       to={`/destinations/${item.slug}`}
                       className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[9.5px] font-semibold text-white/85 backdrop-blur transition hover:bg-black/45"
                     >
-                      <MapPin size={10} /> {item.place.split(",")[0]} safari
+                      <MapPin size={10} /> {String(item.place).split(",")[0]} safari
                     </Link>
                     <span className="inline-flex items-center gap-1 text-[9.5px] text-white/60">
                       <Music2 size={10} /> Original audio · {item.author}
@@ -437,18 +701,19 @@ export default function ReelsFeed({ items, startId }) {
                 <div className="absolute bottom-[max(104px,calc(env(safe-area-inset-bottom)+96px))] right-3 z-20 flex flex-col items-center gap-4 lg:bottom-6 lg:right-3">
                   <RailButton
                     label="Yoqdi"
-                    count={item.likes + (isLiked ? 1 : 0)}
-                    active={isLiked}
-                    onClick={() => toggleSet(setLiked, item.id)}
+                    count={likeInfo.likes}
+                    active={likeInfo.liked}
+                    onClick={() => toggleLike(item)}
                   >
-                    <Heart size={20} className={isLiked ? "fill-brand-300" : ""} />
+                    <Heart
+                      size={20}
+                      className={`transition-transform duration-200 ${
+                        likeInfo.liked ? "scale-110 fill-brand-300" : ""
+                      }`}
+                    />
                   </RailButton>
 
-                  <RailButton
-                    label="Izohlar"
-                    count={countFor(item)}
-                    onClick={() => setCommentsFor(item.id)}
-                  >
+                  <RailButton label="Izohlar" count={countFor(item)} onClick={() => setSheetId(item.id)}>
                     <MessageCircle size={20} />
                   </RailButton>
 
@@ -467,9 +732,9 @@ export default function ReelsFeed({ items, startId }) {
                   <Link
                     to={`/destinations/${item.slug}`}
                     aria-label={`${item.place} sahifasi`}
-                    className="group flex flex-col items-center gap-1 text-white transition"
+                    className="group flex flex-col items-center gap-1 text-white transition active:scale-90"
                   >
-                    <span className="grid h-11 w-11 place-items-center rounded-full bg-black/30 backdrop-blur-md transition group-hover:bg-black/50">
+                    <span className="grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-black/30 backdrop-blur-md transition group-hover:bg-black/50">
                       <MapPin size={19} />
                     </span>
                   </Link>
@@ -480,13 +745,13 @@ export default function ReelsFeed({ items, startId }) {
         })}
       </div>
 
-      <div className="pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 flex-col gap-2 lg:flex">
+      <div className="pointer-events-none absolute right-4 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-2 lg:flex">
         <button
           type="button"
           onClick={() => go(-1)}
           disabled={active === 0}
           aria-label="Oldingi reel"
-          className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur transition hover:bg-black/60 disabled:opacity-25"
+          className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur transition hover:bg-black/60 active:scale-90 disabled:opacity-25"
         >
           <ChevronUp size={18} />
         </button>
@@ -495,14 +760,25 @@ export default function ReelsFeed({ items, startId }) {
           onClick={() => go(1)}
           disabled={active === items.length - 1}
           aria-label="Keyingi reel"
-          className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur transition hover:bg-black/60 disabled:opacity-25"
+          className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur transition hover:bg-black/60 active:scale-90 disabled:opacity-25"
         >
           <ChevronDown size={18} />
         </button>
       </div>
 
+      {hintVisible && (
+        <div className="pointer-events-none absolute bottom-[240px] left-1/2 z-20 flex -translate-x-1/2 animate-pulse flex-col items-center gap-1 rounded-2xl border border-white/15 bg-black/50 px-4 py-2 text-center text-[10px] font-semibold text-white/80 backdrop-blur-md lg:hidden">
+          <ChevronUp size={14} />
+          Keyingi reel — yuqoriga suring
+        </div>
+      )}
+
       {toast && (
-        <div className="fixed bottom-[110px] left-1/2 z-[92] -translate-x-1/2 rounded-full bg-white px-4 py-2 text-[11px] font-semibold text-ink shadow-float lg:bottom-8">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[110px] left-1/2 z-[92] -translate-x-1/2 rounded-full bg-white px-4 py-2 text-[11px] font-semibold text-ink shadow-float lg:bottom-8"
+        >
           {toast}
         </div>
       )}
@@ -510,7 +786,7 @@ export default function ReelsFeed({ items, startId }) {
       {sheetReel && (
         <div
           className="fixed inset-0 z-[95] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
-          onClick={() => setCommentsFor(null)}
+          onClick={() => setSheetId(null)}
           role="presentation"
         >
           <div
@@ -518,44 +794,69 @@ export default function ReelsFeed({ items, startId }) {
             aria-modal="true"
             aria-label={`${sheetReel.title} izohlari`}
             onClick={(event) => event.stopPropagation()}
-            className="flex max-h-[82vh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[26px] bg-paper text-ink sm:rounded-[26px]"
+            className="sheet-in flex max-h-[82vh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[26px] bg-paper text-ink shadow-[0_-20px_60px_rgba(0,0,0,0.35)] sm:rounded-[26px]"
           >
             <div className="flex items-center justify-between border-b border-black/[0.07] px-5 py-4">
               <div>
                 <p className="text-[13px] font-bold">Izohlar</p>
                 <p className="mt-0.5 text-[10px] text-ink-mute">
-                  {countFor(sheetReel)} ta · {sheetReel.title}
+                  {formatCount(countFor(sheetReel))} ta · {sheetReel.title}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setCommentsFor(null)}
+                onClick={() => setSheetId(null)}
                 aria-label="Izohlarni yopish"
-                className="grid h-9 w-9 place-items-center rounded-full bg-shell text-ink-soft"
+                className="grid h-9 w-9 place-items-center rounded-full bg-shell text-ink-soft transition active:scale-90"
               >
                 <X size={15} />
               </button>
             </div>
 
-            <div className="min-h-[120px] flex-1 space-y-4 overflow-y-auto px-5 py-4">
-              {listFor(sheetReel).length === 0 && (
+            <div className="min-h-[140px] flex-1 space-y-4 overflow-y-auto px-5 py-4">
+              {sheet.loading && (
+                <div className="space-y-3 py-2">
+                  {[0, 1, 2].map((row) => (
+                    <div key={row} className="flex items-start gap-2.5">
+                      <span className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-shell" />
+                      <div className="flex-1 space-y-1.5">
+                        <span className="block h-2.5 w-24 animate-pulse rounded-full bg-shell" />
+                        <span className="block h-2.5 w-full animate-pulse rounded-full bg-shell" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!sheet.loading && sheet.error && (
+                <p className="py-6 text-center text-[11.5px] text-ink-mute">
+                  Izohlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.
+                </p>
+              )}
+
+              {!sheet.loading && !sheet.error && listFor(sheetReel).length === 0 && (
                 <p className="py-8 text-center text-[11.5px] text-ink-mute">
                   Birinchi izohni siz qoldiring.
                 </p>
               )}
+
               {listFor(sheetReel).map((comment) => (
                 <div key={comment.id} className="flex items-start gap-2.5">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-shell text-[10px] font-bold text-ink-soft">
+                  <span
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br ${toneFor(
+                      comment.name
+                    )} text-[10px] font-bold text-white`}
+                  >
                     {initials(comment.name)}
                   </span>
                   <div className="min-w-0">
                     <p className="text-[11.5px] font-semibold">
                       {comment.name}{" "}
                       <span className="ml-1 text-[9.5px] font-medium text-ink-mute">
-                        {comment.time}
+                        {comment.time || timeAgo(comment.createdAt)}
                       </span>
                     </p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
+                    <p className="mt-0.5 break-words text-[11px] leading-relaxed text-ink-soft">
                       {comment.text}
                     </p>
                   </div>
@@ -563,32 +864,39 @@ export default function ReelsFeed({ items, startId }) {
               ))}
             </div>
 
-            <form
-              onSubmit={submitComment}
-              className="border-t border-black/[0.07] bg-white px-4 py-3"
-            >
+            <form onSubmit={submitComment} className="border-t border-black/[0.07] bg-white px-4 py-3">
               <div className="flex items-center gap-2">
                 <input
                   value={commentName}
                   onChange={(event) => setCommentName(event.target.value)}
                   aria-label="Ismingiz"
-                  className="h-9 w-[86px] shrink-0 rounded-full border border-ink/10 px-3 text-[11px] outline-none focus:border-brand/50"
+                  maxLength={40}
+                  className="h-9 w-[86px] shrink-0 rounded-full border border-ink/10 px-3 text-[11px] outline-none transition focus:border-brand/50"
                   placeholder="Ism"
                 />
-                <input
-                  value={commentText}
-                  onChange={(event) => setCommentText(event.target.value)}
-                  aria-label="Izoh"
-                  className="h-9 min-w-0 flex-1 rounded-full border border-ink/10 px-3.5 text-[11.5px] outline-none focus:border-brand/50"
-                  placeholder="Izoh yozing…"
-                />
+                <div className="relative min-w-0 flex-1">
+                  <input
+                    ref={sheetInputRef}
+                    value={commentText}
+                    onChange={(event) => setCommentText(event.target.value)}
+                    aria-label="Izoh"
+                    maxLength={280}
+                    className="h-9 w-full rounded-full border border-ink/10 px-3.5 pr-10 text-[11.5px] outline-none transition focus:border-brand/50"
+                    placeholder="Izoh yozing…"
+                  />
+                  {commentText.length > 240 && (
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-semibold text-ink-mute">
+                      {280 - commentText.length}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="submit"
-                  disabled={!commentText.trim()}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white transition disabled:opacity-40"
+                  disabled={!commentText.trim() || sending}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white transition active:scale-90 disabled:opacity-40"
                   aria-label="Izohni yuborish"
                 >
-                  <Send size={14} />
+                  {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                 </button>
               </div>
             </form>

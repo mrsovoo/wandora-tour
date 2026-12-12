@@ -100,11 +100,43 @@
   animation: reel-burst 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes reel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reel-in {
+  animation: reel-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sheet-in {
+  animation: sheet-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reel-drift {
     animation: none;
   }
-  .reel-burst {
+  .reel-burst,
+  .reel-in,
+  .sheet-in {
     animation-duration: 1ms;
   }
 }

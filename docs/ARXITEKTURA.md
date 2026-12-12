@@ -18,11 +18,13 @@ Bu hujjat papkalar, marshrutlar, ma’lumot oqimi va env sozlamalarini tushuntir
 | Ko‘rinish | React 18 + Tailwind CSS 3 | sahifalar, komponentlar, responsive shell |
 | Routing | React Router 6 | SPA marshrutlari, scroll boshqaruvi |
 | Ma’lumot (demo) | `src/data/*.js` + `localStorage` | yo‘nalishlar, postlar, akkaunt, arizalar |
+| Ma’lumot (reels) | Neon Postgres + `pg` | layk, izoh, klip qatorlari |
 | Build | Vite 5 | dev server, `dist/` yig‘ish, `VITE_*` env |
-| Server (ixtiyoriy) | Node `http` | Telegram kanalga post yuborish |
+| Server | Node `http` | Neon reels API + Telegram kanalga post |
 
-Muhim tamoyil: **brauzerda maxfiy kalit yo‘q**. Bot tokeni faqat
-`server/publish.mjs` da turadi. Demo rejimda server umuman kerak emas.
+Muhim tamoyil: **brauzerda maxfiy kalit yo‘q**. `DATABASE_URL` va bot tokeni
+faqat serverda (`server/api.mjs`) turadi. Baza ulanmagan payt sayt demo lenta
+bilan ishlaydi — server umuman shart emas.
 
 ---
 
@@ -79,9 +81,19 @@ Muhim tamoyil: **brauzerda maxfiy kalit yo‘q**. Bot tokeni faqat
 │  ├─ data/reelComments.js   # reels uchun boshlang‘ich izohlar
 │  ├─ data/travelers.js      # “kim qayerga” seed lentasi, statuslar
 │  ├─ data/reviews.js        # yo‘nalishlar bo‘yicha seed izohlar
-│  └─ hooks/usePageTitle.js  # "Wandora Tour — <sahifa>"
+│  ├─ hooks/usePageTitle.js  # "Wandora Tour — <sahifa>"
+│  ├─ hooks/useReels.js      # Neon’dan reels, xato bo‘lsa demo
+│  └─ lib/reelsApi.js        # /api/reels klienti
 │
-├─ server/publish.mjs        # Telegram bot servisi (.env o‘qiydi)
+├─ server/
+│  ├─ api.mjs                # Neon reels + Telegram publish (PORT 8787)
+│  ├─ reels.mjs              # so‘rovlar: layk/izoh hisoblari jadvaldan
+│  ├─ db.mjs                 # pg pool, DATABASE_URL
+│  ├─ seed.mjs               # sxema + demo klip seed
+│  ├─ telegram.mjs           # kanalga yuborish
+│  └─ publish.mjs            # faqat publish (eski buyruq)
+│
+├─ db/schema.sql             # reels, reel_likes, reel_comments
 │
 ├─ public/
 │  ├─ brand/                 # logo: to‘liq, light, mark (SVG + PNG)
@@ -207,6 +219,22 @@ ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlayd
   `ReelCard` shu manzilga o‘tadi), scroll paytida manzil `replaceState` bilan
   yangilanadi.
 - `/reels` sahifasida footer va ortiqcha padding yo‘q — lenta butun ekran.
+- Yuqoridagi `DEMO` belgisi faqat baza ulanmagan paytda ko‘rinadi.
+
+**Manba: Neon yoki demo.** `useReels()` `GET /api/reels` ni chaqiradi:
+
+| Holat | Nima ko‘rinadi | Hisoblar |
+| --- | --- | --- |
+| `source: "neon"` | bazadagi qatorlar | jadvaldan: `count(*)` layk/izoh, yangi klipda 0 |
+| `source: "demo"` | `src/data/reels.js` | demodagi raqamlar, `DEMO` belgisi |
+| `source: "offline"` | demo lenta | API javob bermasa ham sahifa ochiladi |
+
+- Layk — sessiya bo‘yicha (`reel_likes` PK `(reel_id, session_id)`), ya’ni bir
+  qurilma bir klipga bir marta bosadi. Sessiya `wandora:session-id` da.
+- Izohlar `reel_comments` ga yoziladi; soni har safar `count(*)` bilan olinadi.
+- `POST /api/reels` studiya uchun: yangi qator **0 layk, 0 izoh** bilan tug‘iladi.
+- Baza bo‘sh bo‘lsa lenta “Hozircha reel yo‘q → Studiyaga o‘tish” ni ko‘rsatadi.
+- Seed: `npm run db:seed` (statistika 0), `npm run db:seed -- --demo` (demo izohlar).
 - Kelajakda Telegram guruhdan kelgan rasm/video shu modelga aylanadi
   (`TELEGRAM_GROUP_ID`, `TELEGRAM_WEBHOOK_SECRET`).
 
@@ -239,13 +267,18 @@ ko‘rinadi. To‘lov demoda yo‘q — operator qo‘ng‘iroq qilib tasdiqlayd
 | `VITE_TELEGRAM_ENDPOINT` | yo‘q | `http://localhost:8787/api/publish` | bo‘sh bo‘lsa studiya demo rejimda |
 | `VITE_TELEGRAM_CHANNEL` | yo‘q | `@wandoratour` | studiyadagi standart kanal |
 | `VITE_TELEGRAM_URL` | yo‘q | `https://t.me/wandoratour` | navbar, footer va reels dagi guruh havolasi |
+| `VITE_API_URL` | yo‘q | `https://api.wandoratour.uz` | API boshqa domenda bo‘lsa; bo‘sh bo‘lsa `/api` |
 
 **Server (Node):**
 
 | Nomi | Majburiy? | Misol | Vazifa |
 | --- | --- | --- | --- |
-| `PORT` | yo‘q | `8787` | publish server porti |
-| `TELEGRAM_BOT_TOKEN` | **ha** | `123456:ABC...` | BotFather tokeni |
+| `PORT` | yo‘q | `8787` | API va publish server porti |
+| `DATABASE_URL` | yo‘q | `postgresql://...neon.tech/neondb?sslmode=require` | Neon reels bazasi; bo‘sh bo‘lsa demo |
+| `POSTGRES_URL` | yo‘q | — | Neon/Vercel integratsiyasi beradigan muqobil nom |
+| `STUDIO_KEY` | yo‘q | uzun tasodifiy matn | `POST /api/reels` uchun `X-Studio-Key` |
+| `WRITE_LIMIT_PER_MIN` | yo‘q | `60` | bir IP uchun yozuv amallari chegarasi |
+| `TELEGRAM_BOT_TOKEN` | yo‘q | `123456:ABC...` | BotFather tokeni (publish uchun) |
 | `TELEGRAM_CHANNEL_ID` | yo‘q | `@wandoratour` | standart kanal |
 | `ALLOWED_ORIGIN` | yo‘q | `https://wandoratour.uz` | CORS origin (`*` — lokal) |
 | `ENV_FILE` | yo‘q | `.env.production` | boshqa env faylini o‘qish |
@@ -256,9 +289,8 @@ Bular hozir kodda **yo‘q** — real backendga o‘tishda kerak bo‘ladi:
 
 | Nomi | Qayerda | Vazifa |
 | --- | --- | --- |
-| `VITE_API_URL` | brauzer | REST/GraphQL backend manzili |
 | `VITE_SITE_URL` | brauzer | kanonik domen (share/OG linklar) |
-| `DATABASE_URL` | server | akkaunt, ariza, postlar bazasi |
+| `DATABASE_URL` (akkauntlar) | server | hozircha faqat reels jadvallari uchun ishlatiladi |
 | `SESSION_SECRET` | server | httpOnly sessiya imzosi |
 | `SMS_API_KEY`, `SMS_SENDER` | server | haqiqiy OTP yuborish |
 | `S3_*` / `UPLOAD_*` | server | rasm yuklash |
@@ -301,8 +333,9 @@ VITE_TELEGRAM_ENDPOINT=https://api.wandoratour.uz/api/publish npm run build
 1. `npm run build` → `dist/` ni statik hostingga (Netlify/Vercel/CDN) yuklang.
 2. SPA fallback: `public/_redirects` (`/* /index.html 200`) yoki Vercel rewrite.
 3. `admin.wandoratour.uz` ni **o‘sha** `dist/` ga ulang (alohida build yo‘q).
-4. `server/publish.mjs` ni Node xizmatiga qo‘ying (HTTPS, `ALLOWED_ORIGIN` —
-   sayt domeni, token — hosting secret’i).
+4. `server/api.mjs` ni Node xizmatiga qo‘ying (HTTPS, `ALLOWED_ORIGIN` — sayt
+   domeni, `DATABASE_URL` va token — hosting secret’i). Reels boshqa domenda
+   bo‘lsa, build vaqtida `VITE_API_URL` bering va CORS’ni shu domenga sozlang.
 5. Har muhit uchun alohida `.env`; build vaqtidagi `VITE_*` ni CI secret’idan
    bering.
 

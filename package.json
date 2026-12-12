@@ -7,11 +7,14 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "publish": "node server/publish.mjs"
+    "publish": "node server/publish.mjs",
+    "api": "node server/api.mjs",
+    "db:seed": "node server/seed.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.1.1",
     "lucide-react": "^0.469.0",
+    "pg": "^8.23.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.0"
