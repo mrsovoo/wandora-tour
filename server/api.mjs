@@ -40,6 +40,7 @@ import {
   ingestStorageHint,
   ensureWebhook,
   botInfo,
+  botEvents,
   webhookSecret,
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath } from "./media.mjs";
@@ -436,10 +437,13 @@ async function route(req, res, url) {
         operators = null;
       }
     }
+    const events = databaseConfigured() ? await botEvents(5) : [];
     return json(res, 200, {
       ok: true,
       ...info,
       operators,
+      events,
+      lastEvent: events[0] || null,
       webhookUrlExpected: `${requestOrigin(req)}/api/telegram`,
     });
   }
@@ -519,6 +523,7 @@ async function route(req, res, url) {
     if (!databaseConfigured()) {
       return json(res, 200, { ok: true, ignored: "database_not_configured" });
     }
+    await ensureSchema();
     const update = await readJson(req);
     try {
       const result = await handleTelegramUpdate(update);
