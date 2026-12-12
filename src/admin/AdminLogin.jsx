@@ -1,24 +1,24 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
 import Logo from "../components/Logo";
-import { DEMO_ADMIN, useApp } from "../store/AppContext";
+import { DEFAULT_ADMIN, useApp } from "../store/AppContext";
 
 export default function AdminLogin() {
   const { loginAdmin } = useApp();
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [visible, setVisible] = useState(false);
 
   function submit(event) {
     event.preventDefault();
-    const result = loginAdmin(email, password);
+    const result = loginAdmin(login, password);
     if (!result.ok) setError(result.error);
   }
 
   function fillDemo() {
-    setEmail(DEMO_ADMIN.email);
-    setPassword(DEMO_ADMIN.password);
+    setLogin(DEFAULT_ADMIN.login);
+    setPassword(DEFAULT_ADMIN.password);
     setError("");
   }
 
@@ -53,19 +53,20 @@ export default function AdminLogin() {
         >
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-mute">
-              Email
+              Login
             </span>
             <span className="mt-2 flex h-12 items-center gap-2.5 rounded-[14px] border border-black/[0.08] px-3.5 transition focus-within:border-brand/50 focus-within:ring-4 focus-within:ring-brand/10">
               <Mail size={15} className="text-ink-mute" />
               <input
-                value={email}
+                value={login}
                 onChange={(event) => {
-                  setEmail(event.target.value);
+                  setLogin(event.target.value);
                   setError("");
                 }}
-                type="email"
+                type="text"
+                autoCapitalize="none"
                 autoComplete="username"
-                placeholder="admin@wandoratour.uz"
+                placeholder="demo"
                 className="h-full w-full bg-transparent text-[13px] font-medium outline-none placeholder:text-ink-mute/70"
               />
             </span>
@@ -117,7 +118,8 @@ export default function AdminLogin() {
         </form>
 
         <div className="mt-4 rounded-[16px] border border-dashed border-brand/25 bg-brand-50/60 px-4 py-3 text-[10.5px] leading-relaxed text-brand-800">
-          <b className="font-bold">Demo:</b> {DEMO_ADMIN.email} · {DEMO_ADMIN.password}
+          <b className="font-bold">Boshlang‘ich:</b> {DEFAULT_ADMIN.login} · {DEFAULT_ADMIN.password}
+            <span className="block text-brand-800/80">Login va parolni panel ichida — Sozlamalar → «Admin hisobi» — o‘zgartirasiz.</span>
           <span className="mt-1 block text-brand-800/70">
             Ishlab chiqarishda bu ekran haqiqiy API + 2FA bilan almashtiriladi.
           </span>

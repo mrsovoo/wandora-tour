@@ -134,11 +134,11 @@ app checks `window.location.hostname` at startup and renders the admin shell for
 any host that starts with `admin.`. Opening `/admin` on the root domain works as
 a shortcut for local previews.
 
-Demo credentials:
+Boshlang‘ich kirish (panel ichida — **Sozlamalar → Admin hisobi** — o‘zgartiriladi):
 
 ```
-email:  admin@wandoratour.uz
-password: wandora2026
+login:    demo
+password: demo
 ```
 
 The panel has five sections:
