@@ -398,7 +398,17 @@ async function route(req, res, url) {
   }
 
   // ── Admin: terminal kerak bo‘lmagan xizmat amallari ─────────────────────
-  if (path === "/api/admin/status" && method === "GET") {
+  // Diagnostika: yo‘l va segmentlar soni (routing tekshiruvi uchun).
+  if (path.startsWith("/api/probe") && method === "GET") {
+    return json(res, 200, {
+      ok: true,
+      path,
+      segments: path.split("/").filter(Boolean).length,
+    });
+  }
+
+  // `/api/status` — qisqa alias (ba'zi hostinglar `/api/admin/*` ni bloklaydi).
+  if ((path === "/api/admin/status" || path === "/api/status") && method === "GET") {
     let counts = null;
     let countsError = null;
     if (databaseConfigured()) {
@@ -423,7 +433,10 @@ async function route(req, res, url) {
     });
   }
 
-  if (path === "/api/admin/reset" && method === "POST") {
+  if (
+    (path === "/api/admin/reset" || path === "/api/setup/reset" || path === "/api/reset") &&
+    method === "POST"
+  ) {
     if (!databaseConfigured()) {
       return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
     }
@@ -436,7 +449,12 @@ async function route(req, res, url) {
     return json(res, 200, { ok: true, ...result });
   }
 
-  if (path === "/api/admin/webhook" && method === "POST") {
+  if (
+    (path === "/api/admin/webhook" ||
+      path === "/api/setup/webhook" ||
+      path === "/api/connect") &&
+    method === "POST"
+  ) {
     if (!ingestConfigured()) {
       return json(res, 503, { ok: false, error: "telegram_not_configured" });
     }
