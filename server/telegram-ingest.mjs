@@ -96,8 +96,8 @@ export function ingestStorageHint() {
 
 export function webhookUrlHint() {
   return process.env.PUBLIC_API_URL
-    ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram/webhook`
-    : "https://api.sizning-domen.uz/api/telegram/webhook";
+    ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram`
+    : "https://api.sizning-domen.uz/api/telegram";
 }
 
 /**

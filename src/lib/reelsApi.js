@@ -86,14 +86,14 @@ export async function fetchReels() {
 }
 
 export async function setReelLike(id, liked) {
-  return call(`/reels/${encodeURIComponent(id)}/like`, {
+  return call("/like", {
     method: "POST",
-    body: JSON.stringify({ sessionId: sessionId(), liked }),
+    body: JSON.stringify({ id, sessionId: sessionId(), liked }),
   });
 }
 
 export async function fetchComments(id) {
-  const data = await call(`/reels/${encodeURIComponent(id)}/comments`);
+  const data = await call(`/comments?id=${encodeURIComponent(id)}`);
   return {
     comments: data.comments || [],
     commentCount: data.commentCount ?? data.comments?.length ?? 0,
@@ -101,15 +101,15 @@ export async function fetchComments(id) {
 }
 
 export async function addComment(id, { name, text }) {
-  return call(`/reels/${encodeURIComponent(id)}/comments`, {
+  return call("/comments", {
     method: "POST",
-    body: JSON.stringify({ name, text, sessionId: sessionId() }),
+    body: JSON.stringify({ id, name, text, sessionId: sessionId() }),
   });
 }
 
 /** Admin: reelsni o‘chirish (klip, layk va izohlar bilan). */
 export async function deleteReel(id) {
-  return call(`/reels/${encodeURIComponent(id)}`, { method: "DELETE" });
+  return call(`/reel?id=${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 /** Studio: publish a reel. Counters start at 0 — they come from real actions. */
@@ -133,7 +133,7 @@ export async function createOperator(operator) {
 }
 
 export async function deleteOperator(id) {
-  return call(`/operators/${encodeURIComponent(id)}`, { method: "DELETE" });
+  return call(`/operator?id=${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 /** Admin: tizim holati — baza, bot, Blob va webhook bir joyda. */
