@@ -154,10 +154,52 @@ function helpText() {
 }
 
 /**
+ * Hodisani bazaga yozadi — bot haqiqatan xabar qabul qilganini tekshirish uchun.
+ * Xato bo‘lsa jim o‘tadi: jurnal hech qachon ingest’ni buzmasligi kerak.
+ */
+async function logEvent(message, result = {}) {
+  try {
+    await query(
+      `insert into bot_events (kind, status, chat_id, chat_title)
+       values ($1, $2, $3, $4)`,
+      [
+        message?.channel_post ? "channel_post" : message?.message ? "message" : "other",
+        String(result?.reel ? "reel_created" : result?.ignored || "handled").slice(0, 60),
+        message?.chat?.id ? String(message.chat.id) : null,
+        String(message?.chat?.title || message?.chat?.username || "").slice(0, 120) || null,
+      ]
+    );
+  } catch (error) {
+    console.warn("[telegram-ingest] logEvent:", error.message || error);
+  }
+}
+
+/** Oxirgi bot hodisalari (`/api/bot` uchun). */
+export async function botEvents(limit = 5) {
+  try {
+    const { rows } = await query(
+      `select kind, status, chat_id, chat_title, created_at
+         from bot_events order by created_at desc limit $1`,
+      [Math.min(Math.max(Number(limit) || 5, 1), 50)]
+    );
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Telegram update’ini qayta ishlaydi.
  * @returns {Promise<{ok:boolean, ignored?:string, reel?:object}>}
  */
 export async function handleTelegramUpdate(update = {}) {
+  const message = update.channel_post || update.message;
+  const result = await processUpdate(update);
+  if (message) await logEvent(message, result);
+  return result;
+}
+
+async function processUpdate(update = {}) {
   const message = update.channel_post || update.message;
   if (!message) return { ok: true, ignored: "no_message" };
 

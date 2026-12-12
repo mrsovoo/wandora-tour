@@ -69,3 +69,15 @@ create table if not exists reel_comments (
 
 create index if not exists reel_comments_reel_idx
   on reel_comments (reel_id, created_at);
+
+-- Bot hodisalari: webhook haqiqatan xabar qabul qilganini ko'rish uchun.
+create table if not exists bot_events (
+  id          bigserial primary key,
+  kind        text not null default '',
+  status      text not null default '',
+  chat_id     text,
+  chat_title  text,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists bot_events_created_idx on bot_events (created_at desc);

@@ -268,6 +268,10 @@ operator kanali → Telegram webhook → POST /api/telegram
 - **Ro‘yxatdan o‘tgan kanallar.** Noma’lum kanaldan kelgan post e’tiborsiz
   qoldiriladi (`ignored: operator_not_registered`) va Telegram’ga 200 qaytadi.
 - **Dublikat yo‘q.** `(operator_id, telegram_message_id)` unikal indeks.
+- **Jurnal.** Har bir webhook hodisasi `bot_events` jadvaliga yoziladi
+  (`kind`, `status`, `chat_id`). `GET /api/bot` oxirgi 5 tasini `events`/
+  `lastEvent` sifatida qaytaradi — bot xabar qabul qilganini shu yerdan
+  ko‘rish mumkin (Vercel loglarini ochish shart emas).
 - **Xavfsizlik.** `X-Telegram-Bot-Api-Secret-Token` `TELEGRAM_WEBHOOK_SECRET`
   bilan solishtiriladi; mos kelmasa 401. Webhook butunlay o‘chirilgan bo‘lsa 503.
 - **Media.** Video `MEDIA_DIR` (sukut `media/reels`) ga tushadi va
