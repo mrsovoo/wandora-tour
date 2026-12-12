@@ -6,7 +6,33 @@
  * only needed when the API lives on another host.
  */
 const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const MEDIA_BASE = (import.meta.env.VITE_MEDIA_URL || import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const SESSION_KEY = "wandora:session-id";
+const STUDIO_KEY = "wandora:studio-key";
+
+/** Operator videolari API’dan keladi: `/media/reels/...`. */
+export function mediaUrl(path) {
+  if (!path || typeof path !== "string") return null;
+  if (!path.startsWith("/media/") || !MEDIA_BASE) return path;
+  return `${MEDIA_BASE}${path}`;
+}
+
+export function studioKey() {
+  try {
+    return localStorage.getItem(STUDIO_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveStudioKey(value) {
+  try {
+    if (value) localStorage.setItem(STUDIO_KEY, value);
+    else localStorage.removeItem(STUDIO_KEY);
+  } catch {
+    /* private mode */
+  }
+}
 
 export function sessionId() {
   try {
@@ -22,11 +48,13 @@ export function sessionId() {
 }
 
 async function call(path, options = {}) {
+  const key = studioKey();
   const response = await fetch(`${BASE}/api${path}`, {
     ...options,
     headers: {
       "content-type": "application/json",
       "x-session-id": sessionId(),
+      ...(key ? { "x-studio-key": key } : {}),
       ...(options.headers || {}),
     },
   });
@@ -85,4 +113,20 @@ export async function publishReel(reel) {
     method: "POST",
     body: JSON.stringify(reel),
   });
+}
+
+
+export async function fetchOperators() {
+  return call("/operators");
+}
+
+export async function createOperator(operator) {
+  return call("/operators", {
+    method: "POST",
+    body: JSON.stringify(operator),
+  });
+}
+
+export async function deleteOperator(id) {
+  return call(`/operators/${encodeURIComponent(id)}`, { method: "DELETE" });
 }

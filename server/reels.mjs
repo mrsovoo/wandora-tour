@@ -6,7 +6,10 @@ import { query } from "./db.mjs";
 
 const REEL_FIELDS = `
   r.id, r.slug, r.title, r.caption, r.image, r.video, r.position,
-  r.author, r.place, r.duration, r.created_at,
+  r.author, r.place, r.duration, r.created_at, r.source, r.channel_handle,
+  o.id as operator_id, o.name as operator_name, o.slug as operator_slug,
+  o.channel as operator_channel, o.site as operator_site,
+  o.verified as operator_verified,
   (select count(*)::int from reel_likes l where l.reel_id = r.id) as likes,
   (select count(*)::int from reel_comments c where c.reel_id = r.id) as comment_count,
   exists (
@@ -15,13 +18,15 @@ const REEL_FIELDS = `
   ) as liked
 `;
 
+const REEL_FROM = `from reels r left join operators o on o.id = r.operator_id`;
+
 export function mapReel(row) {
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
     caption: row.caption || "",
-    image: row.image,
+    image: row.image || null,
     video: row.video || null,
     position: row.position || "50% 50%",
     author: row.author,
@@ -31,13 +36,26 @@ export function mapReel(row) {
     commentCount: Number(row.comment_count || 0),
     liked: Boolean(row.liked),
     createdAt: row.created_at,
+    source: row.source || "manual",
+    authorChannel: row.operator_channel || row.channel_handle || null,
+    authorVerified: Boolean(row.operator_verified),
+    operator: row.operator_id
+      ? {
+          id: row.operator_id,
+          name: row.operator_name,
+          slug: row.operator_slug,
+          channel: row.operator_channel,
+          site: row.operator_site || null,
+          verified: Boolean(row.operator_verified),
+        }
+      : null,
   };
 }
 
 export async function listReels(sessionId = "") {
   const { rows } = await query(
     `select ${REEL_FIELDS}
-       from reels r
+       ${REEL_FROM}
       where r.visibility = 'public'
       order by r.created_at desc, r.id
       limit 100`,
@@ -48,7 +66,7 @@ export async function listReels(sessionId = "") {
 
 export async function getReel(id, sessionId = "") {
   const { rows } = await query(
-    `select ${REEL_FIELDS} from reels r where r.id = $2 limit 1`,
+    `select ${REEL_FIELDS} ${REEL_FROM} where r.id = $2 limit 1`,
     [sessionId, id]
   );
   return rows[0] ? mapReel(rows[0]) : null;
@@ -151,8 +169,8 @@ export async function createReel(input = {}) {
     `reel-${slug}-${Date.now().toString(36)}`;
 
   const { rows } = await query(
-    `insert into reels (id, slug, title, caption, image, video, position, author, place, duration)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    `insert into reels (id, slug, title, caption, image, video, position, author, place, duration, operator_id, source)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'studio')
      on conflict (id) do nothing
      returning id`,
     [
@@ -166,6 +184,7 @@ export async function createReel(input = {}) {
       author,
       String(input.place || "").slice(0, 80),
       String(input.duration || "").slice(0, 12),
+      input.operatorId || null,
     ]
   );
 

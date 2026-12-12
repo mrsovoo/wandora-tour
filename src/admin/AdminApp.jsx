@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   Newspaper,
+  Radio,
   Settings2,
   Users,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import { useApp } from "../store/AppContext";
 import AdminLogin from "./AdminLogin";
 import Applications from "./Applications";
 import Dashboard from "./Dashboard";
+import OperatorsSection from "./OperatorsSection";
 import SettingsSection from "./SettingsSection";
 import UsersSection from "./UsersSection";
 
@@ -22,6 +24,7 @@ const tabs = [
   { key: "dashboard", label: "Boshqaruv", short: "Bosh", icon: LayoutDashboard },
   { key: "applications", label: "Arizalar", short: "Arizalar", icon: ClipboardList },
   { key: "posts", label: "Postlar", short: "Postlar", icon: Newspaper },
+  { key: "operators", label: "Operatorlar", short: "Operator", icon: Radio },
   { key: "users", label: "Mijozlar", short: "Mijozlar", icon: Users },
   { key: "settings", label: "Sozlamalar", short: "Sozlama", icon: Settings2 },
 ];
@@ -150,13 +153,14 @@ export default function AdminApp() {
               </div>
             </div>
           )}
+          {tab === "operators" && <OperatorsSection />}
           {tab === "users" && <UsersSection />}
           {tab === "settings" && <SettingsSection />}
         </main>
 
         {/* Mobile bottom nav */}
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-          <div className="grid grid-cols-5">
+          <div className="grid grid-cols-6">
             {tabs.map((item) => {
               const Icon = item.icon;
               const isActive = tab === item.key;

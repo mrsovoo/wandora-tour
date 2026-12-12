@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "publish": "node server/publish.mjs",
     "api": "node server/api.mjs",
-    "db:seed": "node server/seed.mjs"
+    "db:seed": "node server/seed.mjs",
+    "telegram:webhook": "node server/set-webhook.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.1.1",

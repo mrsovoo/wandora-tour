@@ -13,6 +13,8 @@
  * Neon: DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require
  */
 import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
 import { loadEnv } from "./env.mjs";
 import { databaseConfigured, query } from "./db.mjs";
 import { telegramConfigured, publishToTelegram } from "./telegram.mjs";
@@ -23,10 +25,18 @@ import {
   addComment,
   createReel,
 } from "./reels.mjs";
+import {
+  listOperators,
+  createOperator,
+  removeOperator,
+} from "./operators.mjs";
+import { handleTelegramUpdate, ingestConfigured } from "./telegram-ingest.mjs";
 
 loadEnv();
 
 const PORT = Number(process.env.PORT || 8787);
+const MEDIA_ROOT = path.resolve(process.cwd(), process.env.MEDIA_DIR || "media/reels");
+const MEDIA_PREFIX = (process.env.MEDIA_URL_PATH || "/media/reels").replace(/\/+$/, "");
 const ORIGIN = process.env.ALLOWED_ORIGIN || "*";
 const STUDIO_KEY = process.env.STUDIO_KEY || "";
 const BODY_LIMIT = 32 * 1024;
@@ -99,6 +109,61 @@ function sessionFrom(req, url) {
   return clean.length >= 6 ? clean : "";
 }
 
+const MEDIA_TYPES = {
+  ".mp4": "video/mp4",
+  ".m4v": "video/mp4",
+  ".mov": "video/quicktime",
+  ".webm": "video/webm",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+};
+
+/** Operator videolari: Range so‘rovlari bilan (Safari ham ijro etadi). */
+function serveMedia(req, res, name) {
+  const safe = /^[a-z0-9._-]+$/i.test(name) && !name.includes("..");
+  if (!safe) return json(res, 404, { ok: false, error: "not_found" });
+
+  const file = path.join(MEDIA_ROOT, name);
+  let stat;
+  try {
+    stat = fs.statSync(file);
+  } catch {
+    return json(res, 404, { ok: false, error: "not_found" });
+  }
+
+  const type = MEDIA_TYPES[path.extname(name).toLowerCase()] || "application/octet-stream";
+  const headers = {
+    "Content-Type": type,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "Access-Control-Allow-Origin": ORIGIN,
+  };
+
+  const range = req.headers.range;
+  if (range) {
+    const [rawStart, rawEnd] = String(range).replace("bytes=", "").split("-");
+    const start = Math.max(0, Number(rawStart) || 0);
+    const end = Math.min(
+      rawEnd ? Number(rawEnd) : stat.size - 1,
+      stat.size - 1
+    );
+    if (start > end) {
+      res.writeHead(416, { "Content-Range": `bytes */${stat.size}` });
+      return res.end();
+    }
+    res.writeHead(206, {
+      ...headers,
+      "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+      "Content-Length": end - start + 1,
+    });
+    return fs.createReadStream(file, { start, end }).pipe(res);
+  }
+
+  res.writeHead(200, { ...headers, "Content-Length": stat.size });
+  return fs.createReadStream(file).pipe(res);
+}
+
 function fail(res, error) {
   const status = error.status || 500;
   const code = error.code;
@@ -126,6 +191,10 @@ function text(value, max) {
 async function route(req, res, url) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const method = req.method || "GET";
+
+  if (path.startsWith(`${MEDIA_PREFIX}/`) && (method === "GET" || method === "HEAD")) {
+    return serveMedia(req, res, path.slice(MEDIA_PREFIX.length + 1));
+  }
   const isWrite = method !== "GET";
 
   if (path === "/api/health") {
@@ -133,6 +202,9 @@ async function route(req, res, url) {
       ok: true,
       database: databaseConfigured() ? "neon" : "demo",
       telegram: telegramConfigured(),
+      telegramWebhook: ingestConfigured(),
+      botUsername: process.env.TELEGRAM_BOT_USERNAME || null,
+      media: MEDIA_PREFIX,
     };
     if (databaseConfigured()) {
       try {
@@ -220,6 +292,69 @@ async function route(req, res, url) {
       sessionId: text(body.sessionId || sessionFrom(req, url), 64) || null,
     });
     return json(res, 201, { ok: true, ...result });
+  }
+
+  if (path === "/api/operators" && method === "GET") {
+    if (!databaseConfigured()) {
+      return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
+    }
+    const operators = await listOperators();
+    return json(res, 200, {
+      ok: true,
+      operators,
+      botUsername: process.env.TELEGRAM_BOT_USERNAME || null,
+      webhook: ingestConfigured(),
+      webhookUrl: process.env.PUBLIC_API_URL
+        ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram/webhook`
+        : null,
+    });
+  }
+
+  if (path === "/api/operators" && method === "POST") {
+    if (!databaseConfigured()) {
+      return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
+    }
+    if (STUDIO_KEY && req.headers["x-studio-key"] !== STUDIO_KEY) {
+      return json(res, 401, { ok: false, error: "studio_key_required" });
+    }
+    if (!throttle(req, res)) return undefined;
+    const body = await readJson(req);
+    const operator = await createOperator(body);
+    return json(res, 201, { ok: true, operator });
+  }
+
+  const operatorMatch = path.match(/^\/api\/operators\/([^/]+)$/);
+  if (operatorMatch && method === "DELETE") {
+    if (!databaseConfigured()) {
+      return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
+    }
+    if (STUDIO_KEY && req.headers["x-studio-key"] !== STUDIO_KEY) {
+      return json(res, 401, { ok: false, error: "studio_key_required" });
+    }
+    const removed = await removeOperator(decodeURIComponent(operatorMatch[1]));
+    return json(res, removed ? 200 : 404, { ok: removed });
+  }
+
+  if (path === "/api/telegram/webhook" && method === "POST") {
+    const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    if (!secret) {
+      return json(res, 503, { ok: false, error: "webhook_not_configured" });
+    }
+    if (req.headers["x-telegram-bot-api-secret-token"] !== secret) {
+      return json(res, 401, { ok: false, error: "bad_secret" });
+    }
+    if (!databaseConfigured()) {
+      return json(res, 200, { ok: true, ignored: "database_not_configured" });
+    }
+    const update = await readJson(req);
+    try {
+      const result = await handleTelegramUpdate(update);
+      return json(res, 200, result);
+    } catch (error) {
+      // Telegram 5xx javobni qayta yuboradi — bu bizga kerak.
+      console.error("[telegram-ingest]", error);
+      return json(res, 500, { ok: false, error: String(error.message || error) });
+    }
   }
 
   if (path === "/api/publish" && method === "POST") {
