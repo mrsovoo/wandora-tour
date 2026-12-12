@@ -132,6 +132,11 @@ export async function addComment(id, { name, text, sessionId = null }) {
   return { comment: created, commentCount: Number(countRows[0].count || 0) };
 }
 
+export async function deleteReel(id) {
+  const { rowCount } = await query(`delete from reels where id = $1`, [id]);
+  return rowCount > 0;
+}
+
 export async function commentCount(id) {
   const { rows } = await query(
     `select count(*)::int as count from reel_comments where reel_id = $1`,

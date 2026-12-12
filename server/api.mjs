@@ -25,6 +25,7 @@ import {
   listComments,
   addComment,
   createReel,
+  deleteReel,
 } from "./reels.mjs";
 import {
   listOperators,
@@ -35,6 +36,8 @@ import {
   handleTelegramUpdate,
   ingestConfigured,
   ingestStorage,
+  ingestStorageReady,
+  ingestStorageHint,
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath } from "./media.mjs";
 
@@ -225,6 +228,8 @@ async function route(req, res, url) {
       botUsername: process.env.TELEGRAM_BOT_USERNAME || null,
       media: MEDIA_PREFIX,
       mediaStorage: ingestStorage(),
+      mediaReady: ingestStorageReady(),
+      mediaHint: ingestStorageHint(),
     };
     if (databaseConfigured()) {
       try {
@@ -266,6 +271,18 @@ async function route(req, res, url) {
     const body = await readJson(req);
     const reel = await createReel({ ...body, sessionId: sessionFrom(req, url) });
     return json(res, 201, { ok: true, reel });
+  }
+
+  const reelMatch = path.match(/^\/api\/reels\/([^/]+)$/);
+  if (reelMatch && method === "DELETE") {
+    if (!databaseConfigured()) {
+      return json(res, 503, { ok: false, configured: false, error: "database_not_configured" });
+    }
+    if (STUDIO_KEY && req.headers["x-studio-key"] !== STUDIO_KEY) {
+      return json(res, 401, { ok: false, error: "studio_key_required" });
+    }
+    const removed = await deleteReel(decodeURIComponent(reelMatch[1]));
+    return json(res, removed ? 200 : 404, { ok: removed });
   }
 
   const likeMatch = path.match(/^\/api\/reels\/([^/]+)\/like$/);
@@ -324,6 +341,7 @@ async function route(req, res, url) {
       operators,
       botUsername: process.env.TELEGRAM_BOT_USERNAME || null,
       webhook: ingestConfigured(),
+      storage: { driver: ingestStorage(), ready: ingestStorageReady(), hint: ingestStorageHint() },
       webhookUrl: process.env.PUBLIC_API_URL
         ? `${process.env.PUBLIC_API_URL.replace(/\/+$/, "")}/api/telegram/webhook`
         : null,

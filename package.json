@@ -11,7 +11,8 @@
     "api": "node server/api.mjs",
     "db:seed": "node server/seed.mjs",
     "telegram:webhook": "node server/set-webhook.mjs",
-    "vercel:env": "node scripts/vercel-env.mjs"
+    "vercel:env": "node scripts/vercel-env.mjs",
+    "db:reset": "node server/reset.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.1.1",

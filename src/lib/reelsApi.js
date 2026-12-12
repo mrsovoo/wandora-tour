@@ -107,6 +107,11 @@ export async function addComment(id, { name, text }) {
   });
 }
 
+/** Admin: reelsni o‘chirish (klip, layk va izohlar bilan). */
+export async function deleteReel(id) {
+  return call(`/reels/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
 /** Studio: publish a reel. Counters start at 0 — they come from real actions. */
 export async function publishReel(reel) {
   return call("/reels", {

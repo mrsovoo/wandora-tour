@@ -51,21 +51,29 @@ if (entries.length === 0) {
 
 const REQUIRED = ["DATABASE_URL", "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "PUBLIC_API_URL"];
 const placeholders = entries.filter((entry) => /REPLACE_ME|CHANGE_ME|your[-_]?token/i.test(entry.value));
+const blocking = placeholders.filter((entry) => REQUIRED.includes(entry.key));
+const optional = placeholders.filter((entry) => !REQUIRED.includes(entry.key));
 const missing = REQUIRED.filter(
   (key) => !entries.some((entry) => entry.key === key && !placeholders.includes(entry))
 );
 
-if (placeholders.length) {
-  console.warn("\n⚠ To‘ldirilmagan (REPLACE_ME) qiymatlar:");
-  placeholders.forEach((entry) => console.warn(`  • ${entry.key}`));
+if (blocking.length) {
+  console.warn("\n⚠ To‘ldirilishi shart (REPLACE_ME):");
+  blocking.forEach((entry) => console.warn(`  • ${entry.key}`));
 }
 if (missing.length) {
   console.warn(`\n⚠ Majburiy, lekin bo‘sh: ${missing.join(", ")}`);
 }
+if (optional.length) {
+  console.warn(
+    "\nℹ Ixtiyoriy, hozircha o‘tkazib yuboriladi: " +
+      optional.map((entry) => entry.key).join(", ")
+  );
+}
 
 const targets = ["production", "preview", "development"];
 
-console.log(`Vercel env → ${entries.length} o‘zgaruvchi × ${targets.length} muhit`);
+console.log(`Vercel env → ${entries.filter((entry) => !placeholders.includes(entry)).length} o‘zgaruvchi × ${targets.length} muhit`);
 for (const { key, value } of entries) {
   const masked =
     value.length > 8 ? `${value.slice(0, 3)}…${value.slice(-2)} (${value.length})` : "•••";
@@ -74,15 +82,15 @@ for (const { key, value } of entries) {
 
 if (dry) {
   console.log("\n--dry: hech narsa yuborilmadi.");
-  if (placeholders.length || missing.length) {
+  if (blocking.length || missing.length) {
     console.log("  Avval yuqoridagi qiymatlarni to‘ldiring, keyin `npm run vercel:env`.");
   }
   process.exit(0);
 }
 
-if (placeholders.length || missing.length) {
+if (blocking.length || missing.length) {
   console.error(
-    "\n✗ To‘ldirilmagan qiymatlar bor — Vercel’ga hech narsa yuborilmadi.\n" +
+    "\n✗ Majburiy qiymatlar to‘ldirilmagan — Vercel’ga hech narsa yuborilmadi.\n" +
       "  REPLACE_ME larni almashtiring va qayta urinib ko‘ring (yoki `--dry` bilan tekshiring)."
   );
   process.exit(1);

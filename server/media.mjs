@@ -21,7 +21,28 @@ const TYPES = {
 };
 
 export function mediaDriver() {
+  const forced = (process.env.MEDIA_DRIVER || "").toLowerCase();
+  if (forced === "blob") return "blob";
+  if (forced === "disk") return "disk";
   return process.env.BLOB_READ_WRITE_TOKEN ? "blob" : "disk";
+}
+
+/**
+ * Video qabul qilish mumkinmi?
+ * Serverless’da (Vercel) disk doimiy emas — Blob tokeni bo‘lmasa yozilgan fayl
+ * keyingi so‘rovda yo‘q bo‘ladi. Shuning uchun bunday holatda darhol aytamiz.
+ */
+export function mediaReady() {
+  if (mediaDriver() === "blob") return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+  return !process.env.VERCEL; // Vercel’da faqat Blob ishlaydi
+}
+
+export function mediaHint() {
+  if (mediaReady()) return null;
+  if (!process.env.BLOB_READ_WRITE_TOKEN && process.env.VERCEL) {
+    return "Vercel Blob ulanmagan (BLOB_READ_WRITE_TOKEN) — kanal videolari qabul qilinmaydi.";
+  }
+  return "Video saqlash sozlanmagan.";
 }
 
 export function mediaDir() {
