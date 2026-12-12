@@ -352,6 +352,26 @@ npx vercel --prod                  # deploy
 - `VITE_*` qiymatlar build vaqtida singadi: o‘zgartirsangiz qayta deploy qiling.
 - `npm run telegram:webhook` ni deploy’dan keyin, `PUBLIC_API_URL` bilan bajaring.
 
+### Brauzerdan sozlash (terminal shart emas)
+
+Loyiha lokalda bo‘lmasa ham shu yo‘l bilan ishga tushiriladi — GitHub’ga
+push bo‘lgan har bir commit Vercel’da avtomatik deploy bo‘ladi:
+
+1. **Vercel → Settings → Environment Variables** — faqat ikkita qiymat:
+   `DATABASE_URL` (Neon, pooled) va `TELEGRAM_BOT_TOKEN`. Saqlagach
+   **Deployments → … → Redeploy**.
+2. **Sayt → /admin → Sozlamalar → «Ulanish holati»**:
+   - yashil/yashil bo‘lsa baza va bot ulangan;
+   - **«Webhook’ni ulash»** — Telegram webhook’ni shu saytga bog‘laydi;
+   - **«Bazani nolga tushirish»** — `RESET` deb yozib tasdiqlanadi (reels,
+     layklar, izohlar o‘chadi, operatorlar qoladi).
+   - Tugmalar `STUDIO_KEY` bilan himoyalangan: kalitni shu kartadagi
+     «Studiya kaliti» maydoniga kiritasiz (brauzerda saqlanadi).
+
+API’da shu amallar: `GET /api/admin/status`, `POST /api/admin/reset`
+(`{confirm:"RESET", operators?:bool}`) va `POST /api/admin/webhook`
+(`x-studio-key` sarlavhasi bilan).
+
 ## Structure
 
 ```

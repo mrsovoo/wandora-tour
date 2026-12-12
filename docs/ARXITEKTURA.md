@@ -416,6 +416,22 @@ Muhim: serverless funksiyada fayl tizimi doimiy emas, shuning uchun kanal
 videolari uchun Blob tokeni shart. Webhook’ni deploy’dan keyin
 `PUBLIC_API_URL` bilan `npm run telegram:webhook` orqali o‘rnating.
 
+**Terminalsiz yo‘l.** Repo GitHub’da, loyiha Vercel’da ulangan bo‘lsa har bir
+push avtomatik deploy bo‘ladi — lokal nusxa shart emas. Faqat `DATABASE_URL`
+va `TELEGRAM_BOT_TOKEN` Vercel dashboardida (Settings → Environment Variables)
+kiritiladi; qolgan amallar saytning o‘zida:
+
+| Amal | Manzil | Himoya |
+| --- | --- | --- |
+| Holat (baza, bot, Blob, webhook, sonlar) | `GET /api/admin/status` | ochiq (sir yo‘q) |
+| Webhook ulash | `POST /api/admin/webhook` | `x-studio-key` |
+| Bazani nolga tushirish | `POST /api/admin/reset` `{confirm:"RESET"}` | `x-studio-key` |
+
+Admin → Sozlamalar → «Ulanish holati» kartasi shu uchta yo‘lakni tugma qilib
+beradi: «Webhook’ni ulash» va «Bazani nolga tushirish» (RESET deb yozib
+tasdiqlanadi). `server/maintenance.mjs` dagi funksiyalar ham CLI
+(`db:reset`, `telegram:webhook`), ham API uchun umumiy.
+
 ## 8. Yangi sahifa qo‘shish tartibi
 
 1. `src/pages/Yangi.jsx` yarating (mavjud sahifadan shell/sectionlarni oling).

@@ -1,24 +1,129 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Check,
+  Database,
   ExternalLink,
+  KeyRound,
+  Link2,
+  Loader2,
   LogOut,
+  RefreshCcw,
   Send,
   ShieldCheck,
   Smartphone,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { useApp } from "../store/AppContext";
+import {
+  connectWebhook,
+  fetchAdminStatus,
+  resetDatabase,
+  saveStudioKey,
+  studioKey,
+} from "../lib/reelsApi";
 
 const inputClass =
   "mt-2 h-11 w-full rounded-[13px] border border-black/[0.08] bg-white px-3.5 text-[12.5px] font-medium outline-none transition focus:border-brand/50 focus:ring-4 focus:ring-brand/10 placeholder:text-ink-mute/70";
+
+function StatusRow({ label, ok, on, off }) {
+  return (
+    <div className="flex items-center gap-2 rounded-[12px] bg-shell px-3 py-2">
+      <span
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-400"}`}
+      />
+      <span className="text-[10.5px] font-semibold text-ink-soft">{label}</span>
+      <span
+        className={`ml-auto truncate text-[10px] ${ok ? "text-emerald-600" : "text-ink-mute"}`}
+        title={ok ? on : off}
+      >
+        {ok ? on : off}
+      </span>
+    </div>
+  );
+}
 
 export default function SettingsSection() {
   const { channel, setChannel, admin, logoutAdmin } = useApp();
   const [handle, setHandle] = useState(channel.handle);
   const [title, setTitle] = useState(channel.title);
   const [saved, setSaved] = useState(false);
+
+  const [status, setStatus] = useState(null);
+  const [statusError, setStatusError] = useState("");
+  const [key, setKey] = useState(studioKey());
+  const [confirmText, setConfirmText] = useState("");
+  const [busy, setBusy] = useState("");
+  const [note, setNote] = useState(null);
+
+  const loadStatus = useCallback(async () => {
+    try {
+      setStatus(await fetchAdminStatus());
+      setStatusError("");
+    } catch (error) {
+      setStatus(null);
+      setStatusError(error?.status === 503 ? "API javob bermadi" : error?.message || "Xato");
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStatus();
+  }, [loadStatus]);
+
+  function rememberKey(value) {
+    setKey(value);
+    saveStudioKey(value.trim());
+  }
+
+  async function runWebhook() {
+    setBusy("webhook");
+    setNote(null);
+    try {
+      const result = await connectWebhook();
+      setNote({ kind: "ok", text: `Webhook ulandi: ${result.description || "ok"}` });
+      await loadStatus();
+    } catch (error) {
+      setNote({
+        kind: "error",
+        text:
+          error?.status === 401
+            ? "Studiya kaliti kerak."
+            : error?.code === "telegram_not_configured"
+              ? "Serverda TELEGRAM_BOT_TOKEN yo‘q."
+              : error?.message || "Ulanmadi",
+      });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function wipe() {
+    setBusy("reset");
+    setNote(null);
+    try {
+      const result = await resetDatabase({ confirm: confirmText });
+      const a = result.after;
+      setNote({
+        kind: "ok",
+        text: `Baza nolga tushdi — reels ${a.reels}, layklar ${a.likes}, izohlar ${a.comments}.`,
+      });
+      setConfirmText("");
+      await loadStatus();
+    } catch (error) {
+      setNote({
+        kind: "error",
+        text:
+          error?.status === 401
+            ? "Studiya kaliti kerak."
+            : error?.code === "confirm_required"
+              ? "Tasdiqlash uchun RESET deb yozing."
+              : error?.message || "Tozalanmadi",
+      });
+    } finally {
+      setBusy("");
+    }
+  }
 
   function save(event) {
     event.preventDefault();
@@ -34,6 +139,135 @@ export default function SettingsSection() {
       <p className="mt-1 text-[11.5px] text-ink-mute">
         Kanal, hisob va demo rejim sozlamalari.
       </p>
+
+      <section className="mt-4 rounded-[22px] border border-black/[0.05] bg-white p-4 shadow-sm lg:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-brand-700">
+            <Database size={14} />
+          </span>
+          <div>
+            <h2 className="text-[13px] font-bold">Ulanish holati</h2>
+            <p className="text-[10px] text-ink-mute">
+              Baza, bot va saqlash — terminal kerak emas
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadStatus}
+            className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-black/10 px-3 text-[10px] font-semibold transition hover:border-brand/40 hover:text-brand"
+          >
+            <RefreshCcw size={11} /> Yangilash
+          </button>
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <StatusRow
+            label="Neon bazasi"
+            ok={status?.database}
+            off="DATABASE_URL yo‘q"
+            on="ulangan"
+          />
+          <StatusRow
+            label="Telegram bot"
+            ok={status?.telegram}
+            off="TELEGRAM_BOT_TOKEN yo‘q"
+            on="token bor"
+          />
+          <StatusRow
+            label="Webhook"
+            ok={status?.webhook}
+            off="ulanmagan"
+            on="tayyor"
+          />
+          <StatusRow
+            label="Video saqlash"
+            ok={status?.storage?.ready}
+            off={status?.storage?.hint || "Blob yo‘q"}
+            on={status?.storage?.driver === "blob" ? "Vercel Blob" : "disk"}
+          />
+        </div>
+
+        {status?.counts ? (
+          <p className="mt-2.5 rounded-[12px] bg-shell px-3 py-2 text-[10.5px] font-medium text-ink-soft">
+            reels: {status.counts.reels} · layklar: {status.counts.likes} · izohlar:{" "}
+            {status.counts.comments} · operatorlar: {status.counts.operators}
+          </p>
+        ) : null}
+
+        {status?.studioKeyRequired ? (
+          <label className="mt-3 block">
+            <span className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              <KeyRound size={10} /> Studiya kaliti
+            </span>
+            <div className="flex gap-2">
+              <input
+                type="password"
+                value={key}
+                onChange={(event) => rememberKey(event.target.value)}
+                placeholder="STUDIO_KEY"
+                className={inputClass}
+              />
+            </div>
+          </label>
+        ) : null}
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={runWebhook}
+            disabled={busy === "webhook" || !status?.telegram}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[10.5px] font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy === "webhook" ? <Loader2 size={12} className="animate-spin" /> : <Link2 size={12} />}
+            Webhook’ni ulash
+          </button>
+          <span className="text-[10px] text-ink-mute">
+            {status?.webhookUrl || "manzil noma’lum"}
+          </span>
+        </div>
+
+        <div className="mt-3 rounded-[14px] border border-red-100 bg-red-50/60 p-3">
+          <p className="text-[10.5px] font-semibold text-red-600">Bazani nolga tushirish</p>
+          <p className="mt-1 text-[10px] leading-relaxed text-red-500/90">
+            Barcha reels, layklar va izohlar o‘chadi. Operatorlar saqlanadi. Tasdiqlash uchun{" "}
+            <b>RESET</b> deb yozing.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              value={confirmText}
+              onChange={(event) => setConfirmText(event.target.value)}
+              placeholder="RESET"
+              className="h-9 w-[120px] rounded-[11px] border border-red-200 bg-white px-3 text-[11px] font-semibold uppercase tracking-wider outline-none focus:border-red-400"
+            />
+            <button
+              type="button"
+              onClick={wipe}
+              disabled={busy === "reset" || confirmText.trim().toUpperCase() !== "RESET"}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-red-500 px-4 text-[10.5px] font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busy === "reset" ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+              Tozalash
+            </button>
+          </div>
+        </div>
+
+        {note ? (
+          <p
+            className={`mt-2.5 rounded-[12px] px-3 py-2 text-[10.5px] font-medium ${
+              note.kind === "ok"
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-red-50 text-red-600"
+            }`}
+          >
+            {note.text}
+          </p>
+        ) : null}
+        {statusError ? (
+          <p className="mt-2.5 rounded-[12px] bg-amber-50 px-3 py-2 text-[10.5px] font-medium text-amber-700">
+            {statusError}
+          </p>
+        ) : null}
+      </section>
 
       <section className="mt-4 rounded-[22px] border border-black/[0.05] bg-white p-4 shadow-sm lg:p-5">
         <div className="flex items-center gap-2">
