@@ -42,6 +42,7 @@ import {
   botInfo,
   botIdentity,
   botEvents,
+  adminIds,
   webhookSecret,
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath, mediaMeta, mediaChunk } from "./media.mjs";
@@ -513,6 +514,7 @@ async function route(req, res, url) {
       ok: true,
       ...info,
       operators,
+      admins: adminIds().length,
       events,
       lastEvent: events[0] || null,
       webhookUrlExpected: `${requestOrigin(req)}/api/telegram`,

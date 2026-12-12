@@ -56,6 +56,37 @@ function resolveChannelHandle(message = {}) {
   return raw ? `@${raw}` : null;
 }
 
+/**
+ * Botga yuklash huquqi bor Telegram akkauntlar (`TELEGRAM_ADMIN_IDS`,
+ * vergul yoki bo'sh joy bilan ajratilgan raqamlar). Ro'yxat bo'sh bo'lsa
+ * cheklov qo'llanmaydi (lokal ishlab chiqish uchun).
+ */
+export function adminIds() {
+  return String(process.env.TELEGRAM_ADMIN_IDS || "")
+    .split(/[,\s]+/)
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+/** true — ruxsat, false — yo'q, null — ro'yxat sozlanmagan. */
+function adminAllowed(userId) {
+  const ids = adminIds();
+  if (!ids.length) return null;
+  return ids.includes(String(userId ?? ""));
+}
+
+/** Begona odamga ko'rsatiladigan qisqa matn (admin yo'riqnomasi emas). */
+function guestText() {
+  return [
+    "<b>Wandora Tour</b>",
+    "",
+    "Bu bot sayt uchun operator kontenti qabul qiladi.",
+    "Yuklash huquqi faqat operatorlarga beriladi.",
+    "",
+    `Sayt: ${SITE_URL()}`,
+  ].join("\n");
+}
+
 function firstLine(text, fallback, max = 80) {
   const line = String(text || "")
     .split(/\r?\n/)
@@ -253,6 +284,20 @@ async function processUpdate(update = {}) {
   const video = pickVideo(message);
   const photo = video ? null : pickPhoto(message);
   const isPrivate = message.chat?.type === "private";
+
+  // Shaxsiy chatda faqat ruxsat etilgan akkauntlar yuklay oladi: begona odam
+  // /start bossa ham, video/rasm tashlasa ham saytga hech narsa tushmaydi.
+  if (isPrivate && adminAllowed(message.from?.id ?? message.chat?.id) === false) {
+    await replyTo(message.chat?.id, guestText());
+    return {
+      ok: true,
+      ignored: "not_admin",
+      user: {
+        id: message.from?.id ? String(message.from.id) : null,
+        username: message.from?.username || null,
+      },
+    };
+  }
 
   if (!video && !photo) {
     // Shaxsiy chatda /start, /help yoki oddiy matn — yordam xabari.

@@ -349,6 +349,8 @@ npx vercel --prod                  # deploy
   rasmlar bazadagi `media_blobs` jadvalida saqlanadi va `/api/media?id=...`
   orqali Range bilan beriladi. `BLOB_READ_WRITE_TOKEN` bo‘lsa, fayllar
   avtomatik Vercel Blob’ga ketadi; lokarda esa disk (`MEDIA_DIR`) ishlatiladi.
+- `TELEGRAM_ADMIN_IDS` — botga video/rasm yuklay oladigan Telegram akkauntlar
+  (vergul bilan user id). Bo‘sh bo‘lsa cheklov yo‘q; prodda to‘ldiring.
 - `VITE_*` qiymatlar build vaqtida singadi: o‘zgartirsangiz qayta deploy qiling.
 - `npm run telegram:webhook` ni deploy’dan keyin, `PUBLIC_API_URL` bilan bajaring.
 
