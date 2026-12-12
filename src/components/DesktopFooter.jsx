@@ -22,7 +22,6 @@ const columns = [
       { label: "Mahalliy gidlar", to: "/#about" },
       { label: "Karyera", to: "/#about" },
       { label: "Yangiliklar", to: "/news" },
-      { label: "Kontent studiyasi", to: "/studio" },
     ],
   },
   {

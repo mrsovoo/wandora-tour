@@ -12,8 +12,6 @@ import {
   Heart,
   LogOut,
   MapPin,
-  PenLine,
-  Send,
   ShieldCheck,
   Sparkles,
   Users,
@@ -284,26 +282,6 @@ function SupportCard() {
   );
 }
 
-function StudioLink() {
-  return (
-    <Link
-      to="/studio"
-      className="flex items-center gap-3 rounded-[22px] bg-ink p-4 text-white"
-    >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand">
-        <PenLine size={16} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[12px] font-bold">Kontent studiyasi</span>
-        <span className="block text-[10px] text-white/55">
-          Post yozing — sayt va Telegram kanalga chiqadi
-        </span>
-      </span>
-      <Send size={15} className="shrink-0 text-white/70" />
-    </Link>
-  );
-}
-
 export default function Profile() {
   usePageTitle("Kabinet");
   const { user, logout, count, applications, reviews } = useApp();
@@ -434,7 +412,6 @@ export default function Profile() {
 
           <div className="mt-4 space-y-3">
             <SupportCard />
-            <StudioLink />
           </div>
 
           <p className="mt-7 text-center text-[10px] text-ink-mute">
@@ -587,8 +564,7 @@ export default function Profile() {
               )}
 
               <SupportCard />
-              <StudioLink />
-            </aside>
+              </aside>
           </div>
         </div>
       </div>

@@ -64,7 +64,7 @@ bilan ishlaydi — server umuman shart emas.
 │  │  └─ status.js           # status nomlari/ranglari
 │  │
 │  ├─ components/            # qayta ishlatiladigan UI
-│  │  ├─ DesktopHeader.jsx, DesktopFooter.jsx, MobileMenu.jsx
+│  │  ├─ DesktopHeader.jsx, DesktopFooter.jsx
 │  │  ├─ BottomTabBar.jsx, MobileSearchBar.jsx
 │  │  ├─ DestinationCard.jsx, TourCard.jsx, PostCard.jsx
 │  │  ├─ BookingSheet.jsx    # ariza formasi (sheet)
@@ -440,7 +440,7 @@ tasdiqlanadi). `server/maintenance.mjs` dagi funksiyalar ham CLI
 1. `src/pages/Yangi.jsx` yarating (mavjud sahifadan shell/sectionlarni oling).
 2. `src/App.jsx` ga `<Route path="/yangi" ... />` qo‘shing.
 3. `usePageTitle("Yangi")` bilan tab sarlavhasini bering.
-4. Navigatsiya: `DesktopHeader`, `MobileMenu`, `BottomTabBar` (kerak bo‘lsa).
+4. Navigatsiya: `DesktopHeader` (lg+), mobil sarlavha (logo + «Kirish») va `BottomTabBar`.
 5. Ma’lumot kerak bo‘lsa — `data/` yoki `AppContext`; to‘g‘ridan-to‘g‘ri
    `localStorage` ga murojaat qilmang.
 6. Mobil (≤1024px) va desktop ko‘rinishini alohida tekshiring.

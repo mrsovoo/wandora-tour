@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Leaf, MapPin, Menu, PenLine, Search, Star, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Leaf, MapPin, Search, Star, Users } from "lucide-react";
 import DestinationCard from "../components/DestinationCard";
 import usePageTitle from "../hooks/usePageTitle";
 import FilterChips from "../components/FilterChips";
+import Logo from "../components/Logo";
 import FiltersSheet from "../components/FiltersSheet";
 import MobileSearchBar from "../components/MobileSearchBar";
-import MobileMenu from "../components/MobileMenu";
 import SmartImage from "../components/SmartImage";
 import TourCard from "../components/TourCard";
 import PostCard from "../components/PostCard";
@@ -137,7 +137,6 @@ function MobileHome({ feed }) {
   usePageTitle();
   const navigate = useNavigate();
   const { posts, user } = useApp();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [region, setRegion] = useState("Osiyo");
   const [sort, setSort] = useState("Tavsiya etilgan");
   const [query, setQuery] = useState("");
@@ -153,48 +152,40 @@ function MobileHome({ feed }) {
   return (
     <div className="lg:hidden">
       <div className="mx-auto w-full max-w-[480px] px-5 sm:max-w-[640px] md:max-w-[760px] pt-[max(26px,env(safe-area-inset-top))]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-[25px] font-bold leading-none tracking-[-0.04em]">
-              {user ? `Salom, ${user.name.split(" ")[0]}` : "Xush kelibsiz"}
-            </h1>
-            <p className="mt-2 text-[12.5px] font-medium text-ink-mute">
-              {user ? "Keyingi safaringiz shu yerda boshlanadi" : "Keyingi safaringizni birga tanlaymiz"}
-            </p>
-          </div>
-          <div className="mt-0.5 flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label="Menyuni ochish"
-              className="grid h-[46px] w-[46px] place-items-center rounded-full bg-white text-ink ring-1 ring-black/[0.06] transition active:scale-95"
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/" aria-label="Wandora Tour" className="min-w-0 shrink">
+            <Logo imgClassName="h-[30px]" />
+          </Link>
+          {user ? (
+            <Link
+              to="/profile"
+              aria-label="Profilingiz"
+              className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full bg-brand text-[13px] font-bold text-white ring-1 ring-black/[0.04]"
             >
-              <Menu size={18} />
-            </button>
-            {user ? (
-              <Link
-                to="/profile"
-                aria-label="Profilingiz"
-                className="grid h-[52px] w-[52px] place-items-center rounded-full bg-brand text-[15px] font-bold text-white ring-1 ring-black/[0.04]"
-              >
-                {user.name
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((part) => part[0]?.toUpperCase())
-                  .join("")}
-              </Link>
-            ) : (
-              <Link
-                to="/kirish"
-                className="flex h-[46px] items-center rounded-full bg-ink px-4 text-[11px] font-semibold text-white"
-              >
-                Kirish
-              </Link>
-            )}
-          </div>
+              {user.name
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((part) => part[0]?.toUpperCase())
+                .join("")}
+            </Link>
+          ) : (
+            <Link
+              to="/kirish"
+              className="grid h-[44px] shrink-0 place-items-center rounded-full bg-ink px-4 text-[11.5px] font-semibold text-white"
+            >
+              Kirish
+            </Link>
+          )}
         </div>
 
-        <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+        <div className="mt-5">
+          <h1 className="text-[25px] font-bold leading-none tracking-[-0.04em]">
+            {user ? `Salom, ${user.name.split(" ")[0]}` : "Xush kelibsiz"}
+          </h1>
+          <p className="mt-2 text-[12.5px] font-medium text-ink-mute">
+            {user ? "Keyingi safaringiz shu yerda boshlanadi" : "Keyingi safaringizni birga tanlaymiz"}
+          </p>
+        </div>
 
         <div className="mt-6">
           <MobileSearchBar
@@ -283,12 +274,9 @@ function MobileHome({ feed }) {
 
         <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
           {feed.length === 0 ? (
-            <Link
-              to="/studio"
-              className="flex min-h-[92px] w-full items-center justify-center rounded-2xl border border-dashed border-ink/15 text-[12px] font-semibold text-ink-mute"
-            >
-              Birinchi reelni studiyadan joylang
-            </Link>
+            <div className="flex min-h-[92px] w-full items-center justify-center rounded-2xl border border-dashed border-ink/15 px-4 text-center text-[12px] font-semibold text-ink-mute">
+              Hozircha reel yo‘q — operatorlar videolari shu yerda paydo bo‘ladi
+            </div>
           ) : (
             feed.slice(0, 5).map((reel) => (
               <ReelCard
@@ -340,23 +328,6 @@ function MobileHome({ feed }) {
           ))}
         </div>
 
-        <Link
-          to="/studio"
-          className="mt-4 flex items-center gap-3 rounded-[20px] border border-brand/20 bg-brand-50/70 p-3.5"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white">
-            <PenLine size={15} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[11.5px] font-bold text-brand-800">
-              Kontent studiyasi
-            </span>
-            <span className="block text-[10px] text-brand-700/80">
-              Post yozing — sayt va Telegram kanalga chiqadi
-            </span>
-          </span>
-          <ArrowUpRight size={15} className="shrink-0 text-brand-700" />
-        </Link>
       </div>
 
       <FiltersSheet
@@ -761,12 +732,9 @@ function DesktopHome({ feed }) {
 
           <div className="mt-7 grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
             {feed.length === 0 ? (
-              <Link
-                to="/studio"
-                className="col-span-full grid min-h-[140px] place-items-center rounded-3xl border border-dashed border-ink/15 text-[12.5px] font-semibold text-ink-mute"
-              >
-                Birinchi reelni studiyadan joylang
-              </Link>
+              <div className="col-span-full grid min-h-[140px] place-items-center rounded-3xl border border-dashed border-ink/15 px-6 text-center text-[12.5px] font-semibold text-ink-mute">
+                Hozircha reel yo‘q — operatorlar videolari shu yerda paydo bo‘ladi
+              </div>
             ) : (
               feed.slice(0, 4).map((reel) => (
                 <ReelCard key={reel.id} reel={reel} onOpen={(item) => navigate(`/reels?start=${item.id}`)} />
