@@ -38,6 +38,7 @@ import {
   ingestStorage,
   ingestStorageReady,
   ingestStorageHint,
+  ensureWebhook,
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath } from "./media.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
@@ -244,6 +245,9 @@ async function route(req, res, url) {
   const isWrite = method !== "GET";
 
   if (path === "/api/health") {
+    const webhookStatus = ingestStorageReady()
+      ? await ensureWebhook(requestOrigin(req))
+      : { ok: false, reason: "storage_not_ready" };
     const info = {
       ok: true,
       database: databaseConfigured() ? "neon" : "demo",
@@ -254,6 +258,7 @@ async function route(req, res, url) {
       mediaStorage: ingestStorage(),
       mediaReady: ingestStorageReady(),
       mediaHint: ingestStorageHint(),
+      webhookStatus,
     };
     if (databaseConfigured()) {
       try {
@@ -439,6 +444,7 @@ async function route(req, res, url) {
       studioKeyRequired: Boolean(STUDIO_KEY),
       studioKeyOk: !STUDIO_KEY || req.headers["x-studio-key"] === STUDIO_KEY,
       webhookUrl: `${requestOrigin(req)}/api/telegram`,
+      webhookStatus: await ensureWebhook(requestOrigin(req)),
       counts,
       countsError,
     });

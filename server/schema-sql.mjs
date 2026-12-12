@@ -12,7 +12,7 @@ create table if not exists reels (
   slug        text not null,
   title       text not null,
   caption     text not null default '',
-  image       text,
+  image       text,                       -- poster ixtiyoriy (kanal videosida thumbnail bo‘lmasa null)
   video       text,
   position    text default '50% 50%',
   author      text not null,
@@ -23,6 +23,9 @@ create table if not exists reels (
 );
 
 create index if not exists reels_created_idx on reels (created_at desc);
+
+-- Eski bazalarda \`image\` NOT NULL bo‘lgan: poster’siz videolar ham qabul qilinadi.
+alter table reels alter column image drop not null;
 
 -- Tur operatorlari: har biri o‘z Telegram kanaliga ega. Bot o‘sha kanalga
 -- administrator bo‘lsa, kanalga tashlangan video avtomatik reelsga tushadi.
