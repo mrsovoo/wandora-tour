@@ -44,6 +44,18 @@ function pickPhoto(message = {}) {
   return null;
 }
 
+/**
+ * Kanal posti bo'lsa `@username`, aks holda `null`.
+ * Shaxsiy chatdagi `chat.username` — bu odamning shaxsiy profili, uni hech qachon
+ * reels/post atributsiyasiga qo'shmaymiz.
+ */
+function resolveChannelHandle(message = {}) {
+  const type = message.chat?.type;
+  if (type !== "channel" && type !== "supergroup") return null;
+  const raw = String(message.chat?.username || "").trim().replace(/^@/, "");
+  return raw ? `@${raw}` : null;
+}
+
 function firstLine(text, fallback, max = 80) {
   const line = String(text || "")
     .split(/\r?\n/)
@@ -255,11 +267,12 @@ async function processUpdate(update = {}) {
   // Kanal → operator @username / chat_id bo‘yicha. Shaxsiy chatda (botga
   // tashlangan fayl) operator yo‘q bo‘lsa — standart operator yoki "Wandora
   // Tour" nomi bilan qabul qilinadi.
+  const ownChannel = isPrivate || isOwnChannel(message.chat);
   const operator =
     (await findOperatorForChat(message.chat || {})) ||
-    (isPrivate || isOwnChannel(message.chat) ? await defaultOperator() : null);
+    (ownChannel ? await defaultOperator() : null);
 
-  if (!operator && !isPrivate) {
+  if (!operator && !ownChannel) {
     // Noma’lum kanal: operator ro‘yxatdan o‘tmagan — kanalda ogohlantiramiz.
     await replyTo(
       message.chat?.id,
@@ -353,7 +366,7 @@ async function processUpdate(update = {}) {
       formatDuration(video.duration),
       operator?.id || null,
       messageId,
-      operator?.channel || message.chat?.username || null,
+      operator?.channel || resolveChannelHandle(message),
     ]
   );
 
@@ -394,7 +407,7 @@ async function ingestPhoto({ message, photo, operator, messageId, isPrivate }) {
     body: caption,
     tag: operator?.name || "Yangilik",
     image: stored.url,
-    channel: operator?.channel || message.chat?.username || null,
+    channel: operator?.channel || resolveChannelHandle(message),
     author: authorName,
     operatorId: operator?.id || null,
     telegramMessageId: messageId,
