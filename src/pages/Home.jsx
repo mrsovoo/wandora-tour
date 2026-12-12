@@ -14,7 +14,7 @@ import ReelCard from "../components/ReelCard";
 import TravelerCard from "../components/TravelerCard";
 import HeartButton from "../components/HeartButton";
 import { destinations, regions, tours } from "../data/travel";
-import { reels } from "../data/reels";
+import useReels from "../hooks/useReels";
 import { travelers } from "../data/travelers";
 import { useApp } from "../store/AppContext";
 
@@ -133,7 +133,7 @@ function FeaturedCarousel({ items }) {
   );
 }
 
-function MobileHome() {
+function MobileHome({ feed }) {
   usePageTitle();
   const navigate = useNavigate();
   const { posts, user } = useApp();
@@ -282,14 +282,23 @@ function MobileHome() {
         </div>
 
         <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
-          {reels.slice(0, 5).map((reel) => (
-            <ReelCard
-              key={reel.id}
-              reel={reel}
-              variant="rail"
-              onOpen={(item) => navigate(`/reels?start=${item.id}`)}
-            />
-          ))}
+          {feed.length === 0 ? (
+            <Link
+              to="/studio"
+              className="flex min-h-[92px] w-full items-center justify-center rounded-2xl border border-dashed border-ink/15 text-[12px] font-semibold text-ink-mute"
+            >
+              Birinchi reelni studiyadan joylang
+            </Link>
+          ) : (
+            feed.slice(0, 5).map((reel) => (
+              <ReelCard
+                key={reel.id}
+                reel={reel}
+                variant="rail"
+                onOpen={(item) => navigate(`/reels?start=${item.id}`)}
+              />
+            ))
+          )}
         </div>
 
         <div className="mt-9 flex items-end justify-between">
@@ -474,7 +483,7 @@ function HeroSearch() {
   );
 }
 
-function DesktopHome() {
+function DesktopHome({ feed }) {
   const { posts } = useApp();
   const navigate = useNavigate();
   const [region, setRegion] = useState("Hammasi");
@@ -751,9 +760,18 @@ function DesktopHome() {
           </div>
 
           <div className="mt-7 grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
-            {reels.slice(0, 4).map((reel) => (
-              <ReelCard key={reel.id} reel={reel} onOpen={(item) => navigate(`/reels?start=${item.id}`)} />
-            ))}
+            {feed.length === 0 ? (
+              <Link
+                to="/studio"
+                className="col-span-full grid min-h-[140px] place-items-center rounded-3xl border border-dashed border-ink/15 text-[12.5px] font-semibold text-ink-mute"
+              >
+                Birinchi reelni studiyadan joylang
+              </Link>
+            ) : (
+              feed.slice(0, 4).map((reel) => (
+                <ReelCard key={reel.id} reel={reel} onOpen={(item) => navigate(`/reels?start=${item.id}`)} />
+              ))
+            )}
           </div>
         </section>
 
@@ -923,10 +941,11 @@ function DesktopHome() {
 }
 
 export default function Home() {
+  const { items: feed } = useReels();
   return (
     <>
-      <MobileHome />
-      <DesktopHome />
+      <MobileHome feed={feed} />
+      <DesktopHome feed={feed} />
     </>
   );
 }
