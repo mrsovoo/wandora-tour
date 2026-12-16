@@ -197,11 +197,32 @@ npm run publish                    # http://0.0.0.0:8787/api/publish
 `server/publish.mjs` `.env` ni o‘zi o‘qiydi (qo‘shimcha kutubxonasiz); haqiqiy
 muhit o‘zgaruvchilari fayldagidan ustun turadi.
 
-Reels uchun guruhdan avtomatik qabul keyingi bosqichda: `TELEGRAM_GROUP_ID` va
-webhook secret bilan bot rasm/videoni oladi, moderator tasdiqlagach u
-`src/data/reels.js` dagi modelga o‘tadi. Hozircha lenta `public/reels/` dagi demo
-kliplar bilan ishlaydi (`video` maydoni bo‘sh bo‘lsa, poster zoom bilan
-ko‘rsatiladi) va guruhga havola beradi.
+### Tur takliflari: guruh topikidan saytga va kanalga
+
+Jamoa guruhidagi bitta topik tur e’lonlari uchun ishlatiladi. Topikka tashlangan
+**rasm yoki video + matn**:
+
+1. bazaga saqlanadi (fayl `media_blobs` jadvalida, Blob kerak emas);
+2. matndan narx, davomiylik va sana ajratiladi;
+3. saytning [`/tours`](https://wandora-tour.vercel.app/tours) sahifasida
+   «Yangi takliflar» blokida chiqadi (eng yangisi birinchi);
+4. `@wandoratour` kanaliga `copyMessage` bilan nusxalanadi — «Telegram’da
+   ko‘rish» tugmasi shu postga olib boradi.
+
+Sozlash tartibi:
+
+1. `@BotFather` → `/setprivacy` → **Disable**. Bot guruhdagi oddiy xabarlarni
+   (rasm/video) faqat shunda oladi — yoki botni guruhda **administrator** qiling.
+2. Botni guruhga qo‘shing, tur e’lonlari uchun alohida **topic** oching.
+3. O‘sha topikka bir marta rasm tashlang: topik hali ulanmagan bo‘lsa, bot
+   javobida `chat_id` va `topic_id` ni yozib beradi.
+4. Vercel → Settings → Environment Variables: `TELEGRAM_TEAM_CHAT_ID`
+   (`-100...`) va `TELEGRAM_TOPIC_ID` (masalan `7`). Redeploy.
+5. Botni kanalda **administrator** qiling (post yuborish huquqi) — aks holda
+   post faqat saytga tushadi va bot buni javobida aytadi.
+
+Holatni tekshirish: `/api/bot` — jurnal, webhook, saqlash joyi va oxirgi
+hodisalar (`offer_created`, `group_not_bound`, `duplicate`).
 
 So‘ng saytni endpoint bilan yig‘ing:
 
