@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { ArrowUpRight, Heart, Search, Send, UserRound } from "lucide-react";
 import Logo from "./Logo";
+import CurrencyToggle from "./CurrencyToggle";
 import { useApp } from "../store/AppContext";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -51,12 +52,26 @@ export default function DesktopHeader() {
               )}
             </NavLink>
           ))}
-          <Link
-            to="/#about"
-            className="hidden shrink-0 whitespace-nowrap py-2 text-[13px] font-semibold text-ink-mute transition hover:text-ink 2xl:block"
+          <NavLink
+            to="/about"
+            className={({ isActive }) =>
+              `relative shrink-0 whitespace-nowrap py-2 text-[13px] font-semibold transition ${
+                isActive ? "text-brand-700" : "text-ink-mute hover:text-ink"
+              }`
+            }
           >
             Biz haqimizda
-          </Link>
+          </NavLink>
+          <NavLink
+            to="/yordam"
+            className={({ isActive }) =>
+              `relative hidden shrink-0 whitespace-nowrap py-2 text-[13px] font-semibold transition xl:block ${
+                isActive ? "text-brand-700" : "text-ink-mute hover:text-ink"
+              }`
+            }
+          >
+            Yordam
+          </NavLink>
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -76,6 +91,8 @@ export default function DesktopHeader() {
               aria-label="Sayohat qidirish"
             />
           </form>
+
+          <CurrencyToggle className="hidden xl:inline-flex" />
 
           <a
             href={telegramUrl}

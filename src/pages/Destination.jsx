@@ -26,7 +26,11 @@ import HeartButton from "../components/HeartButton";
 import TourCard from "../components/TourCard";
 import BookingSheet from "../components/BookingSheet";
 import ReviewsSection from "../components/ReviewsSection";
-import { getDestination, money, tours, toursFor } from "../data/travel";
+import QuickContact from "../components/QuickContact";
+import CurrencyToggle from "../components/CurrencyToggle";
+import { useMoney } from "../lib/currency";
+import { cancellationPolicy, excludedFor, faq, includedFor } from "../data/trip";
+import { getDestination, tours, toursFor } from "../data/travel";
 
 function StarLine({ rating, reviews, className = "" }) {
   return (
@@ -39,6 +43,7 @@ function StarLine({ rating, reviews, className = "" }) {
 }
 
 function BookingPanel({ destination, onBook }) {
+  const money = useMoney();
   const [guests, setGuests] = useState(2);
   const [departure, setDeparture] = useState("12-iyun 2026");
 
@@ -182,8 +187,82 @@ function Highlights({ destination, twoColumns = true }) {
 /* Mobile                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Safar shartlari: nima kiradi, nima kirmaydi, bekor qilish qoidalari.
+ * Ma’lumot `src/data/trip.js` da — sayt va «Yordam» sahifasi uchun umumiy.
+ */
+function TripTerms({ destination, className = "" }) {
+  const included = includedFor(destination.slug);
+  const excluded = excludedFor();
+
+  return (
+    <div className={`${className}`}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-[24px] border border-black/[0.06] bg-white p-5">
+          <h3 className="text-[14px] font-bold tracking-[-0.02em]">Narxga nima kiradi</h3>
+          <ul className="mt-3 space-y-2">
+            {included.map((item) => (
+              <li key={item} className="flex gap-2 text-[12px] leading-relaxed text-ink-soft">
+                <Check size={14} className="mt-0.5 shrink-0 text-emerald-600" strokeWidth={2.6} />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-[24px] border border-black/[0.06] bg-white p-5">
+          <h3 className="text-[14px] font-bold tracking-[-0.02em]">Narxga nima kirmaydi</h3>
+          <ul className="mt-3 space-y-2">
+            {excluded.map((item) => (
+              <li key={item} className="flex gap-2 text-[12px] leading-relaxed text-ink-mute">
+                <Minus size={13} className="mt-0.5 shrink-0 text-ink-mute" strokeWidth={2.6} />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-[24px] bg-shell p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[14px] font-bold tracking-[-0.02em]">Bekor qilish shartlari</h3>
+          <Link
+            to="/yordam"
+            className="text-[11px] font-semibold underline decoration-ink/25 underline-offset-4"
+          >
+            To‘liq shartlar
+          </Link>
+        </div>
+        <div className="mt-3 space-y-2">
+          {cancellationPolicy.map((row) => (
+            <div key={row.when} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[11.5px]">
+              <span className="font-semibold">{row.when}</span>
+              <span className="text-ink-mute">{row.what}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-[24px] border border-black/[0.06] bg-white p-5">
+        <h3 className="text-[14px] font-bold tracking-[-0.02em]">Ko‘p so‘raladigan savollar</h3>
+        <div className="mt-3 divide-y divide-black/[0.06]">
+          {faq.slice(0, 4).map((item) => (
+            <details key={item.q} className="group py-2.5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[12px] font-semibold">
+                {item.q}
+                <Plus size={13} className="shrink-0 text-ink-mute transition group-open:rotate-45" />
+              </summary>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-ink-mute">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function MobileDestination({ destination, related, onBook, onTour }) {
   usePageTitle(`${destination.city}, ${destination.country}`);
+  const money = useMoney();
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
 
@@ -314,6 +393,10 @@ function MobileDestination({ destination, related, onBook, onTour }) {
             </span>
           </div>
 
+          <QuickContact className="mt-5" context={destination.city} />
+
+          <TripTerms destination={destination} className="mt-5" />
+
           <button
             type="button"
             onClick={onBook}
@@ -341,10 +424,16 @@ function MobileDestination({ destination, related, onBook, onTour }) {
 
 function DesktopDestination({ destination, related, onBook, onTour }) {
   const [copied, setCopied] = useState(false);
+  const money = useMoney();
   const navigate = useNavigate();
 
-  const gallery = destination.gallery;
-  const side = [gallery[1] || gallery[0], gallery[2] || gallery[0]];
+  // Yuqoridagi katta rasm (cover) galereyada takrorlanmasin.
+  const rawGallery = destination.gallery?.length ? destination.gallery : [destination.cover];
+  const gallery = rawGallery.filter(
+    (src, index) => src !== destination.cover && rawGallery.indexOf(src) === index
+  );
+  const photos = gallery.length ? gallery : [rawGallery[0]];
+  const side = photos.slice(1, 3);
 
   const share = async () => {
     try {
@@ -421,23 +510,35 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
           </div>
         </div>
 
-        {/* Gallery */}
+        {/* Gallery — takrorlanmaydigan, noyob suratlar */}
         <div
           className={`mt-8 grid gap-3 ${
-            gallery.length > 2 ? "h-[470px] grid-cols-3 grid-rows-2" : "h-[440px] grid-cols-1"
+            photos.length >= 3
+              ? "h-[470px] grid-cols-3 grid-rows-2"
+              : photos.length === 2
+                ? "h-[420px] grid-cols-2"
+                : "h-[440px] grid-cols-1"
           }`}
         >
           <SmartImage
-            src={gallery[0]}
-            alt={destination.city}
+            src={photos[0]}
+            alt={`${destination.city} — asosiy ko‘rinish`}
             position={destination.position}
             priority
             className={`h-full w-full rounded-[26px] ${
-              gallery.length > 2 ? "col-span-2 row-span-2" : ""
+              photos.length >= 3 ? "col-span-2 row-span-2" : ""
             }`}
             imgClassName="transition-transform duration-[1200ms] hover:scale-[1.03]"
           />
-          {gallery.length > 2 && (
+          {photos.length === 2 && (
+            <SmartImage
+              src={photos[1]}
+              alt={`${destination.city} ko‘rinishi 2`}
+              className="h-full w-full rounded-[26px]"
+              imgClassName="transition-transform duration-[1200ms] hover:scale-[1.04]"
+            />
+          )}
+          {photos.length >= 3 && (
             <div className="row-span-2 grid grid-rows-2 gap-3">
               {side.map((src, index) => (
                 <SmartImage
@@ -505,6 +606,8 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
                 Mahalliy gid
               </span>
             </div>
+
+            <TripTerms destination={destination} />
           </div>
 
           <aside className="lg:sticky lg:top-[102px] lg:self-start">
@@ -512,6 +615,17 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
             <div className="mt-3 flex items-center justify-center gap-2 rounded-[18px] bg-sand px-4 py-3 text-[10.5px] text-ink-soft">
               <MapPin size={13} />
               {destination.city} · {destination.days} kunlik safar · ko‘pi bilan 12 kishi
+            </div>
+            <div className="mt-3 rounded-[18px] border border-black/[0.06] bg-white p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[11px] font-semibold text-ink-soft">Narx valyutasi</p>
+                <CurrencyToggle />
+              </div>
+              <p className="mt-3 text-[10.5px] leading-relaxed text-ink-mute">
+                Savolingiz bormi? Forma to‘ldirmasdan ham yozishingiz mumkin — menejer
+                ish soatlarida 10 daqiqada javob beradi.
+              </p>
+              <QuickContact className="mt-3" compact context={destination.city} />
             </div>
           </aside>
         </div>

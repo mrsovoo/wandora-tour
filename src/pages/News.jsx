@@ -88,7 +88,7 @@ export default function News() {
           </div>
 
           {posts.length === 0 ? (
-            <div className="mt-10 max-w-[560px] rounded-[28px] border border-dashed border-ink/15 bg-white/60 px-8 py-14 text-center">
+            <div className="mx-auto mt-10 max-w-[560px] rounded-[28px] border border-dashed border-ink/15 bg-white/60 px-8 py-14 text-center">
               <Sparkles size={24} className="mx-auto text-brand" />
               <h2 className="mt-4 text-[20px] font-bold tracking-[-0.03em]">Hozircha post yo‘q</h2>
               <p className="mt-2 text-[12.5px] text-ink-mute">

@@ -2,13 +2,16 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Star } from "lucide-react";
 import SmartImage from "./SmartImage";
 import HeartButton from "./HeartButton";
-import { money } from "../data/travel";
+import { useMoney } from "../lib/currency";
 
 export default function DestinationCard({
   destination,
   featured = false,
+  priority = false,
   className = "",
 }) {
+  const money = useMoney();
+
   return (
     <Link
       to={`/destinations/${destination.slug}`}
@@ -18,6 +21,7 @@ export default function DestinationCard({
         src={destination.cover}
         alt={`${destination.city}, ${destination.country}`}
         position={destination.position}
+        priority={priority}
         className="absolute inset-0"
         imgClassName="scale-[1.01] transition-transform duration-[1200ms] ease-out group-hover:scale-[1.07]"
       />

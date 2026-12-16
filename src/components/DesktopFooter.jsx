@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Instagram, Youtube, Facebook, Twitter } from "lucide-react";
+import { ArrowRight, Facebook, Instagram, Mail, Send, Youtube } from "lucide-react";
 import Logo from "./Logo";
 import { useState } from "react";
+import { company, legalLines } from "../data/company";
 
 const columns = [
   {
     title: "Kashf etish",
     links: [
       { label: "Barcha yo‘nalishlar", to: "/tours" },
-      { label: "Kichik guruh safarlari", to: "/tours" },
-      { label: "Shoshilmas sayohat", to: "/tours" },
+      { label: "Tayyor safarlar", to: "/tours" },
+      { label: "Yangi takliflar", to: "/tours" },
       { label: "Saqlanganlar", to: "/wishlist" },
       { label: "Sayohatchilar", to: "/travelers" },
     ],
@@ -17,26 +18,34 @@ const columns = [
   {
     title: "Kompaniya",
     links: [
-      { label: "Bizning hikoya", to: "/#about" },
-      { label: "Mahalliy gidlar", to: "/#about" },
-      { label: "Karyera", to: "/#about" },
+      { label: "Bizning hikoya", to: "/about" },
+      { label: "Mahalliy gidlar", to: "/about#gidlar" },
+      { label: "Karyera", to: "/about#karyera" },
       { label: "Yangiliklar", to: "/news" },
     ],
   },
   {
     title: "Yordam",
     links: [
-      { label: "Yordam markazi", to: "/profile" },
-      { label: "Bron shartlari", to: "/profile" },
-      { label: "Sayohat sug‘urtasi", to: "/profile" },
-      { label: "Bog‘lanish", to: "/profile" },
+      { label: "Yordam markazi", to: "/yordam" },
+      { label: "Bron shartlari", to: "/yordam#bron" },
+      { label: "Sayohat sug‘urtasi", to: "/yordam#sugurta" },
+      { label: "Bog‘lanish", to: "/boglanish" },
     ],
   },
 ];
 
+const socials = [
+  { id: "telegram", href: company.telegramChannel, icon: Send, label: "Telegram" },
+  { id: "instagram", href: company.instagram, icon: Instagram, label: "Instagram" },
+  { id: "youtube", href: company.youtube, icon: Youtube, label: "YouTube" },
+  { id: "facebook", href: company.facebook, icon: Facebook, label: "Facebook" },
+].filter((item) => Boolean(item.href));
+
 export default function DesktopFooter() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const legal = legalLines();
 
   return (
     <footer className="mt-24 hidden bg-ink text-white lg:block">
@@ -49,6 +58,26 @@ export default function DesktopFooter() {
               Biz shoshilmasdan rejalashtiramiz — mahalliy gidlar, uzoqroq
               qo‘nimlar, kamroq avtobus.
             </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-2">
+              <a
+                href={company.telegramChannel}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[11.5px] font-semibold text-ink transition hover:bg-brand hover:text-white"
+              >
+                <Send size={14} /> {company.telegramChannelHandle}
+              </a>
+              {company.email && (
+                <a
+                  href={`mailto:${company.email}`}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 text-[11.5px] font-semibold text-white/80 transition hover:border-white/40 hover:text-white"
+                >
+                  <Mail size={14} /> Pochta
+                </a>
+              )}
+            </div>
+
             <div className="mt-8">
               <p className="text-[11px] uppercase tracking-[0.18em] text-white/40">
                 Yakshanba otkritkasi
@@ -109,20 +138,33 @@ export default function DesktopFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-5 border-t border-white/10 pt-6 text-[11.5px] text-white/40 md:flex-row md:items-center">
-          <p>© 2026 Wandora Travel. Shoshilmas sayohatchilar uchun.</p>
+          <div>
+            <p>
+              © 2026 {company.legalName || company.name}. Shoshilmas sayohatchilar uchun.
+            </p>
+            {legal.length > 0 && (
+              <p className="mt-1 text-[10.5px] text-white/30">{legal.join(" · ")}</p>
+            )}
+          </div>
           <div className="flex items-center gap-5 md:ml-auto">
-            <a href="#" className="transition hover:text-white">
+            <Link to="/maxfiylik" className="transition hover:text-white">
               Maxfiylik
-            </a>
-            <a href="#" className="transition hover:text-white">
+            </Link>
+            <Link to="/shartlar" className="transition hover:text-white">
               Shartlar
-            </a>
+            </Link>
+            <Link to="/boglanish" className="transition hover:text-white">
+              Aloqa
+            </Link>
             <div className="flex items-center gap-2">
-              {[Instagram, Youtube, Facebook, Twitter].map((Icon, index) => (
+              {socials.map(({ id, href, icon: Icon, label }) => (
                 <a
-                  key={index}
-                  href="#"
-                  aria-label="Ijtimoiy tarmoq"
+                  key={id}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  title={label}
                   className="grid h-8 w-8 place-items-center rounded-full border border-white/10 text-white/60 transition hover:border-white/30 hover:text-white"
                 >
                   <Icon size={14} />
