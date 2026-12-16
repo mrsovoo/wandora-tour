@@ -12,6 +12,7 @@ import TourCard from "../components/TourCard";
 import PostCard from "../components/PostCard";
 import TravelerCard from "../components/TravelerCard";
 import HeartButton from "../components/HeartButton";
+import { useMoney } from "../lib/currency";
 import { destinations, regions, tours } from "../data/travel";
 import { travelers } from "../data/travelers";
 import { useApp } from "../store/AppContext";
@@ -45,6 +46,7 @@ function matchesQuery(destination, query) {
 /* ------------------------------------------------------------------ */
 
 function FeaturedCard({ destination }) {
+  const money = useMoney();
   return (
     <Link
       to={`/destinations/${destination.slug}`}
