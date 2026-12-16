@@ -248,7 +248,9 @@ export function AppProvider({ children }) {
             error:
               error?.status === 401
                 ? "Login yoki parol xato."
-                : "Serverga ulanib bo‘lmadi. Keyinroq urinib ko‘ring.",
+                : error?.status
+                  ? `Server javob bermadi (${error.status}). Qayta urinib ko‘ring.`
+                  : "Internet aloqasi yo‘q. Qayta urinib ko‘ring.",
           };
         }
       },
