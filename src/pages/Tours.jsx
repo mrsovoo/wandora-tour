@@ -6,21 +6,19 @@ import FilterChips from "../components/FilterChips";
 import usePageTitle from "../hooks/usePageTitle";
 import FiltersSheet from "../components/FiltersSheet";
 import MobileSearchBar from "../components/MobileSearchBar";
-import TourCard from "../components/TourCard";
 import OffersBlock from "../components/OffersBlock";
-import TourFilters, { matchesDuration } from "../components/TourFilters";
-import CurrencyToggle from "../components/CurrencyToggle";
-import { destinations, getDestination, regions, sortOptions, tours } from "../data/travel";
+import { destinations, regions, sortOptions } from "../data/travel";
 
-const PRICE_FLOOR = Math.min(...tours.map((tour) => tour.price));
-const PRICE_CEILING = Math.max(...tours.map((tour) => tour.price));
+/**
+ * Yo‘nalishlar va takliflar.
+ *
+ * Diqqat: saytda qo‘lda yozilgan (demo) tur paketlar yo‘q. Paketlar faqat
+ * Telegram guruhidagi haqiqiy takliflardan keladi — `OffersBlock`.
+ */
 
 function sortList(list, sort) {
-  if (sort === "Davomiyligi bo‘yicha") {
-    return [...list].sort((a, b) => a.days - b.days);
-  }
-  if (sort === "Narx: arzondan qimmatga") {
-    return [...list].sort((a, b) => a.price - b.price);
+  if (sort === "Nom bo‘yicha (A–Z)") {
+    return [...list].sort((a, b) => a.city.localeCompare(b.city, "uz"));
   }
   return list;
 }
@@ -28,25 +26,9 @@ function sortList(list, sort) {
 const matchesDestination = (destination, query) => {
   if (!query) return true;
   const needle = query.toLowerCase();
-  return `${destination.city} ${destination.country} ${destination.region}`
+  return `${destination.city} ${destination.country} ${destination.region} ${destination.tagline || ""}`
     .toLowerCase()
     .includes(needle);
-};
-
-const matchesTour = (tour, destination, query) => {
-  if (!query) return true;
-  const needle = query.toLowerCase();
-  return `${tour.title} ${destination?.city} ${destination?.country}`
-    .toLowerCase()
-    .includes(needle);
-};
-
-/** Tur tipi, davomiylik va narx bo‘yicha qo‘shimcha filtr. */
-const passesExtraFilters = (tour, { types, duration, maxPrice }) => {
-  if (types.length && !types.some((type) => (tour.type || []).includes(type))) return false;
-  if (!matchesDuration(tour.days, duration)) return false;
-  if (maxPrice && tour.price > maxPrice) return false;
-  return true;
 };
 
 function EmptyResults({ onReset }) {
@@ -55,11 +37,9 @@ function EmptyResults({ onReset }) {
       <span className="grid h-11 w-11 place-items-center rounded-full bg-shell">
         <Search size={18} className="text-ink-mute" />
       </span>
-      <h3 className="mt-4 text-[17px] font-bold tracking-[-0.03em]">
-        Hozircha mos safar yo‘q
-      </h3>
+      <h3 className="mt-4 text-[17px] font-bold tracking-[-0.03em]">Hozircha mos yo‘nalish yo‘q</h3>
       <p className="mt-1.5 text-[12px] leading-relaxed text-ink-mute">
-        Shahar o‘rniga mamlakatni yozib ko‘ring yoki filtrlarni tozalab, hammasini ko‘ring.
+        Shahar o‘rniga mamlakatni yozib ko‘ring yoki filtrni tozalab, hammasini ko‘ring.
       </p>
       <button
         type="button"
@@ -72,18 +52,37 @@ function EmptyResults({ onReset }) {
   );
 }
 
-function MobileTours() {
-  usePageTitle("Yo‘nalishlar va safarlar");
+/** Haqiqiy taklif bo‘lmasa — halol bo‘sh holat. */
+function NoOffers({ compact = false }) {
+  return (
+    <div
+      className={`rounded-[26px] bg-shell ${compact ? "p-5" : "p-6 sm:p-8"} flex flex-col items-start gap-2`}
+    >
+      <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-ink">
+        <Sparkles size={16} />
+      </span>
+      <p className="text-[15px] font-bold tracking-[-0.02em]">Hozircha e’lon qilingan paket yo‘q</p>
+      <p className="max-w-[420px] text-[12px] leading-relaxed text-ink-mute">
+        Yangi tur paketlar Telegram kanalimizda chiqadi va shu sahifada ham avtomatik
+        paydo bo‘ladi. Hozir sizga mos sanani birga tanlaymiz — yozing.
+      </p>
+      <Link
+        to="/boglanish"
+        className="mt-1 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-[11.5px] font-semibold text-white"
+      >
+        Bizga yozish <ArrowUpRight size={14} />
+      </Link>
+    </div>
+  );
+}
+
+function useToursState() {
   const [params] = useSearchParams();
   const initial = params.get("q") || "";
   const [query, setQuery] = useState(initial);
   const [applied, setApplied] = useState(initial);
   const [region, setRegion] = useState("Hammasi");
-  const [sort, setSort] = useState("Tavsiya etilgan");
-  const [types, setTypes] = useState([]);
-  const [duration, setDuration] = useState("any");
-  const [maxPrice, setMaxPrice] = useState(PRICE_CEILING);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sort, setSort] = useState(sortOptions[0]);
 
   const places = useMemo(
     () =>
@@ -98,47 +97,41 @@ function MobileTours() {
     [region, applied, sort]
   );
 
-  const tourList = useMemo(
-    () =>
-      tours.filter((tour) => {
-        const destination = getDestination(tour.slug);
-        return (
-          (region === "Hammasi" || destination?.region === region) &&
-          matchesTour(tour, destination, applied) &&
-          passesExtraFilters(tour, { types, duration, maxPrice })
-        );
-      }),
-    [region, applied, types, duration, maxPrice]
-  );
-
-  const extraCount = (types.length ? 1 : 0) + (duration !== "any" ? 1 : 0) + (maxPrice < PRICE_CEILING ? 1 : 0);
-
-  const resetExtras = () => {
-    setTypes([]);
-    setDuration("any");
-    setMaxPrice(PRICE_CEILING);
-  };
-
   const reset = () => {
     setQuery("");
     setApplied("");
     setRegion("Hammasi");
-    setSort("Tavsiya etilgan");
-    resetExtras();
+    setSort(sortOptions[0]);
   };
+
+  return {
+    query,
+    setQuery,
+    applied,
+    setApplied,
+    region,
+    setRegion,
+    sort,
+    setSort,
+    places,
+    reset,
+  };
+}
+
+function MobileTours() {
+  usePageTitle("Yo‘nalishlar va takliflar");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const { query, setQuery, applied, setApplied, region, setRegion, sort, setSort, places, reset } =
+    useToursState();
 
   return (
     <div className="lg:hidden">
       <div className="mx-auto w-full max-w-[480px] px-5 sm:max-w-[640px] md:max-w-[760px] pt-[max(26px,env(safe-area-inset-top))]">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-          — Kashf etish
-        </p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">— Kashf etish</p>
         <h1 className="mt-2 text-[28px] font-bold leading-none tracking-[-0.045em]">
           O‘z joyingizni toping
         </h1>
-        <p className="mt-2 text-[12.5px] text-ink-mute">
-          {destinations.length} yo‘nalish · {tours.length} tayyor safar
-        </p>
+        <p className="mt-2 text-[12.5px] text-ink-mute">{destinations.length} yo‘nalish</p>
 
         <div className="mt-5">
           <MobileSearchBar
@@ -156,21 +149,6 @@ function MobileTours() {
           className="-mx-5 mt-4 px-5"
         />
 
-        <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
-          <TourFilters
-            types={types}
-            onTypes={setTypes}
-            duration={duration}
-            onDuration={setDuration}
-            maxPrice={maxPrice}
-            onMaxPrice={setMaxPrice}
-            priceCeiling={{ min: PRICE_FLOOR, max: PRICE_CEILING }}
-            activeCount={extraCount}
-            onReset={resetExtras}
-            compact
-          />
-        </div>
-
         {applied && (
           <button
             type="button"
@@ -184,13 +162,11 @@ function MobileTours() {
           </button>
         )}
 
-        <OffersBlock variant="mobile" />
+        <OffersBlock variant="mobile" fallback={<NoOffers />} />
 
-        <div className="mt-6 flex items-end justify-between">
+        <div className="mt-7 flex items-end justify-between">
           <h2 className="text-[18px] font-bold tracking-[-0.03em]">Yo‘nalishlar</h2>
-          <span className="text-[11px] font-medium text-ink-mute">
-            {places.length} joy
-          </span>
+          <span className="text-[11px] font-medium text-ink-mute">{places.length} joy</span>
         </div>
 
         {places.length === 0 ? (
@@ -209,27 +185,6 @@ function MobileTours() {
           </div>
         )}
 
-        <div className="mt-8 flex items-end justify-between gap-3">
-          <h2 className="text-[18px] font-bold tracking-[-0.03em]">Safarlar</h2>
-          <div className="flex items-center gap-2">
-            <CurrencyToggle />
-            <span className="text-[11px] font-medium text-ink-mute">
-              {tourList.length} safar
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-3.5 space-y-2.5">
-          {tourList.map((tour) => (
-            <TourCard key={tour.id} tour={tour} variant="list" />
-          ))}
-          {tourList.length === 0 && (
-            <p className="rounded-[20px] bg-white p-5 text-[12px] text-ink-mute ring-line">
-              Bu filtrga mos safar yo‘q — boshqa hududni sinab ko‘ring.
-            </p>
-          )}
-        </div>
-
         <div className="mt-7 rounded-[24px] bg-ink p-5 text-white">
           <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-white/10">
             <Sparkles size={17} />
@@ -238,7 +193,7 @@ function MobileTours() {
             Qaror qilolmadingizmi? Qanday sayohat qilishingizni ayting.
           </p>
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-white/55">
-            Ikki daqiqa, olti savol — va inson sizga mos uchta safarni yuboradi.
+            Ikki daqiqa, olti savol — va inson sizga mos variantni yuboradi.
           </p>
           <Link
             to="/profile"
@@ -264,75 +219,23 @@ function MobileTours() {
 }
 
 function DesktopTours() {
-  const [params] = useSearchParams();
-  const initial = params.get("q") || "";
-  const [query, setQuery] = useState(initial);
-  const [applied, setApplied] = useState(initial);
-  const [region, setRegion] = useState("Hammasi");
-  const [sort, setSort] = useState("Tavsiya etilgan");
-  const [types, setTypes] = useState([]);
-  const [duration, setDuration] = useState("any");
-  const [maxPrice, setMaxPrice] = useState(PRICE_CEILING);
-
-  const places = useMemo(
-    () =>
-      sortList(
-        destinations.filter(
-          (destination) =>
-            (region === "Hammasi" || destination.region === region) &&
-            matchesDestination(destination, applied)
-        ),
-        sort
-      ),
-    [region, applied, sort]
-  );
-
-  const tourList = useMemo(
-    () =>
-      tours.filter((tour) => {
-        const destination = getDestination(tour.slug);
-        return (
-          (region === "Hammasi" || destination?.region === region) &&
-          matchesTour(tour, destination, applied) &&
-          passesExtraFilters(tour, { types, duration, maxPrice })
-        );
-      }),
-    [region, applied, types, duration, maxPrice]
-  );
-
-  const extraCount = (types.length ? 1 : 0) + (duration !== "any" ? 1 : 0) + (maxPrice < PRICE_CEILING ? 1 : 0);
-
-  const resetExtras = () => {
-    setTypes([]);
-    setDuration("any");
-    setMaxPrice(PRICE_CEILING);
-  };
-
-  const reset = () => {
-    setQuery("");
-    setApplied("");
-    setRegion("Hammasi");
-    setSort("Tavsiya etilgan");
-    resetExtras();
-  };
+  const { query, setQuery, applied, setApplied, region, setRegion, sort, places, reset } =
+    useToursState();
 
   return (
     <div className="hidden lg:block">
-      <div className="mx-auto w-full max-w-[1340px] px-8 pt-12">
-        <div className="flex flex-wrap items-end justify-between gap-8">
+      <div className="mx-auto w-full max-w-[1340px] px-8 pt-8">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-              — To‘liq ro‘yxat
+              — Kashf etish
             </p>
-            <h1 className="mt-3 text-[52px] font-bold leading-[0.98] tracking-[-0.05em]">
-              O‘zingizga mos
-              <br />
-              safarni toping.
+            <h1 className="mt-3 text-[40px] font-bold leading-[1.02] tracking-[-0.045em]">
+              Yo‘nalishlar va takliflar.
             </h1>
-            <p className="mt-4 max-w-[430px] text-[13.5px] leading-relaxed text-ink-mute">
-              Biz taklif qiladigan har bir yo‘nalish, joy qolgan har bir sana.
-              Hudud bo‘yicha filtrlang yoki qayta-qayta qaytib kelayotgan joyingizni
-              qidiring.
+            <p className="mt-3 max-w-[520px] text-[13.5px] leading-relaxed text-ink-mute">
+              {destinations.length} yo‘nalish. Tur paketlar esa Telegram kanalimizda e’lon
+              qilingan haqiqiy takliflardan olinadi — hech biri qo‘lda yozilmaydi.
             </p>
           </div>
 
@@ -341,85 +244,64 @@ function DesktopTours() {
               event.preventDefault();
               setApplied(query.trim());
             }}
-            className="flex h-[58px] w-[430px] max-w-full items-center gap-2 rounded-full border border-black/[0.07] bg-white pl-5 pr-2 transition focus-within:border-ink/25"
+            className="flex h-[52px] w-[320px] items-center gap-2 rounded-full bg-white px-4 ring-line"
           >
-            <Search size={18} className="shrink-0 text-ink-mute" />
+            <Search size={15} className="text-ink-mute" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Shahar yoki mamlakat qidirish"
-              aria-label="Shahar yoki mamlakat qidirish"
-              className="h-full min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none"
+              placeholder="Shahar yoki mamlakat"
+              className="w-full bg-transparent text-[12.5px] font-medium outline-none placeholder:text-ink-mute/70"
             />
-            <button
-              type="submit"
-              className="h-11 shrink-0 rounded-full bg-ink px-5 text-[12px] font-semibold text-white"
-            >
-              Qidirish
-            </button>
+            {applied && (
+              <button
+                type="button"
+                aria-label="Tozalash"
+                onClick={() => {
+                  setQuery("");
+                  setApplied("");
+                }}
+              >
+                <X size={14} className="text-ink-mute" />
+              </button>
+            )}
           </form>
         </div>
 
-        <div className="mt-9 flex flex-wrap items-center gap-3">
-          <FilterChips
-            items={["Hammasi", ...regions]}
-            value={region}
-            onChange={setRegion}
-          />
-          <span className="mx-1 h-6 w-px bg-ink/10" />
-          <label className="flex h-10 items-center gap-2 rounded-full border border-black/[0.07] bg-white px-4 text-[11.5px] font-semibold">
-            <span className="text-ink-mute">Tartib</span>
-            <select
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-              className="appearance-none bg-transparent pr-1 text-[11.5px] font-semibold outline-none"
-            >
-              {sortOptions.map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
-          </label>
-          {applied && (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <FilterChips items={["Hammasi", ...regions]} value={region} onChange={setRegion} />
+          {(region !== "Hammasi" || applied) && (
             <button
               type="button"
-              onClick={() => {
-                setQuery("");
-                setApplied("");
-              }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[11.5px] font-semibold text-white"
+              onClick={reset}
+              className="h-10 rounded-full px-2 text-[11px] font-semibold text-ink-mute underline decoration-ink/25 underline-offset-4 transition hover:text-ink"
             >
-              “{applied}” <X size={12} />
+              Filtrlarni tozalash
             </button>
           )}
-          <span className="ml-auto flex items-center gap-3 text-[11.5px] text-ink-mute">
-            {places.length} joy · {tourList.length} safar
-            <CurrencyToggle />
-          </span>
+          <span className="ml-auto text-[11.5px] text-ink-mute">{places.length} joy</span>
         </div>
 
-        <div className="mt-3">
-          <TourFilters
-            types={types}
-            onTypes={setTypes}
-            duration={duration}
-            onDuration={setDuration}
-            maxPrice={maxPrice}
-            onMaxPrice={setMaxPrice}
-            priceCeiling={{ min: PRICE_FLOOR, max: PRICE_CEILING }}
-            activeCount={extraCount}
-            onReset={resetExtras}
-          />
-        </div>
+        <OffersBlock variant="desktop" fallback={<NoOffers />} />
 
-        <OffersBlock variant="desktop" />
-
-        {places.length === 0 && tourList.length === 0 ? (
-          <div className="mx-auto mt-8 max-w-[640px]">
-            <EmptyResults onReset={reset} />
+        <section className="mt-14">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
+                — Yo‘nalishlar
+              </p>
+              <h2 className="mt-3 text-[30px] font-bold tracking-[-0.045em]">
+                Aylanib o‘tishga arziydigan joylar.
+              </h2>
+            </div>
           </div>
-        ) : (
-          <>
-            <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[350px]">
+
+          {places.length === 0 ? (
+            <div className="mt-6 max-w-[640px]">
+              <EmptyResults onReset={reset} />
+            </div>
+          ) : (
+            <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 lg:auto-rows-[340px]">
               {places.map((destination) => (
                 <DestinationCard
                   key={destination.slug}
@@ -428,29 +310,8 @@ function DesktopTours() {
                 />
               ))}
             </div>
-
-            <section className="mt-16">
-              <div className="flex items-end justify-between">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-                    — Tanlangan safarlar
-                  </p>
-                  <h2 className="mt-3 text-[30px] font-bold tracking-[-0.045em]">
-                    Bu mavsumda qo‘shilishingiz mumkin bo‘lgan safarlar.
-                  </h2>
-                </div>
-                <span className="text-[11.5px] text-ink-mute">
-                  {tourList.length} ta mavjud
-                </span>
-              </div>
-              <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {tourList.map((tour) => (
-                  <TourCard key={tour.id} tour={tour} />
-                ))}
-              </div>
-            </section>
-          </>
-        )}
+          )}
+        </section>
       </div>
     </div>
   );

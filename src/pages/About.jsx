@@ -1,11 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Leaf, MapPin, Users } from "lucide-react";
+import { Leaf, MapPin, Users } from "lucide-react";
 import PageShell, { Prose, Section } from "../components/PageShell";
 import QuickContact from "../components/QuickContact";
-import SmartImage from "../components/SmartImage";
 import { company, legalLines } from "../data/company";
 import { destinations, tours } from "../data/travel";
-import { useMoney } from "../lib/currency";
 
 const values = [
   {
@@ -26,13 +24,6 @@ const values = [
 ];
 
 export default function About() {
-  const money = useMoney();
-  const guides = destinations.slice(0, 4).map((destination) => ({
-    ...destination.guide,
-    city: destination.city,
-    country: destination.country,
-  }));
-  const minPrice = Math.min(...destinations.map((item) => item.price));
   const legal = legalLines();
 
   return (
@@ -50,18 +41,19 @@ export default function About() {
           </div>
           <div className="rounded-[18px] bg-shell p-4">
             <p className="text-[22px] font-extrabold tracking-[-0.03em]">{tours.length}</p>
-            <p className="mt-0.5 text-[11px] text-ink-mute">tayyor marshrut</p>
+            <p className="mt-0.5 text-[11px] text-ink-mute">tayyor paket</p>
           </div>
           <div className="rounded-[18px] bg-shell p-4">
-            <p className="text-[22px] font-extrabold tracking-[-0.03em]">{money(minPrice)}</p>
-            <p className="mt-0.5 text-[11px] text-ink-mute">eng arzon safar narxi</p>
+            <p className="text-[22px] font-extrabold tracking-[-0.03em]">12</p>
+            <p className="mt-0.5 text-[11px] text-ink-mute">kishigacha guruh</p>
           </div>
         </div>
         <Prose>
           <p>
             Raqamlar katalogdan olinadi: saytda bo‘rttirilgan «28 mamlakat» yoki «120+
-            marshrut» yozmaymiz. Hozir {destinations.length} yo‘nalish va {tours.length}{" "}
-            marshrut bor — yangi yo‘nalish faqat sinov safaridan keyin qo‘shiladi.
+            marshrut» yozmaymiz. Hozir {destinations.length} yo‘nalish bor, tayyor paketlar
+            esa faqat Telegram kanalimizda e’lon qilingan haqiqiy takliflardan olinadi —
+            qo‘lda hech qanday paket yozilmaydi.
           </p>
         </Prose>
       </Section>
@@ -93,35 +85,6 @@ export default function About() {
             </div>
           ))}
         </div>
-      </Section>
-
-      <Section title="Mahalliy gidlar" hint="Har safari o‘z gidi bilan" id="gidlar">
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          {guides.map((guide) => (
-            <div
-              key={`${guide.name}-${guide.city}`}
-              className="flex items-center gap-3 rounded-[18px] border border-black/[0.06] p-3"
-            >
-              <SmartImage
-                src={guide.image}
-                alt={guide.name}
-                className="h-11 w-11 shrink-0 rounded-full"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-[12.5px] font-bold">{guide.name}</p>
-                <p className="truncate text-[10.5px] text-ink-mute">
-                  {guide.role} · {guide.city}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-        <Link
-          to="/travelers"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[11.5px] font-semibold ring-line transition hover:bg-shell"
-        >
-          Sayohatchilar tajribasi <ArrowUpRight size={14} />
-        </Link>
       </Section>
 
       <Section title="Karyera" id="karyera">
