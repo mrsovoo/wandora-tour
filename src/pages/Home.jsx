@@ -230,16 +230,6 @@ function MobileHome() {
           ))}
         </div>
 
-        <div className="mt-8 flex items-end justify-between">
-          <h2 className="text-[20px] font-bold tracking-[-0.035em]">Kelgusi sayohatlar</h2>
-          <Link
-            to="/tours"
-            className="text-[12px] font-semibold text-ink underline decoration-ink/30 underline-offset-4"
-          >
-            Barchasi
-          </Link>
-        </div>
-
         <OffersBlock variant="mobile" />
 
         <Link
