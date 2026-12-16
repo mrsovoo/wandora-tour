@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Heart, Leaf, MapPin, Search, Star, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Heart, Leaf, MapPin, Search, Users } from "lucide-react";
 import DestinationCard from "../components/DestinationCard";
 import usePageTitle from "../hooks/usePageTitle";
 import FilterChips from "../components/FilterChips";
@@ -21,8 +21,8 @@ import { useApp } from "../store/AppContext";
 /* ------------------------------------------------------------------ */
 
 function sortList(list, sort) {
-  if (sort === "Reyting bo‘yicha") {
-    return [...list].sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
+  if (sort === "Davomiyligi bo‘yicha") {
+    return [...list].sort((a, b) => a.days - b.days);
   }
   if (sort === "Narx: arzondan qimmatga") {
     return [...list].sort((a, b) => a.price - b.price);
@@ -69,13 +69,9 @@ function FeaturedCard({ destination }) {
         <h3 className="mt-0.5 text-[30px] font-bold leading-none tracking-[-0.035em] text-white">
           {destination.city}
         </h3>
-        <div className="mt-3 flex items-center gap-2">
-          <span className="inline-flex h-7 items-center gap-1 rounded-full bg-white/95 px-2.5 text-[11px] font-bold text-ink">
-            <Star size={10} className="fill-ink text-ink" />
-            {destination.rating.toFixed(1)}
-          </span>
-          <span className="text-[11px] text-white/75">{destination.reviews} sharh</span>
-        </div>
+        <p className="mt-3 text-[11.5px] font-semibold text-white/80">
+          {money(destination.price)} dan
+        </p>
 
         <div className="mt-3 flex h-[46px] items-center justify-between rounded-full border border-white/25 bg-white/15 pl-5 pr-1.5 backdrop-blur-md">
           <span className="text-[12.5px] font-semibold tracking-[0.01em] text-white">
@@ -267,7 +263,7 @@ function MobileHome() {
           </span>
         </Link>
 
-        <div className="mt-9 flex items-end justify-between">
+        <div className={`mt-9 items-end justify-between ${travelers.length ? "flex" : "hidden"}`}>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
               — Sayohatchilar
@@ -284,7 +280,11 @@ function MobileHome() {
           </Link>
         </div>
 
-        <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
+        <div
+          className={`no-scrollbar -mx-5 mt-4 snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 ${
+            travelers.length ? "flex" : "hidden"
+          }`}
+        >
           {travelers.slice(0, 5).map((traveler) => (
             <TravelerCard key={traveler.id} traveler={traveler} variant="rail" />
           ))}
@@ -331,17 +331,13 @@ function MobileHome() {
 /* ------------------------------------------------------------------ */
 
 const countries = new Set(destinations.map((destination) => destination.country));
-const totalReviews = destinations.reduce((sum, destination) => sum + destination.reviews, 0);
-const avgRating =
-  destinations.reduce((sum, destination) => sum + destination.rating, 0) / destinations.length;
+const maxGroup = Math.max(...tours.map((tour) => Number(tour.maxPeople) || 12));
 
-// Raqamlar haqiqiy katalogdan olinadi — saytda «28 mamlakat» kabi
-// bo‘rttirilgan sonlar qolmasligi uchun.
+// Faqat haqiqiy katalogdan chiqadigan raqamlar — o‘ylab topilgan statistikasiz.
 const heroStats = [
   { value: String(countries.size), label: "Mamlakat" },
   { value: String(tours.length), label: "Tayyor marshrut" },
-  { value: avgRating.toFixed(1), label: "O‘rtacha reyting" },
-  { value: `${Math.floor(totalReviews / 100) * 100}+`, label: "Haqiqiy sharh" },
+  { value: `${maxGroup}`, label: "Kishigacha guruh" },
 ];
 
 const values = [
@@ -516,8 +512,8 @@ function DesktopHome() {
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-3">
               <span className="flex items-center gap-1 text-[11px] font-semibold text-white">
-                <Star size={11} className="fill-star text-star" /> 5.0
-                <span className="ml-1 font-medium text-white/55">· 7 kun</span>
+                7 kun
+                <span className="ml-1 font-medium text-white/55">· kichik guruh</span>
               </span>
               <Link
                 to="/destinations/bali"
@@ -531,7 +527,7 @@ function DesktopHome() {
         </section>
 
         {/* Stats */}
-        <section className="mt-2 grid grid-cols-4 divide-x divide-ink/10 px-2 pb-2 pt-6">
+        <section className="mt-2 grid grid-cols-3 divide-x divide-ink/10 px-2 pb-2 pt-6">
           {heroStats.map((stat) => (
             <div key={stat.label} className="px-6 first:pl-2">
               <p className="text-[25px] font-extrabold tracking-[-0.03em]">{stat.value}</p>
@@ -698,8 +694,8 @@ function DesktopHome() {
           </div>
         </section>
 
-        {/* Travellers */}
-        <section className="mt-20">
+        {/* Travellers — haqiqiy sayohatchilar bo'lmasa ko'rinmaydi */}
+        <section className={`mt-20 ${travelers.length ? "" : "hidden"}`}>
           <div className="flex items-end justify-between gap-6">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">

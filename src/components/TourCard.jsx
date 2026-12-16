@@ -1,20 +1,10 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, CalendarDays, Star } from "lucide-react";
+import { ArrowUpRight, CalendarDays } from "lucide-react";
 import Flag from "./Flag";
 import SmartImage from "./SmartImage";
 import HeartButton from "./HeartButton";
 import { getDestination } from "../data/travel";
 import { useMoney } from "../lib/currency";
-
-function PriceRow({ tour, compact = false }) {
-  return (
-    <div className={`flex items-center gap-1.5 ${compact ? "text-[10.5px]" : "text-[11.5px]"}`}>
-      <Star size={compact ? 11 : 12} className="fill-ink text-ink" />
-      <span className="font-bold">{tour.rating.toFixed(1)}</span>
-      <span className="text-ink-mute">{tour.reviews} sharh</span>
-    </div>
-  );
-}
 
 export default function TourCard({ tour, variant = "grid", className = "", onSelect }) {
   const money = useMoney();
@@ -62,7 +52,6 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
           </span>
         </p>
         <div className="mt-2.5 flex items-center gap-2">
-          <PriceRow tour={tour} compact />
           <span className="ml-auto text-[12.5px] font-extrabold tracking-tight">
             {money(tour.price)}
           </span>
@@ -95,8 +84,7 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
             {destination?.country} · {tour.days} kun · {tour.nextDate}
           </p>
           <div className="mt-auto flex items-end justify-between">
-            <PriceRow tour={tour} compact />
-            <p className="text-[13px] font-extrabold tracking-tight">
+              <p className="text-[13px] font-extrabold tracking-tight">
               {money(tour.price)}
             </p>
           </div>
@@ -171,8 +159,7 @@ export default function TourCard({ tour, variant = "grid", className = "", onSel
             </p>
           </div>
           <div className="text-right">
-            <PriceRow tour={tour} compact />
-            <p className="mt-1 text-[10px] text-ink-mute">Ko‘pi bilan 12 kishi</p>
+              <p className="mt-1 text-[10px] text-ink-mute">Ko‘pi bilan 12 kishi</p>
           </div>
         </div>
       </div>

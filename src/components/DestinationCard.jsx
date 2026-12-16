@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Star } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import SmartImage from "./SmartImage";
 import HeartButton from "./HeartButton";
 import { useMoney } from "../lib/currency";
@@ -46,16 +46,8 @@ export default function DestinationCard({
         </h3>
         <div className={`flex items-center gap-1.5 ${featured ? "mt-3.5 gap-2" : "mt-3"}`}>
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-white/95 font-bold text-ink ${
+            className={`inline-flex shrink-0 items-center rounded-full bg-white/95 font-bold text-ink ${
               featured ? "h-7 px-2.5 text-[11px]" : "h-5 px-2 text-[9.5px]"
-            }`}
-          >
-            <Star size={featured ? 11 : 9} className="fill-ink text-ink" />
-            {destination.rating.toFixed(1)}
-          </span>
-          <span
-            className={`whitespace-nowrap text-white/70 ${
-              featured ? "text-[11px]" : "text-[9.5px] lg:text-[10px]"
             }`}
           >
             {money(destination.price)} dan

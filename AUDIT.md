@@ -399,6 +399,15 @@ Parol env’da: `ADMIN_LOGIN` / `ADMIN_PASSWORD` (sukut: `demo` / `demo`), imzo
 siri `ADMIN_SECRET`. Brauzerda parol saqlanmaydi; token eskirsa panel o‘zi
 kirish ekraniga qaytadi. Skriptlar uchun eski `x-studio-key` ham ishlaydi.
 
+Login/parolni **panel ichidan** almashtirish mumkin: Sozlamalar → «Admin hisobi»
+(joriy parol talab qilinadi). Yangi parol bazada `scrypt` xeshi bilan saqlanadi
+(`bot_settings`), shuning uchun kodda ham, brauzerda ham ochiq parol qolmaydi.
+
+**Saytda demo kontent yo‘q.** Ishtirok etgan izohlar, «sayohatchilar» lentasi va
+postlar ro‘yxati bo‘sh — hammasi faqat haqiqiy harakatlardan to‘ladi. Reyting va
+«sharh» sonlari (avval o‘ylab topilgan 4.9 / 213) olib tashlandi; o‘rnida
+obyektiv ma’lumot — davomiylik, narx, davlat. Bo‘sh bo‘lsa bo‘lim ko‘rinmaydi.
+
 **Panel tarkibi** (faqat real ma’lumot): Boshqaruv, Lidlar, Postlar,
 Operatorlar, Sozlamalar. Demo “Arizalar” va “Mijozlar” bo‘limlari olib
 tashlandi — bronlar Lidlar ichida sana/kishi/byudjet ko‘rinishida turadi.
