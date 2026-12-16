@@ -8,17 +8,22 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe routes
+      - name: Probe prod routes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          : > /tmp/report.md
-          for p in /api/health /api/probe /api/leads /api/offers /api/bot /api/admin /api/admin/ /api/admin/login /api/login /api/admin/whoami /api/adminx /api/x/admin /api/admin/login/ ; do
+          : > /tmp/rows.md
+          for p in /api/health /api/probe /api/admin/login /api/login /api/admin/whoami /api/leads /api/admin /api/x/admin /api/reels/abc/comments ; do
             code=$(curl -sS -m 30 -o /tmp/b.txt -w '%{http_code}' "https://wandora-tour.vercel.app$p" || echo 000)
-            printf '%-24s %s  %s\n' "$p" "$code" "$(head -c 90 /tmp/b.txt | tr '\n' ' ')" >> /tmp/report.md
+            printf '%-26s %s  %s\n' "$p" "$code" "$(head -c 80 /tmp/b.txt | tr '\n' ' ')" >> /tmp/rows.md
           done
-          echo '' >> /tmp/report.md
-          echo '```' >> /tmp/report.md
-          cat /tmp/report.md
-          { echo 'Route matrix (production):'; echo '```'; cat /tmp/report.md; echo '```'; } > /tmp/comment.md
-          gh pr comment 55 --repo mrsovoo/wandora-tour --body-file /tmp/comment.md
+          code=$(curl -sS -m 40 -o /tmp/p.txt -w '%{http_code}' -X POST https://wandora-tour.vercel.app/api/admin/login \
+            -H 'content-type: application/json' -H 'x-session-id: probe' \
+            -d '{"login":"demo","password":"demo"}' || echo 000)
+          printf '%-26s %s  %s\n' "POST /api/admin/login" "$code" "$(sed -E 's/"token":"[^"]*"/"token":"<redacted>"/' /tmp/p.txt | head -c 120)" >> /tmp/rows.md
+          code=$(curl -sS -m 40 -o /tmp/w.txt -w '%{http_code}' -X POST https://wandora-tour.vercel.app/api/admin/login \
+            -H 'content-type: application/json' -d '{"login":"demo","password":"wrong"}' || echo 000)
+          printf '%-26s %s  %s\n' "POST wrong password" "$code" "$(head -c 120 /tmp/w.txt)" >> /tmp/rows.md
+          { echo 'Prod route check after api/index.mjs fix:'; echo '```'; cat /tmp/rows.md; echo '```'; } > /tmp/comment.md
+          cat /tmp/comment.md
+          gh pr comment 57 --repo mrsovoo/wandora-tour --body-file /tmp/comment.md
