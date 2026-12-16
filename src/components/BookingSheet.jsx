@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import SmartImage from "./SmartImage";
 import { useMoney } from "../lib/currency";
+import { submitLead } from "../lib/reelsApi";
 import { formatPhone, normalizePhone, phoneComplete, useApp } from "../store/AppContext";
 
 const departures = [
@@ -107,6 +108,24 @@ export default function BookingSheet({ open, onClose, trip }) {
     });
     setApplication(created);
     setStep("done");
+
+    // Ariza serverdagi «Lidlar» bo‘limiga ham tushadi (admin panelda ko‘rinadi).
+    // Xato bo‘lsa foydalanuvchini bezovta qilmaymiz — lokal ariza baribir saqlandi.
+    submitLead({
+      name: name.trim(),
+      phone: normalizePhone(phone),
+      source: "sayt",
+      interest: `${trip.title}${trip.city ? ` · ${trip.city}` : ""}`,
+      message: note.trim() || undefined,
+      budget: total ? `$${total}` : undefined,
+      meta: {
+        date: `${chosen.label} ${chosen.year}`,
+        guests,
+        days: trip.days,
+        price: trip.price,
+        slug: trip.slug || "",
+      },
+    }).catch(() => {});
   }
 
   return (

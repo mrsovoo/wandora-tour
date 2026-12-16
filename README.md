@@ -288,6 +288,8 @@ faqat `server/publish.mjs` da, ya’ni serverda ishlatiladi.
 | `TELEGRAM_CHANNEL_ID` | server | standart kanal |
 | `TELEGRAM_TEAM_CHAT_ID` | server | jamoa guruhi (`-100...`) — tur takliflari |
 | `TELEGRAM_TOPIC_ID` | server | shu guruhdagi topik id’si |
+| `LEAD_INTAKE_TOKEN` | server | lid-botlar uchun kalit (`x-lead-token`) |
+| `STUDIO_KEY` | server | admin panel yozuv amallari kaliti |
 | `ALLOWED_ORIGIN` | server | CORS origin |
 
 To‘liq jadval, papka tuzilishi va deploy qo‘llanmasi:

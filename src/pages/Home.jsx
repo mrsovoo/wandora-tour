@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Leaf, MapPin, Search, Star, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Heart, Leaf, MapPin, Search, Star, Users } from "lucide-react";
 import DestinationCard from "../components/DestinationCard";
 import usePageTitle from "../hooks/usePageTitle";
 import FilterChips from "../components/FilterChips";
@@ -134,7 +134,7 @@ function FeaturedCarousel({ items }) {
 function MobileHome() {
   usePageTitle();
   const navigate = useNavigate();
-  const { newsPosts: posts, user } = useApp();
+  const { newsPosts: posts, user, count } = useApp();
   const [region, setRegion] = useState("Osiyo");
   const [sort, setSort] = useState("Tavsiya etilgan");
   const [query, setQuery] = useState("");
@@ -154,26 +154,40 @@ function MobileHome() {
           <Link to="/" aria-label="Wandora Tour" className="min-w-0 shrink">
             <Logo imgClassName="h-[30px]" />
           </Link>
-          {user ? (
+          <div className="flex shrink-0 items-center gap-2">
             <Link
-              to="/profile"
-              aria-label="Profilingiz"
-              className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-full bg-brand text-[13px] font-bold text-white ring-1 ring-black/[0.04]"
+              to="/wishlist"
+              aria-label="Saqlanganlar"
+              className="relative grid h-[44px] w-[44px] place-items-center rounded-full bg-white text-ink ring-1 ring-black/[0.05] transition active:scale-95"
             >
-              {user.name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((part) => part[0]?.toUpperCase())
-                .join("")}
+              <Heart size={17} strokeWidth={1.9} />
+              {count > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[9.5px] font-bold text-white">
+                  {count}
+                </span>
+              )}
             </Link>
-          ) : (
-            <Link
-              to="/kirish"
-              className="grid h-[44px] shrink-0 place-items-center rounded-full bg-ink px-4 text-[11.5px] font-semibold text-white"
-            >
-              Kirish
-            </Link>
-          )}
+            {user ? (
+              <Link
+                to="/profile"
+                aria-label="Profilingiz"
+                className="grid h-[44px] w-[44px] place-items-center rounded-full bg-brand text-[13px] font-bold text-white ring-1 ring-black/[0.04]"
+              >
+                {user.name
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join("")}
+              </Link>
+            ) : (
+              <Link
+                to="/kirish"
+                className="grid h-[44px] shrink-0 place-items-center rounded-full bg-ink px-4 text-[11.5px] font-semibold text-white"
+              >
+                Kirish
+              </Link>
+            )}
+          </div>
         </div>
 
         <div className="mt-5">

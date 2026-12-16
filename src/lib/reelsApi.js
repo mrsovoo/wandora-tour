@@ -88,6 +88,33 @@ export async function fetchReels() {
   return data.reels || [];
 }
 
+/**
+ * Lidlar — admin panel. Ro‘yxat va holat yangilash STUDIO_KEY talab qiladi
+ * (`x-studio-key` avtomatik qo‘shiladi).
+ */
+export async function fetchLeads({ limit = 100, status = "", q = "" } = {}) {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (status) params.set("status", status);
+  if (q) params.set("q", q);
+  return call(`/leads?${params.toString()}`);
+}
+
+export async function updateLeadStatus(id, status, owner) {
+  return call("/leads/status", {
+    method: "POST",
+    body: JSON.stringify({ id, status, owner }),
+  });
+}
+
+export async function removeLead(id) {
+  return call("/leads/delete", { method: "POST", body: JSON.stringify({ id }) });
+}
+
+/** Sayt formasi yoki tashqi bot uchun public lid yuborish. */
+export async function submitLead(payload) {
+  return call("/leads", { method: "POST", body: JSON.stringify(payload) });
+}
+
 export async function fetchOffers(limit = 30) {
   const data = await call(`/offers?limit=${limit}`);
   return data.offers || [];

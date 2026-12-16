@@ -48,6 +48,7 @@ import {
 import { mediaDir, mediaUrlPath, mediaMeta, mediaChunk } from "./media.mjs";
 import { listPosts, getPost } from "./posts.mjs";
 import { listOffers, getOffer } from "./offers.mjs";
+import { createLead, deleteLead, listLeads, updateLeadStatus } from "./leads.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
 import { ensureSchema } from "./schema.mjs";
 
@@ -349,6 +350,76 @@ async function route(req, res, url) {
     return json(res, 200, { ok: true, source: "neon", offers });
   }
 
+  // Lidlar: tashqi lid-botlar va sayt formasi → admin panel.
+  if (path === "/api/leads" && method === "POST") {
+    if (!databaseConfigured()) return json(res, 503, { ok: false, error: "database_not_configured" });
+    if (!throttle(req, res)) return undefined;
+    const intakeToken = process.env.LEAD_INTAKE_TOKEN || "";
+    if (intakeToken && req.headers["x-lead-token"] !== intakeToken) {
+      return json(res, 401, { ok: false, error: "lead_token_required" });
+    }
+    const body = await readJson(req);
+    try {
+      // Turli botlar turli nomlashadi — keng tarqalgan aliaslarni qabul qilamiz.
+      const pick = (...keys) => {
+        for (const key of keys) {
+          const value = body?.[key];
+          if (value !== undefined && value !== null && String(value).trim() !== "") return value;
+        }
+        return undefined;
+      };
+      const result = await createLead({
+        name: pick("name", "full_name", "fullname", "ism", "first_name"),
+        phone: pick("phone", "phone_number", "phonenumber", "tel", "telefon", "number", "raqam"),
+        username: pick("username", "tg_username", "telegram", "user_name", "login"),
+        source: pick("source", "utm_source", "manba", "bot", "campaign") || (intakeToken ? "bot" : "site"),
+        interest: pick("interest", "tour", "destination", "mahsulot", "product", "subject"),
+        message: pick("message", "note", "comment", "izoh", "text", "description"),
+        budget: pick("budget", "byudjet", "sum"),
+        meta: body?.meta && typeof body.meta === "object" ? body.meta : null,
+      });
+      if (!result.ok) return json(res, 400, { ok: false, error: result.error });
+      return json(res, 200, {
+        ok: true,
+        duplicate: Boolean(result.duplicate),
+        lead: { id: result.lead.id, status: result.lead.status },
+      });
+    } catch (error) {
+      console.error("[api/leads]", error.message || error);
+      return json(res, 500, { ok: false, error: "insert_failed" });
+    }
+  }
+
+  if (path === "/api/leads" && method === "GET") {
+    if (!databaseConfigured()) return json(res, 200, { ok: true, leads: [], counts: {} });
+    if (!(await adminOnly(req, res))) return undefined;
+    const { leads, counts } = await listLeads({
+      limit: Number(url.searchParams.get("limit")) || 100,
+      status: url.searchParams.get("status") || "",
+      q: url.searchParams.get("q") || "",
+    });
+    return json(res, 200, { ok: true, source: "neon", leads, counts });
+  }
+
+  // Holatni yangilash. POST ishlatiladi — CORS preflight muammosi bo‘lmasin.
+  if ((path === "/api/leads/status" || path === "/api/leads/update") && method === "POST") {
+    if (!databaseConfigured()) return json(res, 503, { ok: false, error: "database_not_configured" });
+    if (!(await adminOnly(req, res))) return undefined;
+    const body = await readJson(req);
+    if (!body?.id) return json(res, 400, { ok: false, error: "id_required" });
+    const result = await updateLeadStatus(body.id, String(body.status || ""), body.owner);
+    return json(res, result.ok ? 200 : 400, result);
+  }
+
+  if ((path === "/api/leads/delete" || path === "/api/leads/remove") && method === "POST") {
+    if (!databaseConfigured()) return json(res, 503, { ok: false, error: "database_not_configured" });
+    if (!(await adminOnly(req, res))) return undefined;
+    const body = await readJson(req);
+    if (!body?.id) return json(res, 400, { ok: false, error: "id_required" });
+    const removed = await deleteLead(body.id);
+    return json(res, removed ? 200 : 404, { ok: removed, error: removed ? undefined : "not_found" });
+  }
+
   // Botga/kanalga tashlangan rasmlar — "Yangiliklar" bo‘limi.
   if ((path === "/api/posts" || path === "/api/news") && method === "GET") {
     if (!databaseConfigured()) return json(res, 200, { ok: true, posts: [] });
@@ -523,11 +594,24 @@ async function route(req, res, url) {
       }
     }
     const events = databaseConfigured() ? await botEvents(5) : [];
+    // Tur takliflari qaysi guruh/topikdan olinayotgani — sozlashni tekshirish uchun.
+    const teamChatId = String(process.env.TELEGRAM_TEAM_CHAT_ID || "").trim();
+    const teamTopicId = String(process.env.TELEGRAM_TOPIC_ID || "").trim();
     return json(res, 200, {
       ok: true,
       ...info,
       operators,
       admins: adminIds().length,
+      offers: {
+        chatId: teamChatId || null,
+        topicId: teamTopicId || null,
+        bound: Boolean(teamChatId && teamTopicId),
+        channel: process.env.TELEGRAM_CHANNEL_ID || null,
+      },
+      leadsIntake: {
+        tokenRequired: Boolean(process.env.LEAD_INTAKE_TOKEN),
+        endpoint: `${requestOrigin(req)}/api/leads`,
+      },
       events,
       lastEvent: events[0] || null,
       webhookUrlExpected: `${requestOrigin(req)}/api/telegram`,
