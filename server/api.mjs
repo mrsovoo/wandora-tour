@@ -387,15 +387,27 @@ async function route(req, res, url) {
     return json(res, 200, { ok: true, login: await currentAdminLogin() });
   }
 
-  // Admin panelga kirish. Parol serverda tekshiriladi, token qaytariladi.
+  // Admin panelga kirish. GET — tekshiruv (route tirikmi), POST — kirish.
+  if ((path === "/api/admin/login" || path === "/api/login") && method === "GET") {
+    return json(res, 200, { ok: true, ready: true, method: "POST" });
+  }
   if ((path === "/api/admin/login" || path === "/api/login") && method === "POST") {
     if (!throttle(req, res)) return undefined;
-    const body = await readJson(req);
-    if (!(await checkAdminCredentials(body?.login, body?.password))) {
-      return json(res, 401, { ok: false, error: "login_or_password_incorrect" });
+    try {
+      const body = await readJson(req);
+      if (!(await checkAdminCredentials(body?.login, body?.password))) {
+        return json(res, 401, { ok: false, error: "login_or_password_incorrect" });
+      }
+      const { token, expiresAt } = createAdminToken();
+      return json(res, 200, { ok: true, token, expiresAt, login: await currentAdminLogin() });
+    } catch (error) {
+      console.error("[api/admin/login]", error?.stack || error);
+      return json(res, 500, {
+        ok: false,
+        error: "login_failed",
+        detail: String(error?.message || error).slice(0, 160),
+      });
     }
-    const { token, expiresAt } = createAdminToken();
-    return json(res, 200, { ok: true, token, expiresAt, login: await currentAdminLogin() });
   }
 
   if (path === "/api/leads" && method === "POST") {
