@@ -24,6 +24,11 @@ panel — runs from the same build on `admin.wandoratour.uz`.
 
 ![Content studio](docs/preview-studio.jpg)
 
+## Audit va holat
+
+Sayt bo'yicha to'liq audit, tuzatilgan kamchiliklar va keyingi bosqich rejasi:
+[AUDIT.md](AUDIT.md).
+
 ## Brand
 
 The Wandora Tour logo lives in `public/brand/`. Its geometry is used as-is — the
