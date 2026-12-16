@@ -6,6 +6,7 @@ import { cancellationPolicy } from "../data/trip";
 export default function Terms() {
   return (
     <PageShell
+      pageTitle="Foydalanish shartlari"
       eyebrow="Huquqiy"
       title="Foydalanish shartlari va ommaviy oferta"
       lead="Sayt orqali ariza qoldirish, bron qilish va to‘lov qoidalari. Shartlar har bir safar uchun imzolanadigan shartnomaning asosidir."

@@ -37,6 +37,7 @@ export default function About() {
 
   return (
     <PageShell
+      pageTitle="Biz haqimizda"
       eyebrow="Kompaniya"
       title="Wandora — shoshilmas sayohat ustaxonasi."
       lead={`${company.founded} yildan beri kichik guruhlarda, mahalliy gidlar bilan va ataylab bo‘sh qoldirilgan jadval bilan sayohat qilamiz.`}
