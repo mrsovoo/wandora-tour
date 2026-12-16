@@ -330,7 +330,6 @@ function MobileDestination({ destination }) {
 
 function DesktopDestination({ destination }) {
   const [copied, setCopied] = useState(false);
-  const money = useMoney();
   const navigate = useNavigate();
 
   // Yuqoridagi katta rasm (cover) galereyada takrorlanmasin.
