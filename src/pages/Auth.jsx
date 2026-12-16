@@ -251,7 +251,7 @@ export default function Auth() {
             <div className="mt-4 flex items-center gap-2 rounded-[14px] bg-brand-50 px-3.5 py-3 text-[11px] leading-relaxed text-brand-800">
               <ShieldCheck size={14} className="shrink-0" />
               <span>
-                Demo rejim — SMS yuborilmadi. Tasdiqlash kodi:{" "}
+                SMS hali ulanmagan — tasdiqlash kodi shu yerda:{" "}
                 <b className="font-bold tracking-[0.12em]">{demoCode}</b>
               </span>
             </div>

@@ -1,7 +1,5 @@
 /**
- * Demo "kim qayerga yo‘l olgan" feed.
- * Real applications add the signed-in traveller on top of these seeds, so the
- * feed answers the same question in the demo and in production.
+ * «Kim qayerga yo‘l olgan» lentasi — faqat haqiqiy arizalardan to‘ladi.
  */
 export const travelerStatus = {
   "en-route": {
