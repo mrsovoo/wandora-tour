@@ -8,26 +8,17 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe prod login endpoint
+      - name: Probe routes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          {
-            code=$(curl -sS -m 30 -o /tmp/get.txt -w '%{http_code}' https://wandora-tour.vercel.app/api/admin/login || echo 000)
-            echo "GET /api/admin/login -> $code"
-            head -c 300 /tmp/get.txt; echo; echo
-
-            code=$(curl -sS -m 60 -o /tmp/post.txt -w '%{http_code}' \
-              -X POST https://wandora-tour.vercel.app/api/admin/login \
-              -H 'content-type: application/json' \
-              -H 'x-session-id: probe' \
-              -d '{"login":"demo","password":"demo"}' || echo 000)
-            echo "POST /api/admin/login -> $code"
-            sed -E 's/"token":"[^"]*"/"token":"<redacted>"/' /tmp/post.txt | head -c 400; echo; echo
-
-            code=$(curl -sS -m 30 -o /tmp/health.txt -w '%{http_code}' https://wandora-tour.vercel.app/api/health || echo 000)
-            echo "GET /api/health -> $code"
-            head -c 400 /tmp/health.txt; echo
-          } > /tmp/report.md
+          : > /tmp/report.md
+          for p in /api/health /api/probe /api/leads /api/offers /api/bot /api/admin /api/admin/ /api/admin/login /api/login /api/admin/whoami /api/adminx /api/x/admin /api/admin/login/ ; do
+            code=$(curl -sS -m 30 -o /tmp/b.txt -w '%{http_code}' "https://wandora-tour.vercel.app$p" || echo 000)
+            printf '%-24s %s  %s\n' "$p" "$code" "$(head -c 90 /tmp/b.txt | tr '\n' ' ')" >> /tmp/report.md
+          done
+          echo '' >> /tmp/report.md
+          echo '```' >> /tmp/report.md
           cat /tmp/report.md
-          gh pr comment 54 --repo mrsovoo/wandora-tour --body-file /tmp/report.md
+          { echo 'Route matrix (production):'; echo '```'; cat /tmp/report.md; echo '```'; } > /tmp/comment.md
+          gh pr comment 55 --repo mrsovoo/wandora-tour --body-file /tmp/comment.md
