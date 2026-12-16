@@ -1,10 +1,16 @@
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import BottomTabBar from "./components/BottomTabBar";
+import MobileFooter from "./components/MobileFooter";
 import DesktopFooter from "./components/DesktopFooter";
 import DesktopHeader from "./components/DesktopHeader";
 import AdminApp from "./admin/AdminApp";
+import About from "./pages/About";
 import Auth from "./pages/Auth";
+import Contact from "./pages/Contact";
+import Help from "./pages/Help";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 import Destination from "./pages/Destination";
 import News from "./pages/News";
 import Studio from "./pages/Studio";
@@ -67,6 +73,11 @@ export default function App() {
           <Route path="/tours" element={<Tours />} />
           <Route path="/news" element={<News />} />
           <Route path="/travelers" element={<Travelers />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/yordam" element={<Help />} />
+          <Route path="/boglanish" element={<Contact />} />
+          <Route path="/maxfiylik" element={<Privacy />} />
+          <Route path="/shartlar" element={<Terms />} />
           <Route path="/studio" element={<Studio />} />
           <Route path="/kirish" element={<Auth />} />
           <Route path="/destinations/:slug" element={<Destination />} />
@@ -75,6 +86,9 @@ export default function App() {
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
+
+      {/* Mobil footer — tab bar ustida, faqat oddiy sahifalarda */}
+      {!isDetail && !isAuth && <MobileFooter />}
 
       {!isAuth && <DesktopFooter />}
       {!isDetail && !isAuth && <BottomTabBar />}

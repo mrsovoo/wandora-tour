@@ -8,7 +8,12 @@ import FiltersSheet from "../components/FiltersSheet";
 import MobileSearchBar from "../components/MobileSearchBar";
 import TourCard from "../components/TourCard";
 import OffersBlock from "../components/OffersBlock";
+import TourFilters, { matchesDuration } from "../components/TourFilters";
+import CurrencyToggle from "../components/CurrencyToggle";
 import { destinations, getDestination, regions, sortOptions, tours } from "../data/travel";
+
+const PRICE_FLOOR = Math.min(...tours.map((tour) => tour.price));
+const PRICE_CEILING = Math.max(...tours.map((tour) => tour.price));
 
 function sortList(list, sort) {
   if (sort === "Reyting bo‘yicha") {
@@ -34,6 +39,14 @@ const matchesTour = (tour, destination, query) => {
   return `${tour.title} ${destination?.city} ${destination?.country}`
     .toLowerCase()
     .includes(needle);
+};
+
+/** Tur tipi, davomiylik va narx bo‘yicha qo‘shimcha filtr. */
+const passesExtraFilters = (tour, { types, duration, maxPrice }) => {
+  if (types.length && !types.some((type) => (tour.type || []).includes(type))) return false;
+  if (!matchesDuration(tour.days, duration)) return false;
+  if (maxPrice && tour.price > maxPrice) return false;
+  return true;
 };
 
 function EmptyResults({ onReset }) {
@@ -67,6 +80,9 @@ function MobileTours() {
   const [applied, setApplied] = useState(initial);
   const [region, setRegion] = useState("Hammasi");
   const [sort, setSort] = useState("Tavsiya etilgan");
+  const [types, setTypes] = useState([]);
+  const [duration, setDuration] = useState("any");
+  const [maxPrice, setMaxPrice] = useState(PRICE_CEILING);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const places = useMemo(
@@ -88,17 +104,27 @@ function MobileTours() {
         const destination = getDestination(tour.slug);
         return (
           (region === "Hammasi" || destination?.region === region) &&
-          matchesTour(tour, destination, applied)
+          matchesTour(tour, destination, applied) &&
+          passesExtraFilters(tour, { types, duration, maxPrice })
         );
       }),
-    [region, applied]
+    [region, applied, types, duration, maxPrice]
   );
+
+  const extraCount = (types.length ? 1 : 0) + (duration !== "any" ? 1 : 0) + (maxPrice < PRICE_CEILING ? 1 : 0);
+
+  const resetExtras = () => {
+    setTypes([]);
+    setDuration("any");
+    setMaxPrice(PRICE_CEILING);
+  };
 
   const reset = () => {
     setQuery("");
     setApplied("");
     setRegion("Hammasi");
     setSort("Tavsiya etilgan");
+    resetExtras();
   };
 
   return (
@@ -129,6 +155,21 @@ function MobileTours() {
           onChange={setRegion}
           className="-mx-5 mt-4 px-5"
         />
+
+        <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
+          <TourFilters
+            types={types}
+            onTypes={setTypes}
+            duration={duration}
+            onDuration={setDuration}
+            maxPrice={maxPrice}
+            onMaxPrice={setMaxPrice}
+            priceCeiling={{ min: PRICE_FLOOR, max: PRICE_CEILING }}
+            activeCount={extraCount}
+            onReset={resetExtras}
+            compact
+          />
+        </div>
 
         {applied && (
           <button
@@ -168,11 +209,14 @@ function MobileTours() {
           </div>
         )}
 
-        <div className="mt-8 flex items-end justify-between">
+        <div className="mt-8 flex items-end justify-between gap-3">
           <h2 className="text-[18px] font-bold tracking-[-0.03em]">Safarlar</h2>
-          <span className="text-[11px] font-medium text-ink-mute">
-            {tourList.length} safar
-          </span>
+          <div className="flex items-center gap-2">
+            <CurrencyToggle />
+            <span className="text-[11px] font-medium text-ink-mute">
+              {tourList.length} safar
+            </span>
+          </div>
         </div>
 
         <div className="mt-3.5 space-y-2.5">
@@ -226,6 +270,9 @@ function DesktopTours() {
   const [applied, setApplied] = useState(initial);
   const [region, setRegion] = useState("Hammasi");
   const [sort, setSort] = useState("Tavsiya etilgan");
+  const [types, setTypes] = useState([]);
+  const [duration, setDuration] = useState("any");
+  const [maxPrice, setMaxPrice] = useState(PRICE_CEILING);
 
   const places = useMemo(
     () =>
@@ -246,17 +293,27 @@ function DesktopTours() {
         const destination = getDestination(tour.slug);
         return (
           (region === "Hammasi" || destination?.region === region) &&
-          matchesTour(tour, destination, applied)
+          matchesTour(tour, destination, applied) &&
+          passesExtraFilters(tour, { types, duration, maxPrice })
         );
       }),
-    [region, applied]
+    [region, applied, types, duration, maxPrice]
   );
+
+  const extraCount = (types.length ? 1 : 0) + (duration !== "any" ? 1 : 0) + (maxPrice < PRICE_CEILING ? 1 : 0);
+
+  const resetExtras = () => {
+    setTypes([]);
+    setDuration("any");
+    setMaxPrice(PRICE_CEILING);
+  };
 
   const reset = () => {
     setQuery("");
     setApplied("");
     setRegion("Hammasi");
     setSort("Tavsiya etilgan");
+    resetExtras();
   };
 
   return (
@@ -334,15 +391,30 @@ function DesktopTours() {
               “{applied}” <X size={12} />
             </button>
           )}
-          <span className="ml-auto text-[11.5px] text-ink-mute">
+          <span className="ml-auto flex items-center gap-3 text-[11.5px] text-ink-mute">
             {places.length} joy · {tourList.length} safar
+            <CurrencyToggle />
           </span>
+        </div>
+
+        <div className="mt-3">
+          <TourFilters
+            types={types}
+            onTypes={setTypes}
+            duration={duration}
+            onDuration={setDuration}
+            maxPrice={maxPrice}
+            onMaxPrice={setMaxPrice}
+            priceCeiling={{ min: PRICE_FLOOR, max: PRICE_CEILING }}
+            activeCount={extraCount}
+            onReset={resetExtras}
+          />
         </div>
 
         <OffersBlock variant="desktop" />
 
         {places.length === 0 && tourList.length === 0 ? (
-          <div className="mt-8 max-w-[560px]">
+          <div className="mx-auto mt-8 max-w-[640px]">
             <EmptyResults onReset={reset} />
           </div>
         ) : (

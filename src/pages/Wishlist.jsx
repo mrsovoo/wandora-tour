@@ -4,7 +4,8 @@ import DestinationCard from "../components/DestinationCard";
 import HeartButton from "../components/HeartButton";
 import SmartImage from "../components/SmartImage";
 import TourCard from "../components/TourCard";
-import { destinations, getDestination, money, tours } from "../data/travel";
+import { destinations, getDestination, tours } from "../data/travel";
+import { useMoney } from "../lib/currency";
 import usePageTitle from "../hooks/usePageTitle";
 import { useApp } from "../store/AppContext";
 
@@ -37,6 +38,7 @@ function EmptyWishlist({ compact = false }) {
 }
 
 function SavedTourRow({ tour }) {
+  const money = useMoney();
   const destination = getDestination(tour.slug);
   return (
     <Link
@@ -196,7 +198,7 @@ export default function Wishlist() {
 
           {empty ? (
             <>
-              <div className="mt-8 max-w-[560px]">
+              <div className="mx-auto mt-8 max-w-[560px]">
                 <EmptyWishlist />
               </div>
               <section className="mt-12">

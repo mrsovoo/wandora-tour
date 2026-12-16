@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import SmartImage from "./SmartImage";
-import { money } from "../data/travel";
+import { useMoney } from "../lib/currency";
 import { formatPhone, normalizePhone, phoneComplete, useApp } from "../store/AppContext";
 
 const departures = [
@@ -31,6 +31,7 @@ const fieldInput =
   "h-full w-full bg-transparent text-[13px] font-medium text-ink outline-none placeholder:text-ink-mute/70";
 
 export default function BookingSheet({ open, onClose, trip }) {
+  const money = useMoney();
   const navigate = useNavigate();
   const { user, createApplication } = useApp();
 

@@ -276,21 +276,25 @@ function MobileHome() {
           ))}
         </div>
 
-        <div className="mt-9 flex items-end justify-between">
-          <h2 className="text-[20px] font-bold tracking-[-0.035em]">Yangiliklar</h2>
-          <Link
-            to="/news"
-            className="text-[12px] font-semibold text-ink underline decoration-ink/30 underline-offset-4"
-          >
-            Barchasi
-          </Link>
-        </div>
+        {posts.length > 0 && (
+          <>
+            <div className="mt-9 flex items-end justify-between">
+              <h2 className="text-[20px] font-bold tracking-[-0.035em]">Yangiliklar</h2>
+              <Link
+                to="/news"
+                className="text-[12px] font-semibold text-ink underline decoration-ink/30 underline-offset-4"
+              >
+                Barchasi
+              </Link>
+            </div>
 
-        <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
-          {posts.slice(0, 4).map((post) => (
-            <PostCard key={post.id} post={post} variant="rail" />
-          ))}
-        </div>
+            <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
+              {posts.slice(0, 4).map((post) => (
+                <PostCard key={post.id} post={post} variant="rail" />
+              ))}
+            </div>
+          </>
+        )}
 
       </div>
 
@@ -312,11 +316,18 @@ function MobileHome() {
 /* Desktop                                                             */
 /* ------------------------------------------------------------------ */
 
+const countries = new Set(destinations.map((destination) => destination.country));
+const totalReviews = destinations.reduce((sum, destination) => sum + destination.reviews, 0);
+const avgRating =
+  destinations.reduce((sum, destination) => sum + destination.rating, 0) / destinations.length;
+
+// Raqamlar haqiqiy katalogdan olinadi — saytda «28 mamlakat» kabi
+// bo‘rttirilgan sonlar qolmasligi uchun.
 const heroStats = [
-  { value: "28", label: "Mamlakatlar" },
-  { value: "120+", label: "Tayyor marshrutlar" },
-  { value: "4.9", label: "O‘rtacha reyting" },
-  { value: "12k", label: "Shoshilmas sayohatchilar" },
+  { value: String(countries.size), label: "Mamlakat" },
+  { value: String(tours.length), label: "Tayyor marshrut" },
+  { value: avgRating.toFixed(1), label: "O‘rtacha reyting" },
+  { value: `${Math.floor(totalReviews / 100) * 100}+`, label: "Haqiqiy sharh" },
 ];
 
 const values = [
@@ -602,6 +613,7 @@ function DesktopHome() {
                     key={destination.slug}
                     destination={destination}
                     featured={featured}
+                    priority={index === 0}
                     className={
                       featured
                         ? "min-h-[300px] sm:col-span-2 lg:row-span-2"
@@ -629,7 +641,7 @@ function DesktopHome() {
                   </div>
                   <div>
                     <p className="text-[20px] font-bold leading-tight tracking-[-0.03em]">
-                      28 mamlakat.
+                      {countries.size} mamlakat.
                       <br />
                       Bitta shoshilmas yo‘l.
                     </p>
@@ -705,8 +717,8 @@ function DesktopHome() {
           </div>
         </section>
 
-        {/* News */}
-        <section className="mt-20">
+        {/* News — post bo‘lmasa bo‘lim umuman ko‘rinmaydi */}
+        <section className={`mt-20 ${posts.length === 0 ? "hidden" : ""}`}>
           <div className="flex items-end justify-between gap-6">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
@@ -750,7 +762,7 @@ function DesktopHome() {
                 ataylab qoldiramiz.
               </p>
               <Link
-                to="/tours"
+                to="/about"
                 className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[12px] font-semibold text-white transition hover:bg-ink-soft"
               >
                 Bizning hikoya <ArrowRight size={14} />

@@ -3,7 +3,8 @@ import { ArrowUpRight, CalendarDays, Star } from "lucide-react";
 import Flag from "./Flag";
 import SmartImage from "./SmartImage";
 import HeartButton from "./HeartButton";
-import { getDestination, money } from "../data/travel";
+import { getDestination } from "../data/travel";
+import { useMoney } from "../lib/currency";
 
 function PriceRow({ tour, compact = false }) {
   return (
@@ -16,6 +17,7 @@ function PriceRow({ tour, compact = false }) {
 }
 
 export default function TourCard({ tour, variant = "grid", className = "", onSelect }) {
+  const money = useMoney();
   const destination = getDestination(tour.slug);
   const wishlistId = `tour:${tour.id}`;
   const href = `/destinations/${tour.slug}?tour=${tour.id}`;

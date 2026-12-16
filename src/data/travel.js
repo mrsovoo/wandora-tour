@@ -20,10 +20,10 @@ export const destinations = [
     cover: "/images/bali-hero.jpg",
     position: "50% 52%",
     gallery: [
-      "/images/bali-hero.jpg",
       "/images/bali-temple.jpg",
       "/images/bali-cliff.jpg",
       "/images/bali-treehouse.jpg",
+      "/images/bali-lagoon.jpg",
     ],
     tagline: "Ibodatxona tonglari, o‘rmon boshpanalari va feruza suvlar.",
     summary:
@@ -58,7 +58,7 @@ export const destinations = [
     days: 6,
     cover: "/images/kyoto.jpg",
     position: "50% 45%",
-    gallery: ["/images/kyoto.jpg", "/images/kyoto-street.jpg"],
+    gallery: ["/images/kyoto-street.jpg"],
     tagline: "Chiroqli tor ko‘chalar, sadr ibodatxonalari va jim bog‘lar.",
     summary:
       "Kioto shoshilmas sayohatchini qadrlaydi. Chiroqli tor ko‘chalar, sadr ibodatxonalari va chiziqqa keltirilgan bog‘lar — ikki marta qarashni talab qiladigan shahar.",
@@ -92,7 +92,7 @@ export const destinations = [
     days: 5,
     cover: "/images/samarkand.jpg",
     position: "50% 60%",
-    gallery: ["/images/samarkand.jpg", "/images/samarkand-square.jpg"],
+    gallery: ["/images/samarkand-square.jpg"],
     tagline: "Feruza gumbazlar va Buyuk ipak yo‘lining sukunati.",
     summary:
       "Samarqand — Buyuk ipak yo‘lining eng go‘zal qiyofasi: feruza gumbazlar, bir umr talab qilgan koshinlar va hanuz qovun hamda non hidi keladigan bozorlar.",
@@ -125,7 +125,7 @@ export const destinations = [
     days: 5,
     cover: "/images/santorini.jpg",
     position: "50% 45%",
-    gallery: ["/images/santorini.jpg", "/images/santorini-domes.jpg"],
+    gallery: ["/images/santorini-domes.jpg"],
     tagline: "Ko‘k dengiz ustidagi oq qoyalar.",
     summary:
       "Ko‘k dengiz ustidagi oq qoyalar. Santorini sekin ko‘rilganda go‘zal — quyosh botishida qayiqdan yoki hech qayerga shoshilmaydigan ayvondan.",
@@ -158,7 +158,7 @@ export const destinations = [
     days: 4,
     cover: "/images/cappadocia-sky.jpg",
     position: "50% 40%",
-    gallery: ["/images/cappadocia-sky.jpg", "/images/cappadocia.jpg"],
+    gallery: ["/images/cappadocia.jpg"],
     tagline: "Shamol va vaqt o‘ygan vodiylar ustida uchish.",
     summary:
       "Shamol va vaqt o‘ygan vodiylar ustida uchish. Kapadokiya g‘alati, yumshoq va butunlay boshqacha — ayniqsa tongda.",
@@ -283,6 +283,7 @@ export const destinations = [
 export const tours = [
   {
     id: "iconic-bali",
+    type: ["Plyaj", "Madaniy"],
     title: "Bali klassikasi",
     slug: "bali",
     image: "/images/bali-treehouse.jpg",
@@ -296,6 +297,7 @@ export const tours = [
   },
   {
     id: "beach-escape",
+    type: ["Plyaj"],
     title: "Plyaj ta’tili",
     slug: "bali",
     image: "/images/bali-lagoon.jpg",
@@ -309,6 +311,7 @@ export const tours = [
   },
   {
     id: "kyoto-autumn",
+    type: ["Madaniy", "Shahar"],
     title: "Kioto kuzgi yo‘llari",
     slug: "kyoto",
     image: "/images/kyoto-street.jpg",
@@ -322,6 +325,7 @@ export const tours = [
   },
   {
     id: "santorini-sail",
+    type: ["Plyaj", "Shahar"],
     title: "Santorini quyosh botishi",
     slug: "santorini",
     image: "/images/santorini-domes.jpg",
@@ -335,6 +339,7 @@ export const tours = [
   },
   {
     id: "cappadocia-sky",
+    type: ["Tog‘", "Madaniy"],
     title: "Kapadokiya osmoni",
     slug: "cappadocia",
     image: "/images/cappadocia.jpg",
@@ -348,6 +353,7 @@ export const tours = [
   },
   {
     id: "samarkand-silk",
+    type: ["Madaniy", "Shahar"],
     title: "Samarqand: Ipak yo‘li",
     slug: "samarkand",
     image: "/images/samarkand-square.jpg",
@@ -361,6 +367,7 @@ export const tours = [
   },
   {
     id: "bali-jungle",
+    type: ["Tog‘", "Plyaj"],
     title: "Bali o‘rmon oromgohi",
     slug: "bali",
     image: "/images/bali-temple.jpg",
@@ -374,6 +381,7 @@ export const tours = [
   },
   {
     id: "marrakech-medina",
+    type: ["Shahar", "Madaniy"],
     title: "Marrokesh: madina va cho‘l",
     slug: "marrakech",
     image: "/images/marrakech.jpg",
@@ -387,6 +395,7 @@ export const tours = [
   },
   {
     id: "rio-coast",
+    type: ["Plyaj", "Shahar"],
     title: "Rio qirg‘og‘i va samba",
     slug: "rio",
     image: "/images/rio.jpg",
@@ -400,6 +409,7 @@ export const tours = [
   },
   {
     id: "banff-rockies",
+    type: ["Tog‘"],
     title: "Banff qoyalari",
     slug: "banff",
     image: "/images/banff.jpg",
