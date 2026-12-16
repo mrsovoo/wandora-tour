@@ -180,7 +180,7 @@ export default function Studio({ embedded = false }) {
       window.open(shareUrl(result.text), "_blank", "noopener,noreferrer");
       setNote({
         kind: "warn",
-        text: "Bot tokeni hali ulanmagan: post saytga chiqdi, xabar nusxalandi va Telegram oynasi ochildi.",
+        text: "Bot hali ulanmagan: post saytga chiqdi, xabar nusxalandi va Telegram oynasi ochildi.",
       });
     } else {
       setNote({
@@ -446,7 +446,7 @@ export default function Studio({ embedded = false }) {
               <span>Bot orqali {channel.handle} kanaliga yuboriladi.</span>
             ) : (
               <span>
-                Bot tokeni yo‘q: xabar nusxalanadi va Telegram oynasi ochiladi. Ulash
+                Bot hali ulanmagan: xabar nusxalanadi va Telegram oynasi ochiladi. Ulash
                 yo‘li README’da.
               </span>
             )}

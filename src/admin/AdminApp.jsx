@@ -19,6 +19,7 @@ import Applications from "./Applications";
 import Dashboard from "./Dashboard";
 import LeadsSection from "./LeadsSection";
 import OperatorsSection from "./OperatorsSection";
+import SettingsGate from "./SettingsGate";
 import SettingsSection from "./SettingsSection";
 import UsersSection from "./UsersSection";
 
@@ -159,12 +160,16 @@ export default function AdminApp() {
           )}
           {tab === "operators" && <OperatorsSection />}
           {tab === "users" && <UsersSection />}
-          {tab === "settings" && <SettingsSection />}
+          {tab === "settings" && (
+            <SettingsGate>
+              <SettingsSection />
+            </SettingsGate>
+          )}
         </main>
 
         {/* Mobile bottom nav */}
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-          <div className="grid grid-cols-6">
+          <div className="grid grid-cols-7">
             {tabs.map((item) => {
               const Icon = item.icon;
               const isActive = tab === item.key;
@@ -173,7 +178,7 @@ export default function AdminApp() {
                   key={item.key}
                   type="button"
                   onClick={() => setTab(item.key)}
-                  className={`relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-[9px] font-semibold transition ${
+                  className={`relative flex flex-col items-center gap-1 whitespace-nowrap pb-2 pt-2.5 text-[8.5px] font-semibold transition ${
                     isActive ? "text-brand" : "text-ink-mute"
                   }`}
                 >
