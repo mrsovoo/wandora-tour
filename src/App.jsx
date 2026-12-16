@@ -10,7 +10,6 @@ import News from "./pages/News";
 import Studio from "./pages/Studio";
 import Home from "./pages/Home";
 import Profile from "./pages/Profile";
-import Reels from "./pages/Reels";
 import Travelers from "./pages/Travelers";
 import Tours from "./pages/Tours";
 import Wishlist from "./pages/Wishlist";
@@ -54,7 +53,6 @@ export default function App() {
   const isDetail = pathname.startsWith("/destinations/");
   const isAuth = pathname === "/kirish";
   const isAdmin = isAdminHost || pathname === "/admin" || pathname.startsWith("/admin/");
-  const isReels = pathname === "/reels";
 
   if (isAdmin) return <AdminApp />;
 
@@ -63,12 +61,11 @@ export default function App() {
       <ScrollManager />
       {!isAuth && <DesktopHeader />}
 
-      <main className={isDetail || isAuth || isReels ? "" : "pb-32 lg:pb-0"}>
+      <main className={isDetail || isAuth ? "" : "pb-32 lg:pb-0"}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tours" element={<Tours />} />
           <Route path="/news" element={<News />} />
-          <Route path="/reels" element={<Reels />} />
           <Route path="/travelers" element={<Travelers />} />
           <Route path="/studio" element={<Studio />} />
           <Route path="/kirish" element={<Auth />} />
@@ -79,7 +76,7 @@ export default function App() {
         </Routes>
       </main>
 
-      {!isAuth && !isReels && <DesktopFooter />}
+      {!isAuth && <DesktopFooter />}
       {!isDetail && !isAuth && <BottomTabBar />}
     </div>
   );
