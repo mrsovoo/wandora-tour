@@ -2,7 +2,7 @@ export const regions = ["Osiyo", "Yevropa", "Janubiy Amerika", "Shimoliy Amerika
 
 export const sortOptions = [
   "Tavsiya etilgan",
-  "Reyting bo‘yicha",
+  "Davomiyligi bo‘yicha",
   "Narx: arzondan qimmatga",
 ];
 

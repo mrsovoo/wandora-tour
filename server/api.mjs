@@ -49,7 +49,13 @@ import { mediaDir, mediaUrlPath, mediaMeta, mediaChunk } from "./media.mjs";
 import { listPosts, getPost } from "./posts.mjs";
 import { listOffers, getOffer } from "./offers.mjs";
 import { createLead, deleteLead, leadsChatTarget, listLeads, updateLeadStatus } from "./leads.mjs";
-import { checkAdminCredentials, createAdminToken, verifyAdminToken } from "./admin-auth.mjs";
+import {
+  changeAdminCredentials,
+  checkAdminCredentials,
+  createAdminToken,
+  currentAdminLogin,
+  verifyAdminToken,
+} from "./admin-auth.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
 import { ensureSchema } from "./schema.mjs";
 
@@ -355,15 +361,41 @@ async function route(req, res, url) {
   }
 
   // Lidlar: tashqi lid-botlar va sayt formasi → admin panel.
+  // Joriy login (kirish ekranida emas — panel ichida ko‘rsatish uchun).
+  if ((path === "/api/admin/whoami" || path === "/api/whoami") && method === "GET") {
+    if (!(await adminOnly(req, res))) return undefined;
+    return json(res, 200, { ok: true, login: await currentAdminLogin() });
+  }
+
+  // Login/parolni almashtirish — faqat joriy parolni bilgan admin.
+  if (
+    (path === "/api/admin/credentials" || path === "/api/admin/password") &&
+    method === "POST"
+  ) {
+    if (!(await adminOnly(req, res))) return undefined;
+    if (!databaseConfigured()) {
+      return json(res, 503, { ok: false, error: "database_not_configured" });
+    }
+    await ensureSchema();
+    const body = await readJson(req);
+    const result = await changeAdminCredentials({
+      login: body?.login || (await currentAdminLogin()),
+      currentPassword: body?.current_password || body?.currentPassword,
+      password: body?.password || body?.new_password,
+    });
+    if (!result.ok) return json(res, 400, { ok: false, error: result.error });
+    return json(res, 200, { ok: true, login: await currentAdminLogin() });
+  }
+
   // Admin panelga kirish. Parol serverda tekshiriladi, token qaytariladi.
   if ((path === "/api/admin/login" || path === "/api/login") && method === "POST") {
     if (!throttle(req, res)) return undefined;
     const body = await readJson(req);
-    if (!checkAdminCredentials(body?.login, body?.password)) {
+    if (!(await checkAdminCredentials(body?.login, body?.password))) {
       return json(res, 401, { ok: false, error: "login_or_password_incorrect" });
     }
     const { token, expiresAt } = createAdminToken();
-    return json(res, 200, { ok: true, token, expiresAt });
+    return json(res, 200, { ok: true, token, expiresAt, login: await currentAdminLogin() });
   }
 
   if (path === "/api/leads" && method === "POST") {

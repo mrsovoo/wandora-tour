@@ -13,7 +13,6 @@ import {
   Plus,
   Share2,
   ShieldCheck,
-  Star,
   Sun,
   Wallet,
   Clock3,
@@ -31,16 +30,6 @@ import CurrencyToggle from "../components/CurrencyToggle";
 import { useMoney } from "../lib/currency";
 import { cancellationPolicy, excludedFor, faq, includedFor } from "../data/trip";
 import { getDestination, tours, toursFor } from "../data/travel";
-
-function StarLine({ rating, reviews, className = "" }) {
-  return (
-    <span className={`inline-flex items-center gap-1 text-[11.5px] ${className}`}>
-      <Star size={12} className="fill-ink text-ink" />
-      <span className="font-bold">{rating.toFixed(1)}</span>
-      <span className="text-ink-mute">{reviews} sharh</span>
-    </span>
-  );
-}
 
 function BookingPanel({ destination, onBook }) {
   const money = useMoney();
@@ -60,10 +49,9 @@ function BookingPanel({ destination, onBook }) {
         </div>
         <span className="flex flex-col items-end gap-1">
           <span className="inline-flex items-center gap-1 rounded-full border border-ink/10 px-2.5 py-1 text-[11px] font-bold">
-            <Star size={10} className="fill-ink text-ink" />
-            {destination.rating.toFixed(1)}
+            {destination.days} kun
           </span>
-          <span className="text-[10px] text-ink-mute">{destination.reviews} sharh</span>
+          <span className="text-[10px] text-ink-mute">kichik guruh</span>
         </span>
       </div>
 
@@ -302,17 +290,16 @@ function MobileDestination({ destination, related, onBook, onTour }) {
             <h1 className="text-[28px] font-bold leading-none tracking-[-0.04em]">
               {destination.city}
             </h1>
-            <span className="mt-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-ink/10 px-3 text-[12px] font-bold">
-              <Star size={12} className="fill-ink text-ink" />
-              {destination.rating.toFixed(1)}
+            <span className="mt-0.5 inline-flex h-8 shrink-0 items-center rounded-full border border-ink/10 px-3 text-[12px] font-bold">
+              {destination.days} kun
             </span>
           </div>
 
           <div className="mt-3 flex items-center gap-2">
             <Flag code={destination.flagCode} className="h-[13px] w-[18px]" />
             <span className="text-[13px] font-semibold">{destination.country}</span>
-            <span className="ml-auto text-[11.5px] font-semibold text-ink-soft underline decoration-ink/25 underline-offset-4">
-              {destination.reviews} sharh
+            <span className="ml-auto text-[11.5px] font-semibold text-ink-soft">
+              {destination.region}
             </span>
           </div>
 
@@ -484,12 +471,6 @@ function DesktopDestination({ destination, related, onBook, onTour }) {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="mr-2 flex flex-col items-end">
-              <StarLine rating={destination.rating} reviews={destination.reviews} />
-              <p className="mt-1 text-[10.5px] text-ink-mute">
-                Yaqinda sayohat qilganlar bahosi
-              </p>
-            </div>
             <button
               type="button"
               onClick={share}
@@ -708,7 +689,7 @@ export default function Destination() {
     .sort((a, b) => {
       const aRegion = getDestination(a.slug)?.region === destination.region ? 0 : 1;
       const bRegion = getDestination(b.slug)?.region === destination.region ? 0 : 1;
-      return aRegion - bRegion || b.rating - a.rating;
+      return aRegion - bRegion || a.price - b.price;
     })
     .slice(0, 3);
 
@@ -719,7 +700,6 @@ export default function Destination() {
     days: destination.days,
     image: destination.cover,
     city: destination.country,
-    rating: destination.rating.toFixed(1),
   };
 
   const openBooking = (tour) => {
@@ -731,7 +711,6 @@ export default function Destination() {
         days: tour.days,
         image: tour.image,
         city: destination.country,
-        rating: tour.rating.toFixed(1),
       });
     } else {
       setBookingTrip(defaultTrip);

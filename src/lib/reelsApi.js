@@ -60,6 +60,14 @@ export function clearAdminToken() {
   saveAdminToken("");
 }
 
+/** Panel ichidan login/parolni almashtirish (joriy parol talab qilinadi). */
+export async function changeAdminCredentials({ login, currentPassword, password }) {
+  return call("/admin/credentials", {
+    method: "POST",
+    body: JSON.stringify({ login, current_password: currentPassword, password }),
+  });
+}
+
 /** Login/parol serverda tekshiriladi; muvaffaqiyatli bo‘lsa token qaytadi. */
 export async function loginAdminRequest(login, password) {
   return call("/admin/login", {

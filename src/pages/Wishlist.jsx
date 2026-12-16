@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Heart, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Heart } from "lucide-react";
 import DestinationCard from "../components/DestinationCard";
 import HeartButton from "../components/HeartButton";
 import SmartImage from "../components/SmartImage";
@@ -57,11 +57,6 @@ function SavedTourRow({ tour }) {
         <p className="mt-0.5 truncate text-[11px] text-ink-mute">
           {destination?.city} · {tour.days} kun · {money(tour.price)} dan
         </p>
-        <span className="mt-1.5 inline-flex items-center gap-1 text-[10.5px]">
-          <Star size={10} className="fill-ink text-ink" />
-          <span className="font-bold">{tour.rating.toFixed(1)}</span>
-          <span className="text-ink-mute">({tour.reviews})</span>
-        </span>
       </div>
       <HeartButton id={`tour:${tour.id}`} tone="ghost" size={15} className="h-9 w-9" />
       <ArrowUpRight size={15} className="mr-1 shrink-0 text-ink-mute" />

@@ -17,7 +17,12 @@ import {
 } from "lucide-react";
 import { useApp } from "../store/AppContext";
 import { lockSettings } from "./SettingsGate";
-import { connectWebhook, fetchAdminStatus, resetDatabase } from "../lib/reelsApi";
+import {
+  changeAdminCredentials,
+  connectWebhook,
+  fetchAdminStatus,
+  resetDatabase,
+} from "../lib/reelsApi";
 
 const inputClass =
   "mt-2 h-11 w-full rounded-[13px] border border-black/[0.08] bg-white px-3.5 text-[12.5px] font-medium outline-none transition focus:border-brand/50 focus:ring-4 focus:ring-brand/10 placeholder:text-ink-mute/70";
@@ -40,10 +45,17 @@ function StatusRow({ label, ok, on, off }) {
 }
 
 export default function SettingsSection() {
-  const { channel, setChannel, admin, logoutAdmin } = useApp();
+  const { channel, setChannel, admin, logoutAdmin, setAdminLogin } = useApp();
   const [handle, setHandle] = useState(channel.handle);
   const [title, setTitle] = useState(channel.title);
   const [saved, setSaved] = useState(false);
+
+  const [credLogin, setCredLogin] = useState("");
+  const [credCurrent, setCredCurrent] = useState("");
+  const [credPassword, setCredPassword] = useState("");
+  const [credRepeat, setCredRepeat] = useState("");
+  const [credNote, setCredNote] = useState(null);
+  const [credBusy, setCredBusy] = useState(false);
 
   const [status, setStatus] = useState(null);
   const [statusError, setStatusError] = useState("");
@@ -114,6 +126,47 @@ export default function SettingsSection() {
     }
   }
 
+
+  async function saveCredentials(event) {
+    event.preventDefault();
+    if (!credCurrent) {
+      setCredNote({ kind: "error", text: "Joriy parolni kiriting." });
+      return;
+    }
+    if (credPassword && credPassword !== credRepeat) {
+      setCredNote({ kind: "error", text: "Yangi parollar mos kelmadi." });
+      return;
+    }
+    setCredBusy(true);
+    setCredNote(null);
+    try {
+      const result = await changeAdminCredentials({
+        login: credLogin.trim() || admin?.login,
+        currentPassword: credCurrent,
+        password: credPassword || undefined,
+      });
+      setAdminLogin(result?.login || credLogin.trim() || admin?.login);
+      setCredCurrent("");
+      setCredPassword("");
+      setCredRepeat("");
+      setCredNote({ kind: "ok", text: "Saqlandi — keyingi kirishda yangi ma’lumot ishlaydi." });
+    } catch (error) {
+      const code = error?.code || "";
+      setCredNote({
+        kind: "error",
+        text:
+          code === "current_password_incorrect"
+            ? "Joriy parol xato."
+            : code === "password_too_short"
+              ? "Yangi parol kamida 4 belgi bo‘lsin."
+              : code === "database_not_configured"
+                ? "Baza ulanmagan — hozircha o‘zgartirib bo‘lmaydi."
+                : "Saqlanmadi. Qayta urinib ko‘ring.",
+      });
+    } finally {
+      setCredBusy(false);
+    }
+  }
 
   function save(event) {
     event.preventDefault();
@@ -304,9 +357,89 @@ export default function SettingsSection() {
           </button>
         </div>
 
+        <form onSubmit={saveCredentials} className="mt-3 grid gap-2.5 sm:grid-cols-2">
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Yangi login
+            </span>
+            <input
+              value={credLogin}
+              onChange={(event) => {
+                setCredLogin(event.target.value);
+                setCredNote(null);
+              }}
+              autoCapitalize="none"
+              placeholder={admin?.login || "login"}
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Joriy parol
+            </span>
+            <input
+              type="password"
+              value={credCurrent}
+              onChange={(event) => {
+                setCredCurrent(event.target.value);
+                setCredNote(null);
+              }}
+              placeholder="••••••••"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Yangi parol
+            </span>
+            <input
+              type="password"
+              value={credPassword}
+              onChange={(event) => {
+                setCredPassword(event.target.value);
+                setCredNote(null);
+              }}
+              placeholder="bo‘sh qoldirsangiz — o‘zgarmaydi"
+              className={inputClass}
+            />
+          </label>
+          <label className="block">
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
+              Parol (takror)
+            </span>
+            <input
+              type="password"
+              value={credRepeat}
+              onChange={(event) => {
+                setCredRepeat(event.target.value);
+                setCredNote(null);
+              }}
+              placeholder="••••••••"
+              className={inputClass}
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button
+              type="submit"
+              disabled={credBusy}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[10.5px] font-semibold text-white transition hover:bg-ink/85 disabled:opacity-60"
+            >
+              {credBusy ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+              Kirishni yangilash
+            </button>
+            {credNote ? (
+              <span
+                className={`text-[10px] font-semibold ${
+                  credNote.kind === "ok" ? "text-emerald-600" : "text-red-500"
+                }`}
+              >
+                {credNote.text}
+              </span>
+            ) : null}
+          </div>
+        </form>
         <p className="mt-2.5 rounded-[12px] bg-shell px-3 py-2 text-[10.5px] leading-relaxed text-ink-mute">
-          Kirish ma’lumoti serverda belgilanadi; panelda faqat joriy login ko‘rinadi. Sessiya 30
-          kun amal qiladi — muddat tugasa yana parol so‘raladi.
+          Yangilangandan keyin panel shu login va parol bilan ochiladi. Sessiya 30 kun amal qiladi.
         </p>
       </section>
 

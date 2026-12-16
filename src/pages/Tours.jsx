@@ -16,8 +16,8 @@ const PRICE_FLOOR = Math.min(...tours.map((tour) => tour.price));
 const PRICE_CEILING = Math.max(...tours.map((tour) => tour.price));
 
 function sortList(list, sort) {
-  if (sort === "Reyting bo‘yicha") {
-    return [...list].sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
+  if (sort === "Davomiyligi bo‘yicha") {
+    return [...list].sort((a, b) => a.days - b.days);
   }
   if (sort === "Narx: arzondan qimmatga") {
     return [...list].sort((a, b) => a.price - b.price);

@@ -261,6 +261,10 @@ export function AppProvider({ children }) {
           };
         }
       },
+      setAdminLogin: (login) =>
+        setAdminSession((current) =>
+          current ? { ...current, login, email: login } : current
+        ),
       logoutAdmin: () => {
         clearAdminToken();
         setAdminSession(null);

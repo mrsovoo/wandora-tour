@@ -114,9 +114,13 @@ export default function Travelers() {
           <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand">
             <MapPin size={18} />
           </span>
-          <p className="mt-3 text-[14px] font-bold">Bu holatda hozircha hech kim yo‘q</p>
+          <p className="mt-3 text-[14px] font-bold">
+            {all.length ? "Bu holatda hozircha hech kim yo‘q" : "Lenta hozircha bo‘sh"}
+          </p>
           <p className="mx-auto mt-1 max-w-[320px] text-[11.5px] leading-relaxed text-ink-mute">
-            Filtrni o‘zgartiring yoki o‘zingizning keyingi safaringizni rejalashtiring.
+            {all.length
+              ? "Filtrni o‘zgartirib ko‘ring."
+              : "Ariza yuborgan sayohatchilar shu yerda ko‘rinadi — siz ham birinchi bo‘ling."}
           </p>
         </div>
       )}

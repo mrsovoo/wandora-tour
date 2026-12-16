@@ -9,7 +9,6 @@ import {
   Phone,
   Plus,
   ShieldCheck,
-  Star,
   UserRound,
   X,
 } from "lucide-react";
@@ -233,9 +232,6 @@ export default function BookingSheet({ open, onClose, trip }) {
                 <h2 className="truncate text-[16.5px] font-bold tracking-[-0.02em]">{trip.title}</h2>
                 <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-mute">
                   {trip.city} · {trip.days} kun
-                  <span className="ml-1 inline-flex items-center gap-0.5 font-semibold text-ink-soft">
-                    <Star size={10} className="fill-ink text-ink" /> {trip.rating}
-                  </span>
                 </p>
               </div>
             </div>
