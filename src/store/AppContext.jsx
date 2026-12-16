@@ -30,18 +30,9 @@ const defaultChannel = {
   url: `https://t.me/${(envChannel || "@wandoratour").replace(/^@/, "")}`,
 };
 
-/** Boshlang‘ich admin hisobi — panel ichida o‘zgartiriladi (Sozlamalar → Admin hisobi). */
+/** Admin paneli nomi. Login/parol serverda saqlanadi, brauzerda emas. */
 export const DEFAULT_ADMIN = {
-  login: "demo",
-  password: "demo",
   name: "Wandora admin",
-};
-
-/** Eski nom — kod boshqa joylarda ham ishlatadi. */
-export const DEMO_ADMIN = {
-  email: DEFAULT_ADMIN.login,
-  password: DEFAULT_ADMIN.password,
-  name: DEFAULT_ADMIN.name,
 };
 
 function read(key, fallback) {
@@ -88,7 +79,7 @@ export function AppProvider({ children }) {
     const parsed = read(KEYS.saved, []);
     return Array.isArray(parsed) ? parsed : [];
   });
-  // Demo postlar yo‘q: kanaldan/botdan tushgan postlar API’dan olinadi,
+  // Postlar faqat haqiqiy manbalardan: kanal/bot API’si va studiya,
   // saytda yozilganlari esa lokal saqlanadi.
   const [posts, setPosts] = useState(() => {
     const parsed = read(KEYS.posts, null);

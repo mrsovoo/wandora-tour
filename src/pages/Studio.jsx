@@ -212,7 +212,7 @@ export default function Studio({ embedded = false }) {
           }`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${endpoint ? "bg-brand" : "bg-amber-500"}`} />
-          {endpoint ? "Bot ulangan" : "Demo rejim"}
+          {endpoint ? "Bot ulangan" : "Bot ulanmagan"}
         </span>
       </div>
 
