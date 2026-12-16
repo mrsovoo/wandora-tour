@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Lock, Mail, ShieldCheck } from "lucide-react";
 import Logo from "../components/Logo";
-import { DEFAULT_ADMIN, useApp } from "../store/AppContext";
+import { useApp } from "../store/AppContext";
 
 export default function AdminLogin() {
   const { loginAdmin } = useApp();
@@ -14,12 +14,6 @@ export default function AdminLogin() {
     event.preventDefault();
     const result = loginAdmin(login, password);
     if (!result.ok) setError(result.error);
-  }
-
-  function fillDemo() {
-    setLogin(DEFAULT_ADMIN.login);
-    setPassword(DEFAULT_ADMIN.password);
-    setError("");
   }
 
   return (
@@ -66,7 +60,7 @@ export default function AdminLogin() {
                 type="text"
                 autoCapitalize="none"
                 autoComplete="username"
-                placeholder="demo"
+                placeholder="login"
                 className="h-full w-full bg-transparent text-[13px] font-medium outline-none placeholder:text-ink-mute/70"
               />
             </span>
@@ -108,22 +102,8 @@ export default function AdminLogin() {
             Kirish <ArrowRight size={15} />
           </button>
 
-          <button
-            type="button"
-            onClick={fillDemo}
-            className="mt-2 flex w-full items-center justify-center gap-1.5 text-[10.5px] font-semibold text-ink-mute transition hover:text-ink"
-          >
-            <KeyRound size={12} /> Demo hisob bilan to‘ldirish
-          </button>
         </form>
 
-        <div className="mt-4 rounded-[16px] border border-dashed border-brand/25 bg-brand-50/60 px-4 py-3 text-[10.5px] leading-relaxed text-brand-800">
-          <b className="font-bold">Boshlang‘ich:</b> {DEFAULT_ADMIN.login} · {DEFAULT_ADMIN.password}
-            <span className="block text-brand-800/80">Login va parolni panel ichida — Sozlamalar → «Admin hisobi» — o‘zgartirasiz.</span>
-          <span className="mt-1 block text-brand-800/70">
-            Ishlab chiqarishda bu ekran haqiqiy API + 2FA bilan almashtiriladi.
-          </span>
-        </div>
       </div>
     </div>
   );
