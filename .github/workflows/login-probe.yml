@@ -1,25 +1,33 @@
 name: login-probe
 on:
   workflow_dispatch:
+permissions:
+  pull-requests: write
+  issues: write
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: GET probe
+      - name: Probe prod login endpoint
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          code=$(curl -sS -m 30 -o /tmp/get.txt -w '%{http_code}' https://wandora-tour.vercel.app/api/admin/login || echo 000)
-          echo "GET status=$code"
-          head -c 300 /tmp/get.txt; echo
-      - name: POST login (redacted)
-        run: |
-          code=$(curl -sS -m 40 -o /tmp/post.txt -w '%{http_code}' \
-            -X POST https://wandora-tour.vercel.app/api/admin/login \
-            -H 'content-type: application/json' \
-            -H 'x-session-id: probe' \
-            -d '{"login":"demo","password":"demo"}' || echo 000)
-          echo "POST status=$code"
-          sed -E 's/"token":[^,}]*/"token":"<redacted>"/' /tmp/post.txt | head -c 400; echo
-      - name: OPTIONS probe
-        run: |
-          code=$(curl -sS -m 30 -o /tmp/opt.txt -w '%{http_code}' -X OPTIONS https://wandora-tour.vercel.app/api/admin/login || echo 000)
-          echo "OPTIONS status=$code"
+          {
+            code=$(curl -sS -m 30 -o /tmp/get.txt -w '%{http_code}' https://wandora-tour.vercel.app/api/admin/login || echo 000)
+            echo "GET /api/admin/login -> $code"
+            head -c 300 /tmp/get.txt; echo; echo
+
+            code=$(curl -sS -m 60 -o /tmp/post.txt -w '%{http_code}' \
+              -X POST https://wandora-tour.vercel.app/api/admin/login \
+              -H 'content-type: application/json' \
+              -H 'x-session-id: probe' \
+              -d '{"login":"demo","password":"demo"}' || echo 000)
+            echo "POST /api/admin/login -> $code"
+            sed -E 's/"token":"[^"]*"/"token":"<redacted>"/' /tmp/post.txt | head -c 400; echo; echo
+
+            code=$(curl -sS -m 30 -o /tmp/health.txt -w '%{http_code}' https://wandora-tour.vercel.app/api/health || echo 000)
+            echo "GET /api/health -> $code"
+            head -c 400 /tmp/health.txt; echo
+          } > /tmp/report.md
+          cat /tmp/report.md
+          gh pr comment 54 --repo mrsovoo/wandora-tour --body-file /tmp/report.md
