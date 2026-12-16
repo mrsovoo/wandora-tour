@@ -88,6 +88,11 @@ export async function fetchReels() {
   return data.reels || [];
 }
 
+export async function fetchOffers(limit = 30) {
+  const data = await call(`/offers?limit=${limit}`);
+  return data.offers || [];
+}
+
 export async function fetchPosts(limit = 60) {
   const data = await call(`/posts?limit=${limit}`);
   return data.posts || [];

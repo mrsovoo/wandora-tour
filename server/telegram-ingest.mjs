@@ -17,6 +17,7 @@ import { findOperatorForChat, defaultOperator } from "./operators.mjs";
 import { mediaDriver, mediaHint, mediaReady, storeMedia } from "./media.mjs";
 import { getReel } from "./reels.mjs";
 import { createMediaPost } from "./posts.mjs";
+import { createOffer, offerExists, setOfferChannelMessage, parseOfferText } from "./offers.mjs";
 import { query } from "./db.mjs";
 
 const API_BASE = () => (process.env.TELEGRAM_API_BASE || "https://api.telegram.org").replace(/\/+$/, "");
@@ -172,7 +173,7 @@ const SITE_URL = () =>
   (process.env.PUBLIC_API_URL || "https://wandora-tour.vercel.app").replace(/\/+$/, "");
 
 /** Chatga oddiy matn yuboradi (xato bo‘lsa jim o‘tadi). */
-async function replyTo(chatId, text) {
+async function replyTo(chatId, text, options = {}) {
   if (!chatId) return false;
   try {
     await callTelegram("sendMessage", {
@@ -180,6 +181,7 @@ async function replyTo(chatId, text) {
       text,
       parse_mode: "HTML",
       disable_web_page_preview: true,
+      ...(options.threadId ? { message_thread_id: Number(options.threadId) } : {}),
     });
     return true;
   } catch (error) {
@@ -240,6 +242,36 @@ async function replyTooLarge(message, bytes) {
   );
 }
 
+/** Jamoa guruhi va tur takliflari topiki (env orqali). */
+const teamChatId = () => String(process.env.TELEGRAM_TEAM_CHAT_ID || "").trim();
+const teamTopicId = () => String(process.env.TELEGRAM_TOPIC_ID || "").trim();
+
+function isGroupChat(chat = {}) {
+  return chat.type === "group" || chat.type === "supergroup";
+}
+
+/** Xabar aynan bizning tur topikidanmi? */
+function isOfferTopic(message = {}) {
+  const chatId = teamChatId();
+  const topicId = teamTopicId();
+  if (!chatId || !topicId) return false;
+  return (
+    String(message.chat?.id ?? "") === chatId &&
+    String(message.message_thread_id ?? "") === topicId
+  );
+}
+
+/** Topik hali ulanmagan bo'lsa — id'larni bir marta aytamiz (spam bo'lmasin). */
+const topicNoticeAt = new Map();
+
+function shouldNoticeTopic(key) {
+  const now = Date.now();
+  const last = topicNoticeAt.get(key) || 0;
+  if (now - last < 120000) return false;
+  topicNoticeAt.set(key, now);
+  return true;
+}
+
 function escapeHtml(value) {
   return String(value || "")
     .replace(/&/g, "&amp;")
@@ -251,11 +283,12 @@ function helpText() {
   const lines = [
     "<b>Assalomu alaykum!</b> Bu — Wandora Tour boti.",
     "",
-    "Menga <b>video</b> tashlang — u reels lentasiga tushadi.",
-    "Menga <b>rasm</b> tashlang — u «Yangiliklar» bo‘limiga post bo‘ladi.",
-    "Operator kanalingizga tashlagan video/rasm ham xuddi shunday avtomatik tushadi.",
+    "Tur taklifini <b>jamoa guruhidagi maxsus topikka</b> tashlang — rasm yoki video + matn.",
+    "U saytning «Turlar» sahifasiga chiqadi va Telegram kanaliga avtomatik nusxalanadi.",
     "",
-    `<b>Lenta:</b> ${SITE_URL()}/reels`,
+    "Menga <b>rasm</b> tashlasangiz — u «Yangiliklar» bo‘limiga post bo‘ladi.",
+    "",
+    `<b>Turlar:</b> ${SITE_URL()}/tours`,
     `<b>Yangiliklar:</b> ${SITE_URL()}/news`,
   ];
   return lines.join("\n");
@@ -270,16 +303,19 @@ async function logEvent(message, result = {}, kind = "other") {
     ? "reel_created"
     : result?.post
       ? "post_created"
-      : result?.ignored || "handled";
+      : result?.offer
+        ? "offer_created"
+        : result?.ignored || "handled";
   try {
     await query(
-      `insert into bot_events (kind, status, chat_id, chat_title)
-       values ($1, $2, $3, $4)`,
+      `insert into bot_events (kind, status, chat_id, chat_title, thread_id)
+       values ($1, $2, $3, $4, $5)`,
       [
         String(kind).slice(0, 40),
         String(status).slice(0, 60),
         message?.chat?.id ? String(message.chat.id) : null,
         String(message?.chat?.title || message?.chat?.username || "").slice(0, 120) || null,
+        message?.message_thread_id ? String(message.message_thread_id) : null,
       ]
     );
   } catch (error) {
@@ -291,7 +327,7 @@ async function logEvent(message, result = {}, kind = "other") {
 export async function botEvents(limit = 5) {
   try {
     const { rows } = await query(
-      `select kind, status, chat_id, chat_title, created_at
+      `select kind, status, chat_id, chat_title, thread_id, created_at
          from bot_events order by created_at desc limit $1`,
       [Math.min(Math.max(Number(limit) || 5, 1), 50)]
     );
@@ -349,6 +385,36 @@ async function processUpdate(update = {}) {
         id: message.from?.id ? String(message.from.id) : null,
         username: message.from?.username || null,
       },
+    };
+  }
+
+  // Jamoa guruhi: tur takliflari topiki bo'lsa — sayt + kanalga, aks holda
+  // topik hali ulanmaganini aytamiz (id'larni ko'rsatib).
+  if (isGroupChat(message.chat)) {
+    if (isOfferTopic(message)) {
+      return ingestOffer({ message, video, photo });
+    }
+    if (video || photo || /^\/(start|help|id)\b/i.test(String(message.text || ""))) {
+      const key = `${message.chat?.id}:${message.message_thread_id || 0}`;
+      if (shouldNoticeTopic(key)) {
+        await replyTo(
+          message.chat?.id,
+          [
+            "ℹ️ Bu topik hali ulanmagan.",
+            "",
+            `<b>chat_id:</b> <code>${escapeHtml(String(message.chat?.id ?? ""))}</code>`,
+            `<b>topic_id:</b> <code>${escapeHtml(String(message.message_thread_id ?? "—"))}</code>`,
+            "",
+            "Shu ikkitasini yuboring — topikni tur e’lonlari uchun ulayman.",
+          ].join("\n"),
+          { threadId: message.message_thread_id }
+        );
+      }
+    }
+    return {
+      ok: true,
+      ignored: "group_not_bound",
+      chat: { id: message.chat?.id ?? null, thread: message.message_thread_id ?? null },
     };
   }
 
@@ -478,11 +544,139 @@ async function processUpdate(update = {}) {
   if (isPrivate) {
     await replyTo(
       message.chat?.id,
-      `✅ Video reels lentasiga tushdi.\n\n<b>${escapeHtml(title)}</b>\n${SITE_URL()}/reels`
+      `✅ Video saqlandi.\n\n<b>${escapeHtml(title)}</b>\n\nTur e’loni bo‘lsa — guruh topikiga tashlang, saytning «Turlar» sahifasiga chiqadi.`
     );
   }
 
   return { ok: true, reel, created: true };
+}
+
+/**
+ * Topikdagi post → tur taklifi: fayl bazaga saqlanadi (sayt uchun), post esa
+ * Telegram kanaliga nusxalanadi. Matn, narx, davomiylik va sana ajratiladi.
+ */
+async function ingestOffer({ message, video, photo }) {
+  const messageId = String(message.message_id || "");
+  if (!messageId) return { ok: true, ignored: "no_message_id" };
+  const chatId = String(message.chat?.id ?? "");
+  const threadId = String(message.message_thread_id ?? "");
+
+  if (await offerExists(chatId, messageId)) {
+    return { ok: true, ignored: "duplicate" };
+  }
+
+  if (!mediaReady() && (video || photo)) {
+    await replyTo(message.chat?.id, "⚠️ Saqlash joyi sozlanmagan — sayt uchun fayl saqlanmadi.", {
+      threadId,
+    });
+    return { ok: true, ignored: "storage_not_configured", hint: mediaHint() };
+  }
+
+  let imageUrl = null;
+  let videoUrl = null;
+
+  if (video) {
+    try {
+      const file = await callTelegram("getFile", { file_id: video.file_id });
+      if (file.file_size && file.file_size > MAX_BYTES()) {
+        await replyTooLarge(message, file.file_size);
+        return { ok: true, ignored: "video_too_large" };
+      }
+      const bytes = await downloadFile(file.file_path);
+      const stored = await storeMedia(bytes, extensionFor(file.file_path));
+      videoUrl = stored.url;
+
+      const thumb = video.thumbnail || video.thumb;
+      if (thumb?.file_id) {
+        try {
+          const thumbFile = await callTelegram("getFile", { file_id: thumb.file_id });
+          const thumbBytes = await downloadFile(thumbFile.file_path);
+          const poster = await storeMedia(thumbBytes, extensionFor(thumbFile.file_path, ".jpg"));
+          imageUrl = poster.url;
+        } catch {
+          imageUrl = null;
+        }
+      }
+    } catch (error) {
+      console.warn("[telegram-ingest] offer video:", error.message || error);
+      await replyTo(message.chat?.id, "⚠️ Videoni yuklab bo‘lmadi — qayta urinib ko‘ring.", {
+        threadId,
+      });
+      return { ok: true, ignored: "download_failed" };
+    }
+  } else if (photo) {
+    try {
+      const file = await callTelegram("getFile", { file_id: photo.file_id });
+      const bytes = await downloadFile(file.file_path);
+      const stored = await storeMedia(bytes, extensionFor(file.file_path, ".jpg"));
+      imageUrl = stored.url;
+    } catch (error) {
+      console.warn("[telegram-ingest] offer photo:", error.message || error);
+    }
+  }
+
+  const caption = String(message.caption || message.text || "").slice(0, 4000);
+  const parsed = parseOfferText(caption);
+
+  const offer = await createOffer({
+    title: parsed.title,
+    text: parsed.text,
+    price: parsed.price,
+    duration: parsed.duration,
+    dates: parsed.dates,
+    image: imageUrl,
+    video: videoUrl,
+    chatId,
+    messageId,
+    threadId,
+  });
+
+  if (!offer) return { ok: true, ignored: "duplicate" };
+
+  // Kanalga nusxalash (fayl qayta yuklanmaydi).
+  let channelOk = false;
+  const channel = String(process.env.TELEGRAM_CHANNEL_ID || "").trim();
+  if (channel) {
+    try {
+      const copied = await callTelegram("copyMessage", {
+        chat_id: channel,
+        from_chat_id: message.chat?.id,
+        message_id: Number(messageId),
+      });
+      channelOk = true;
+      await setOfferChannelMessage(offer.id, copied?.message_id);
+      // Havola faqat ommaviy kanal (@username) uchun ma'noli: raqamli id'dan
+      // t.me manzil yasab bo'lmaydi.
+      const handle = channel.startsWith("@") ? channel.slice(1) : "";
+      if (copied?.message_id && handle) {
+        await query("update offers set channel_link = $2 where id = $1", [
+          offer.id,
+          `https://t.me/${handle}/${copied.message_id}`,
+        ]);
+      }
+    } catch (error) {
+      console.warn("[telegram-ingest] copyMessage:", error.message || error);
+    }
+  }
+
+  await replyTo(
+    message.chat?.id,
+    [
+      channelOk
+        ? "✅ Saytga va kanalga joylandi."
+        : "✅ Saytga joylandi (kanalga nusxalab bo‘lmadi — bot kanalda admin bo‘lsin).",
+      "",
+      `<b>${escapeHtml(offer.title)}</b>`,
+      offer.price ? `Narx: ${escapeHtml(offer.price)}` : null,
+      offer.dates ? `Sana: ${escapeHtml(offer.dates)}` : null,
+      `${SITE_URL()}/tours`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    { threadId }
+  );
+
+  return { ok: true, offer, channel: channelOk, created: true };
 }
 
 /** Rasm → "Yangiliklar" bo‘limidagi post. */

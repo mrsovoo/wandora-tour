@@ -76,12 +76,31 @@ create table if not exists reel_comments (
 create index if not exists reel_comments_reel_idx
   on reel_comments (reel_id, created_at);
 
--- Eski yozuvlar: shaxsiy chatdan tushgan fayllarda chat.username atributsiya
--- bo'lib qolgan edi. Kanal manzili doim '@' bilan boshlanadi.
-update reels set channel_handle = null
- where channel_handle is not null and channel_handle not like '@%';
-update posts set channel = null
- where channel is not null and channel not like '@%';
+-- Jamoa guruhining maxsus topikidan kelgan tur takliflari.
+create table if not exists offers (
+  id                  text primary key,
+  slug                text not null default 'offer',
+  title               text not null,
+  body                text not null default '',
+  price               text,
+  duration            text,
+  dates               text,
+  image               text,
+  video               text,
+  status              text not null default 'published',
+  channel_link        text,
+  telegram_chat_id    text,
+  telegram_message_id text,
+  telegram_thread_id  text,
+  channel_message_id  text,
+  created_at          timestamptz not null default now()
+);
+
+create index if not exists offers_created_idx on offers (created_at desc);
+
+create unique index if not exists offers_telegram_unique
+  on offers (telegram_chat_id, telegram_message_id)
+  where telegram_message_id is not null;
 
 -- Bot hodisalari: webhook haqiqatan xabar qabul qilganini ko'rish uchun.
 create table if not exists bot_events (
@@ -92,6 +111,8 @@ create table if not exists bot_events (
   chat_title  text,
   created_at  timestamptz not null default now()
 );
+
+alter table bot_events add column if not exists thread_id text;
 
 create index if not exists bot_events_created_idx on bot_events (created_at desc);
 
@@ -126,6 +147,13 @@ create index if not exists posts_created_idx on posts (created_at desc);
 create unique index if not exists posts_telegram_unique
   on posts (telegram_message_id)
   where telegram_message_id is not null;
+
+-- Eski yozuvlar: shaxsiy chatdan tushgan fayllarda chat.username atributsiya
+-- bo'lib qolgan edi. Kanal manzili doim '@' bilan boshlanadi.
+update reels set channel_handle = null
+ where channel_handle is not null and channel_handle not like '@%';
+update posts set channel = null
+ where channel is not null and channel not like '@%';
 `;
 
 export default schemaSql;

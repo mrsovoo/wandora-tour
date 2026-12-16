@@ -7,6 +7,7 @@ import usePageTitle from "../hooks/usePageTitle";
 import FiltersSheet from "../components/FiltersSheet";
 import MobileSearchBar from "../components/MobileSearchBar";
 import TourCard from "../components/TourCard";
+import OffersBlock from "../components/OffersBlock";
 import { destinations, getDestination, regions, sortOptions, tours } from "../data/travel";
 
 function sortList(list, sort) {
@@ -141,6 +142,8 @@ function MobileTours() {
             “{applied}” <X size={12} />
           </button>
         )}
+
+        <OffersBlock variant="mobile" />
 
         <div className="mt-6 flex items-end justify-between">
           <h2 className="text-[18px] font-bold tracking-[-0.03em]">Yo‘nalishlar</h2>
@@ -335,6 +338,8 @@ function DesktopTours() {
             {places.length} joy · {tourList.length} safar
           </span>
         </div>
+
+        <OffersBlock variant="desktop" />
 
         {places.length === 0 && tourList.length === 0 ? (
           <div className="mt-8 max-w-[560px]">

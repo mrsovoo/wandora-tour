@@ -354,6 +354,8 @@ operator kanali → Telegram webhook → POST /api/telegram
 | `WRITE_LIMIT_PER_MIN` | yo‘q | `60` | bir IP uchun yozuv amallari chegarasi |
 | `TELEGRAM_BOT_TOKEN` | yo‘q | `123456:ABC...` | BotFather tokeni (publish uchun) |
 | `TELEGRAM_CHANNEL_ID` | yo‘q | `@wandoratour` | standart kanal |
+| `TELEGRAM_TEAM_CHAT_ID` | yo‘q | `-1001234567890` | jamoa guruhi — tur takliflari shu yerdan |
+| `TELEGRAM_TOPIC_ID` | yo‘q | `7` | guruhdagi topik (topic) id’si |
 | `ALLOWED_ORIGIN` | yo‘q | `https://wandoratour.uz` | CORS origin (`*` — lokal) |
 | `ENV_FILE` | yo‘q | `.env.production` | boshqa env faylini o‘qish |
 
