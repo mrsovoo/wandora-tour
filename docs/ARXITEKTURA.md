@@ -85,7 +85,7 @@ bilan ishlaydi — server umuman shart emas.
 │  ├─ hooks/useReels.js      # Neon’dan reels, xato bo‘lsa demo
 │  └─ lib/reelsApi.js        # /api/reels klienti
 │
-├─ api/[...path].mjs         # Vercel funksiyasi → server/api.mjs routeri
+├─ api/index.mjs            # Vercel funksiyasi → server/api.mjs routeri
 ├─ vercel.json               # build, funksiya, SPA rewrite
 ├─ vercel.env.example        # Vercel env namunasi
 ├─ scripts/vercel-env.mjs    # vercel.env → Vercel env’lari
@@ -419,14 +419,14 @@ VITE_TELEGRAM_ENDPOINT=https://api.wandoratour.uz/api/publish npm run build
 
 ### 7.1. Vercel
 
-Bitta loyiha: statik `dist/` + `api/[...path].mjs` funksiyasi. Funksiya
+Bitta loyiha: statik `dist/` + `api/index.mjs` funksiyasi. Funksiya
 `server/api.mjs` dagi `handleRequest` ni chaqiradi — lokal `npm run api` bilan
 bir xil router, bir xil env nomlari.
 
 | Qatlam | Vercel’da | Izoh |
 | --- | --- | --- |
 | Sayt | `dist/` | `npm run build`, SPA rewrite `/*` → `index.html` |
-| API | `api/[...path].mjs` | `maxDuration: 30`, Node runtime |
+| API | `api/index.mjs` | `/api/(.*)` rewrite, `maxDuration: 30`, Node runtime |
 | Baza | Neon | `DATABASE_URL` (Neon “pooled” satri) |
 | Video/rasm | Postgres yoki Blob | `DATABASE_URL` bo‘lsa `media_blobs` (bytea), `BLOB_READ_WRITE_TOKEN` bo‘lsa Vercel Blob; lokarda disk |
 

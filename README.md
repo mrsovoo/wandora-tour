@@ -364,7 +364,8 @@ uchun API doimiy diskli hostingda ishlashi kerak; `media/` gitga tushmaydi.
 ## Vercel
 
 Sayt va API bitta Vercel loyihasida ishlaydi: `dist/` — statik build,
-`api/[...path].mjs` — `server/api.mjs` routerini o‘raydigan funksiya.
+`api/index.mjs` — `server/api.mjs` routerini o‘raydigan yagona Vercel funksiyasi
+(`vercel.json`dagi `/api/(.*)` rewrite orqali barcha `/api/*` yo‘llari shu yerga keladi).
 
 ```bash
 cp vercel.env.example vercel.env   # qiymatlarni to‘ldiring
@@ -443,7 +444,7 @@ server/seed.mjs        sxema + demo klip va operatorlar
 server/publish.mjs     faqat Telegram publish (eski buyruq uchun)
 server/posts.mjs       kanaldan/botdan tushgan rasmlar — "Yangiliklar"
 server/media.mjs       video/rasm saqlash: Blob, baza (bytea) yoki disk
-api/[...path].mjs      Vercel funksiyasi (server/api.mjs routeri)
+api/index.mjs          Vercel funksiyasi (server/api.mjs routeri)
 scripts/vercel-env.mjs vercel.env → Vercel env’lari
 vercel.json            build, funksiya va SPA rewrite
 vercel.env.example     Vercel uchun env namunasi

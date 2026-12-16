@@ -777,7 +777,7 @@ async function route(req, res, url) {
 
 /**
  * Bitta so‘rovni bajaradi — ham oddiy Node server, ham Vercel funksiyasi
- * (`api/[...path].mjs`) shu funksiyadan foydalanadi.
+ * (`api/index.mjs`) shu funksiyadan foydalanadi.
  */
 export async function handleRequest(req, res) {
   if (req.method === "OPTIONS") {
