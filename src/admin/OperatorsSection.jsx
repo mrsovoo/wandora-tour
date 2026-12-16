@@ -21,8 +21,6 @@ import {
   fetchOperators,
   fetchReels,
   publishReel,
-  saveStudioKey,
-  studioKey,
 } from "../lib/reelsApi";
 import { formatDate } from "../data/news";
 
@@ -60,7 +58,6 @@ export default function OperatorsSection() {
   });
   const [note, setNote] = useState({ kind: "", text: "" });
   const [busy, setBusy] = useState(false);
-  const [key, setKey] = useState(() => studioKey());
 
   const load = useCallback(async () => {
     setState((current) => ({ ...current, loading: true, error: "" }));
@@ -82,7 +79,9 @@ export default function OperatorsSection() {
         error:
           error?.status === 503
             ? "Bazaga ulanmagan — keyinroq qayta urinib ko‘ring."
-            : "Ma’lumotlarni yuklab bo‘lmadi.",
+            : error?.status === 401
+              ? "Sessiya tugagan — qaytadan kiring."
+              : "Ma’lumotlarni yuklab bo‘lmadi.",
       }));
     }
   }, []);
@@ -108,7 +107,7 @@ export default function OperatorsSection() {
       await load();
     } catch (error) {
       if (error?.status === 401) {
-        setNote({ kind: "key", text: "Studio kaliti kerak." });
+        setNote({ kind: "error", text: "Sessiya tugagan — qaytadan kiring." });
       } else {
         setNote({ kind: "error", text: error?.message || "Qo‘shib bo‘lmadi" });
       }
@@ -151,7 +150,7 @@ export default function OperatorsSection() {
       await load();
     } catch (error) {
       setNote({
-        kind: error?.status === 401 ? "key" : "error",
+        kind: "error",
         text: error?.status === 401 ? "Studio kaliti kerak." : error?.message || "Qo‘shib bo‘lmadi",
       });
     } finally {
@@ -172,12 +171,6 @@ export default function OperatorsSection() {
     }
   }
 
-  function saveKey(event) {
-    event.preventDefault();
-    saveStudioKey(key.trim());
-    setNote({ kind: "ok", text: "Kalit saqlandi." });
-    load();
-  }
 
   const botLink = state.botUsername
     ? `https://t.me/${state.botUsername.replace(/^@/, "")}`
@@ -271,7 +264,7 @@ export default function OperatorsSection() {
               {note.text && (
                 <span
                   className={`text-[10px] font-semibold ${
-                    note.kind === "error" || note.kind === "key"
+                    note.kind === "error"
                       ? "text-red-500"
                       : "text-emerald-600"
                   }`}
@@ -282,28 +275,6 @@ export default function OperatorsSection() {
             </div>
           </form>
 
-          {note.kind === "key" && (
-            <form onSubmit={saveKey} className="mt-3 flex items-end gap-2 rounded-[16px] bg-shell p-3">
-              <label className="block flex-1">
-                <span className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
-                  <KeyRound size={10} /> Maxfiy kalit
-                </span>
-                <input
-                  type="password"
-                  value={key}
-                  onChange={(event) => setKey(event.target.value)}
-                  className={inputClass}
-                  placeholder="Kalitni kiriting"
-                />
-              </label>
-              <button
-                type="submit"
-                className="h-11 rounded-[13px] bg-ink px-3 text-[10.5px] font-semibold text-white"
-              >
-                Saqlash
-              </button>
-            </form>
-          )}
         </section>
 
         <section className="rounded-[22px] border border-black/[0.05] bg-white p-4 shadow-sm lg:p-5">

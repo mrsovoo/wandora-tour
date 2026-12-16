@@ -1,43 +1,40 @@
-import { useState } from "react";
-import {
-  ArrowUpRight,
-  ClipboardList,
-  Inbox,
-  LayoutDashboard,
-  LogOut,
-  Newspaper,
-  Radio,
-  Settings2,
-  Users,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Inbox, LayoutDashboard, LogOut, Newspaper, Radio, Settings2 } from "lucide-react";
 import Logo from "../components/Logo";
 import Studio from "../pages/Studio";
 import usePageTitle from "../hooks/usePageTitle";
 import { useApp } from "../store/AppContext";
+import { adminToken } from "../lib/reelsApi";
 import AdminLogin from "./AdminLogin";
-import Applications from "./Applications";
 import Dashboard from "./Dashboard";
 import LeadsSection from "./LeadsSection";
 import OperatorsSection from "./OperatorsSection";
 import SettingsGate from "./SettingsGate";
 import SettingsSection from "./SettingsSection";
-import UsersSection from "./UsersSection";
 
 const tabs = [
   { key: "dashboard", label: "Boshqaruv", short: "Bosh", icon: LayoutDashboard },
   { key: "leads", label: "Lidlar", short: "Lidlar", icon: Inbox },
-  { key: "applications", label: "Arizalar", short: "Arizalar", icon: ClipboardList },
   { key: "posts", label: "Postlar", short: "Postlar", icon: Newspaper },
   { key: "operators", label: "Operatorlar", short: "Operator", icon: Radio },
-  { key: "users", label: "Mijozlar", short: "Mijozlar", icon: Users },
   { key: "settings", label: "Sozlamalar", short: "Sozlama", icon: Settings2 },
 ];
 
 export default function AdminApp() {
-  const { admin, logoutAdmin, applications } = useApp();
+  const { admin, logoutAdmin } = useApp();
   const [tab, setTab] = useState("dashboard");
+
+  // Token yo‘q (eski sessiya) yoki server rad etsa — kirish ekraniga qaytamiz.
+  useEffect(() => {
+    if (admin && !adminToken()) logoutAdmin();
+  }, [admin, logoutAdmin]);
+
+  useEffect(() => {
+    const onUnauthorized = () => logoutAdmin();
+    window.addEventListener("wandora:admin-unauthorized", onUnauthorized);
+    return () => window.removeEventListener("wandora:admin-unauthorized", onUnauthorized);
+  }, [logoutAdmin]);
   const active = tabs.find((item) => item.key === tab) || tabs[0];
-  const pending = applications.filter((item) => item.status === "new").length;
 
   usePageTitle(admin ? `admin: ${active.label}` : "admin: kirish");
 
@@ -71,11 +68,6 @@ export default function AdminApp() {
               >
                 <Icon size={16} className={isActive ? "text-brand" : "text-ink-mute"} />
                 {item.label}
-                {item.key === "applications" && pending > 0 && (
-                  <span className="ml-auto rounded-full bg-brand px-1.5 py-0.5 text-[9px] font-bold text-white">
-                    {pending}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -141,7 +133,6 @@ export default function AdminApp() {
         <main className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
           {tab === "dashboard" && <Dashboard onGo={setTab} />}
           {tab === "leads" && <LeadsSection />}
-          {tab === "applications" && <Applications />}
           {tab === "posts" && (
             <div>
               <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-brand-700">
@@ -159,7 +150,6 @@ export default function AdminApp() {
             </div>
           )}
           {tab === "operators" && <OperatorsSection />}
-          {tab === "users" && <UsersSection />}
           {tab === "settings" && (
             <SettingsGate>
               <SettingsSection />
@@ -169,7 +159,7 @@ export default function AdminApp() {
 
         {/* Mobile bottom nav */}
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-          <div className="grid grid-cols-7">
+          <div className="grid grid-cols-5">
             {tabs.map((item) => {
               const Icon = item.icon;
               const isActive = tab === item.key;
@@ -178,7 +168,7 @@ export default function AdminApp() {
                   key={item.key}
                   type="button"
                   onClick={() => setTab(item.key)}
-                  className={`relative flex flex-col items-center gap-1 whitespace-nowrap pb-2 pt-2.5 text-[8.5px] font-semibold transition ${
+                  className={`relative flex flex-col items-center gap-1 whitespace-nowrap pb-2 pt-2.5 text-[9px] font-semibold transition ${
                     isActive ? "text-brand" : "text-ink-mute"
                   }`}
                 >
@@ -190,11 +180,6 @@ export default function AdminApp() {
                     <Icon size={17} />
                   </span>
                   {item.short}
-                  {item.key === "applications" && pending > 0 && (
-                    <span className="absolute right-[22%] top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[8.5px] font-bold text-white">
-                      {pending}
-                    </span>
-                  )}
                 </button>
               );
             })}

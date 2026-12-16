@@ -49,6 +49,7 @@ import { mediaDir, mediaUrlPath, mediaMeta, mediaChunk } from "./media.mjs";
 import { listPosts, getPost } from "./posts.mjs";
 import { listOffers, getOffer } from "./offers.mjs";
 import { createLead, deleteLead, leadsChatTarget, listLeads, updateLeadStatus } from "./leads.mjs";
+import { checkAdminCredentials, createAdminToken, verifyAdminToken } from "./admin-auth.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
 import { ensureSchema } from "./schema.mjs";
 
@@ -71,11 +72,14 @@ function requestOrigin(req) {
   return `${String(proto).split(",")[0]}://${String(host).split(",")[0]}`;
 }
 
-/** STUDIO_KEY o‘rnatilgan bo‘lsa, xizmat amallari uchun kalit talab qiladi. */
+/**
+ * Admin amallari: `Authorization: Bearer <token>` (panel) yoki eski usul
+ * `x-studio-key` (skriptlar). Token bo‘lmasa — 401.
+ */
 async function adminOnly(req, res) {
-  if (!STUDIO_KEY) return true;
-  if (req.headers["x-studio-key"] === STUDIO_KEY) return true;
-  json(res, 401, { ok: false, error: "studio_key_required" });
+  if (verifyAdminToken(req.headers.authorization)) return true;
+  if (STUDIO_KEY && req.headers["x-studio-key"] === STUDIO_KEY) return true;
+  json(res, 401, { ok: false, error: "admin_auth_required" });
   return false;
 }
 
@@ -84,7 +88,7 @@ function cors(res) {
   res.setHeader("Vary", "Origin");
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type, X-Session-Id, X-Studio-Key"
+    "Content-Type, X-Session-Id, X-Studio-Key, Authorization, X-Lead-Token"
   );
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 }
@@ -351,6 +355,17 @@ async function route(req, res, url) {
   }
 
   // Lidlar: tashqi lid-botlar va sayt formasi → admin panel.
+  // Admin panelga kirish. Parol serverda tekshiriladi, token qaytariladi.
+  if ((path === "/api/admin/login" || path === "/api/login") && method === "POST") {
+    if (!throttle(req, res)) return undefined;
+    const body = await readJson(req);
+    if (!checkAdminCredentials(body?.login, body?.password)) {
+      return json(res, 401, { ok: false, error: "login_or_password_incorrect" });
+    }
+    const { token, expiresAt } = createAdminToken();
+    return json(res, 200, { ok: true, token, expiresAt });
+  }
+
   if (path === "/api/leads" && method === "POST") {
     if (!databaseConfigured()) return json(res, 503, { ok: false, error: "database_not_configured" });
     if (!throttle(req, res)) return undefined;

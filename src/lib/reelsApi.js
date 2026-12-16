@@ -12,6 +12,7 @@ const BASE = RAW_BASE === "/api" || RAW_BASE.endsWith("/api") ? RAW_BASE.slice(0
 const MEDIA_BASE = (import.meta.env.VITE_MEDIA_URL || import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const SESSION_KEY = "wandora:session-id";
 const STUDIO_KEY = "wandora:studio-key";
+const ADMIN_TOKEN = "wandora:admin-token";
 
 /** Operator videolari API’dan keladi: `/media/reels/...`. */
 export function mediaUrl(path) {
@@ -37,6 +38,36 @@ export function saveStudioKey(value) {
   }
 }
 
+/** Admin panel sessiyasi: serverdan olingan imzolangan token. */
+export function adminToken() {
+  try {
+    return localStorage.getItem(ADMIN_TOKEN) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveAdminToken(value) {
+  try {
+    if (value) localStorage.setItem(ADMIN_TOKEN, value);
+    else localStorage.removeItem(ADMIN_TOKEN);
+  } catch {
+    /* private mode */
+  }
+}
+
+export function clearAdminToken() {
+  saveAdminToken("");
+}
+
+/** Login/parol serverda tekshiriladi; muvaffaqiyatli bo‘lsa token qaytadi. */
+export async function loginAdminRequest(login, password) {
+  return call("/admin/login", {
+    method: "POST",
+    body: JSON.stringify({ login, password }),
+  });
+}
+
 export function sessionId() {
   try {
     let id = localStorage.getItem(SESSION_KEY);
@@ -52,11 +83,13 @@ export function sessionId() {
 
 async function call(path, options = {}) {
   const key = studioKey();
+  const token = adminToken();
   const response = await fetch(`${BASE}/api${path}`, {
     ...options,
     headers: {
       "content-type": "application/json",
       "x-session-id": sessionId(),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...(key ? { "x-studio-key": key } : {}),
       ...(options.headers || {}),
     },
@@ -74,6 +107,15 @@ async function call(path, options = {}) {
     error.status = response.status;
     error.code = data?.error || "request_failed";
     error.payload = data;
+    // Token eskirgan yoki bekor qilingan — panelni qayta kirishga qaytaramiz.
+    if (response.status === 401 && error.code === "admin_auth_required") {
+      clearAdminToken();
+      try {
+        window.dispatchEvent(new Event("wandora:admin-unauthorized"));
+      } catch {
+        /* SSR */
+      }
+    }
     throw error;
   }
   return data;

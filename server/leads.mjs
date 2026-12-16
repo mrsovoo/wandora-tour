@@ -32,6 +32,7 @@ function mapLead(row) {
     interest: row.interest || null,
     message: row.message || null,
     budget: row.budget || null,
+    meta: row.meta || null,
     status: row.status || "new",
     owner: row.owner || null,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
@@ -66,7 +67,7 @@ export async function createLead({
 
   if (phoneDigits) {
     const { rows: existing } = await query(
-      `select id, public_id, name, phone, username, source, interest, message, budget,
+      `select id, public_id, name, phone, username, source, interest, message, budget, meta,
               status, owner, created_at, updated_at
          from leads
         where phone = $1
@@ -90,7 +91,7 @@ export async function createLead({
                 username = coalesce($5, username),
                 updated_at = now()
           where id = $1
-          returning public_id, name, phone, username, source, interest, message, budget,
+          returning public_id, name, phone, username, source, interest, message, budget, meta,
                     status, owner, created_at, updated_at`,
         [
           existing[0].id,
@@ -108,7 +109,7 @@ export async function createLead({
     `insert into leads
        (public_id, name, phone, username, source, interest, message, budget, meta)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-     returning public_id, name, phone, username, source, interest, message, budget,
+     returning public_id, name, phone, username, source, interest, message, budget, meta,
                status, owner, created_at, updated_at`,
     [
       publicId(),
@@ -147,7 +148,7 @@ export async function listLeads({ limit = 100, status = "", q = "" } = {}) {
 
   params.push(Math.min(Math.max(Number(limit) || 100, 1), 500));
   const { rows } = await query(
-    `select public_id, name, phone, username, source, interest, message, budget,
+    `select public_id, name, phone, username, source, interest, message, budget, meta,
             status, owner, created_at, updated_at
        from leads
        ${where.length ? `where ${where.join(" and ")}` : ""}

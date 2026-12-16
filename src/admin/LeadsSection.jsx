@@ -9,7 +9,7 @@ import {
   Send,
   Trash2,
 } from "lucide-react";
-import { fetchLeads, removeLead, saveStudioKey, studioKey, updateLeadStatus } from "../lib/reelsApi";
+import { fetchLeads, removeLead, updateLeadStatus } from "../lib/reelsApi";
 
 const STATUS_META = {
   new: { label: "Yangi", tone: "bg-brand-50 text-brand-800 ring-brand/20" },
@@ -58,7 +58,6 @@ export default function LeadsSection() {
   const [appliedQuery, setAppliedQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [keyDraft, setKeyDraft] = useState(studioKey());
   const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(async () => {
@@ -69,8 +68,8 @@ export default function LeadsSection() {
       setState({ leads: data.leads || [], counts: data.counts || {} });
     } catch (problem) {
       setError(
-        problem.code === "studio_key_required"
-          ? "Maxfiy kalit kerak — pastga kiriting."
+        problem.status === 401
+          ? "Sessiya tugagan — qaytadan kiring."
           : problem.message || "Yuklab bo‘lmadi"
       );
     } finally {
@@ -223,27 +222,6 @@ export default function LeadsSection() {
       {error && (
         <div className="rounded-[18px] border border-amber-200 bg-amber-50 px-4 py-3 text-[11.5px] text-amber-900">
           {error}
-          {error.includes("kalit") && (
-            <div className="mt-2 flex items-center gap-2">
-              <input
-                type="password"
-                value={keyDraft}
-                onChange={(event) => setKeyDraft(event.target.value)}
-                placeholder="Kalitni kiriting"
-                className="h-9 flex-1 rounded-full border border-amber-300 bg-white px-3 text-[11.5px] outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  saveStudioKey(keyDraft.trim());
-                  load();
-                }}
-                className="h-9 shrink-0 rounded-full bg-ink px-4 text-[11.5px] font-semibold text-white"
-              >
-                Saqlash
-              </button>
-            </div>
-          )}
         </div>
       )}
 
@@ -306,6 +284,26 @@ export default function LeadsSection() {
                   </div>
                   {lead.interest && (
                     <p className="mt-1.5 text-[11.5px] font-semibold">Qiziqish: {lead.interest}</p>
+                  )}
+                  {lead.meta && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      {[
+                        lead.meta.date && `Sana: ${lead.meta.date}`,
+                        lead.meta.guests && `${lead.meta.guests} kishi`,
+                        lead.meta.days && `${lead.meta.days} kun`,
+                        (lead.budget || (lead.meta.price ? `$${lead.meta.price}` : "")) &&
+                          `Byudjet: ${lead.budget || `$${lead.meta.price}`}`,
+                      ]
+                        .filter(Boolean)
+                        .map((chip) => (
+                          <span
+                            key={chip}
+                            className="rounded-full bg-shell px-2 py-0.5 text-[10px] font-semibold text-ink-soft"
+                          >
+                            {chip}
+                          </span>
+                        ))}
+                    </div>
                   )}
                   {lead.message && (
                     <p className="mt-1 max-w-[640px] text-[11.5px] leading-relaxed text-ink-mute">
