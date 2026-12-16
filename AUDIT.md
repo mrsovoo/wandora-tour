@@ -384,7 +384,7 @@ Qoidalar:
 
 ### Admin panelda
 
-`/studio` → **Lidlar** (Boshqaruvdan keyingi ikkinchi bo‘lim):
+`/admin` → **Lidlar** (Boshqaruvdan keyingi ikkinchi bo‘lim):
 
 - holat chiplari: **Yangi / Aloqada / Yopildi / Rad etildi** + har birining soni;
 - qidiruv (ism, telefon, username, izoh) va davr/kanal bo‘yicha filtr;
