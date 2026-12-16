@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Lock, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, ShieldCheck } from "lucide-react";
 import Logo from "../components/Logo";
 import { useApp } from "../store/AppContext";
 
@@ -9,11 +9,15 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    const result = loginAdmin(login, password);
+    setBusy(true);
+    setError("");
+    const result = await loginAdmin(login, password);
     if (!result.ok) setError(result.error);
+    setBusy(false);
   }
 
   return (
@@ -97,9 +101,11 @@ export default function AdminLogin() {
 
           <button
             type="submit"
-            className="mt-4 flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-brand text-[13px] font-semibold text-white transition hover:bg-brand-700"
+            disabled={busy}
+            className="mt-4 flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-brand text-[13px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
           >
-            Kirish <ArrowRight size={15} />
+            {busy ? <Loader2 size={15} className="animate-spin" /> : null}
+            {busy ? "Tekshirilmoqda…" : "Kirish"} {busy ? null : <ArrowRight size={15} />}
           </button>
 
         </form>

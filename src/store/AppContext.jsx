@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { fetchPosts } from "../lib/reelsApi";
+import {
+  clearAdminToken,
+  fetchPosts,
+  loginAdminRequest,
+  saveAdminToken,
+} from "../lib/reelsApi";
 import { seedReviews } from "../data/reviews";
 
 const KEYS = {
@@ -99,10 +104,6 @@ export function AppProvider({ children }) {
   const [session, setSession] = useState(() => read(KEYS.session, null));
   const [pending, setPending] = useState(null);
   const [adminSession, setAdminSession] = useState(() => read(KEYS.admin, null));
-  const [adminCreds, setAdminCreds] = useState(() => ({
-    ...DEFAULT_ADMIN,
-    ...read(KEYS.adminCreds, {}),
-  }));
   const [applications, setApplications] = useState(() => {
     const parsed = read(KEYS.applications, []);
     return Array.isArray(parsed) ? parsed : [];
@@ -236,44 +237,34 @@ export function AppProvider({ children }) {
 
       // --- admin ----------------------------------------------------------
       admin: adminSession,
-      adminLogin: adminCreds.login,
-      loginAdmin: (login, password) => {
-        const id = String(login || "").trim().toLowerCase();
-        const matches =
-          id === String(adminCreds.login || "").toLowerCase() ||
-          id === String(adminCreds.email || "").toLowerCase();
-        if (!id || !matches || password !== adminCreds.password) {
-          return { ok: false, error: "Login yoki parol xato." };
+      // Kirish serverda tekshiriladi: `/api/admin/login` → imzolangan token.
+      loginAdmin: async (login, password) => {
+        const id = String(login || "").trim();
+        if (!id || !password) return { ok: false, error: "Login va parolni kiriting." };
+        try {
+          const result = await loginAdminRequest(id, password);
+          if (!result?.token) return { ok: false, error: "Kirish amalga oshmadi." };
+          saveAdminToken(result.token);
+          setAdminSession({
+            login: id.toLowerCase(),
+            email: id.toLowerCase(),
+            name: DEFAULT_ADMIN.name,
+          });
+          return { ok: true };
+        } catch (error) {
+          return {
+            ok: false,
+            error:
+              error?.status === 401
+                ? "Login yoki parol xato."
+                : "Serverga ulanib bo‘lmadi. Keyinroq urinib ko‘ring.",
+          };
         }
-        setAdminSession({
-          login: adminCreds.login,
-          email: adminCreds.login,
-          name: adminCreds.name,
-        });
-        return { ok: true };
       },
-      updateAdminCredentials: ({ login, password }) => {
-        const nextLogin = String(login || "").trim();
-        const nextPassword = String(password || "");
-        if (nextLogin.length < 3) {
-          return { ok: false, error: "Login kamida 3 ta belgidan iborat bo‘lsin." };
-        }
-        if (nextPassword && nextPassword.length < 3) {
-          return { ok: false, error: "Parol kamida 3 ta belgidan iborat bo‘lsin." };
-        }
-        const next = {
-          ...adminCreds,
-          login: nextLogin,
-          password: nextPassword || adminCreds.password,
-        };
-        setAdminCreds(next);
-        write(KEYS.adminCreds, next);
-        setAdminSession((current) =>
-          current ? { ...current, login: next.login, email: next.login } : current
-        );
-        return { ok: true };
+      logoutAdmin: () => {
+        clearAdminToken();
+        setAdminSession(null);
       },
-      logoutAdmin: () => setAdminSession(null),
 
       // --- applications ---------------------------------------------------
       applications,
@@ -326,7 +317,6 @@ export function AppProvider({ children }) {
       session,
       pending,
       adminSession,
-      adminCreds,
       applications,
       reviews,
       user,

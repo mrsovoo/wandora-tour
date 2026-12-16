@@ -393,6 +393,16 @@ Qoidalar:
 - bosh sahifada “Yangi lidlar” kartasi (jami soni bilan);
 - bo‘sh holatda endpoint va misol `curl` ko‘rsatiladi.
 
+**Kirish serverda tekshiriladi.** Panel `POST /api/admin/login` ga login/parol
+yuboradi; server 30 kunlik imzolangan token qaytaradi (`Authorization: Bearer`).
+Parol env’da: `ADMIN_LOGIN` / `ADMIN_PASSWORD` (sukut: `demo` / `demo`), imzo
+siri `ADMIN_SECRET`. Brauzerda parol saqlanmaydi; token eskirsa panel o‘zi
+kirish ekraniga qaytadi. Skriptlar uchun eski `x-studio-key` ham ishlaydi.
+
+**Panel tarkibi** (faqat real ma’lumot): Boshqaruv, Lidlar, Postlar,
+Operatorlar, Sozlamalar. Demo “Arizalar” va “Mijozlar” bo‘limlari olib
+tashlandi — bronlar Lidlar ichida sana/kishi/byudjet ko‘rinishida turadi.
+
 **Sozlamalar** bo‘limi alohida parol bilan qulflangan (`/admin` → Sozlamalar):
 parol kod ichida ochiq turmaydi, faqat SHA-256 xeshi saqlanadi va ochilish
 holati sessiya davomida eslab qolinadi. «Qulflash» tugmasi bilan qayta yopiladi.
