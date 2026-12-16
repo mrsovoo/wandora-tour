@@ -26,6 +26,7 @@ const steps = [
 export default function Help() {
   return (
     <PageShell
+      pageTitle="Yordam markazi"
       eyebrow="Yordam markazi"
       title="Bron, to‘lov va sug‘urta — bir joyda."
       lead="Eng ko‘p so‘raladigan savollar, shartlar va tezkor aloqa. Javob topilmasa — Telegram’da yozing, ish soatlarida 10 daqiqada javob beramiz."

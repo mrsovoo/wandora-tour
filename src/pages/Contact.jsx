@@ -23,6 +23,7 @@ export default function Contact() {
 
   return (
     <PageShell
+      pageTitle="Bog‘lanish"
       eyebrow="Aloqa"
       title="Savolingiz bormi? Yozing — javob beramiz."
       lead="Forma to‘ldirish shart emas: Telegram, telefon yoki pochta. Ish soatlarida 10 daqiqada javob beramiz."

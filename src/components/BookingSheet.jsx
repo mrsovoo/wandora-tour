@@ -382,6 +382,13 @@ export default function BookingSheet({ open, onClose, trip }) {
                 <p className="text-[21px] font-extrabold tracking-[-0.03em]">{money(total)}</p>
               </div>
 
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 rounded-[12px] bg-shell px-3 py-2 text-[10.5px] text-ink-soft">
+                <span>
+                  Depozit 20% — <b>{money(Math.round(total * 0.2))}</b>
+                </span>
+                <span className="text-ink-mute">Qolgani safardan 14 kun oldin</span>
+              </div>
+
               <button
                 type="submit"
                 className="mt-2.5 flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-brand text-[13px] font-semibold text-white shadow-[0_16px_30px_-16px_rgba(10,127,224,0.9)] transition hover:bg-brand-700"

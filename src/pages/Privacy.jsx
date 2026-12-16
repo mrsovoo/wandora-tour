@@ -5,6 +5,7 @@ import { company } from "../data/company";
 export default function Privacy() {
   return (
     <PageShell
+      pageTitle="Maxfiylik siyosati"
       eyebrow="Huquqiy"
       title="Maxfiylik siyosati"
       lead="Qaysi ma’lumotni yig‘amiz, nima uchun saqlaymiz va qanday o‘chirib tashlash mumkin — qisqa va aniq tilda."

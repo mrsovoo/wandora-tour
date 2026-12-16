@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 import usePageTitle from "../hooks/usePageTitle";
 
 /** Ichki sahifalar uchun umumiy karkas (mobil va desktop bir xil o‘lchamda). */
-export default function PageShell({ title, eyebrow, lead, children, back = true }) {
-  usePageTitle(title);
+export default function PageShell({ title, pageTitle, eyebrow, lead, children, back = true }) {
+  usePageTitle(pageTitle || title);
 
   return (
     <div className="min-h-screen bg-paper">
