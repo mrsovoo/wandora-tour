@@ -165,7 +165,12 @@ function OfferSheet({ offer, onClose }) {
   );
 }
 
-export default function OffersBlock({ variant = "mobile" }) {
+export default function OffersBlock({
+  variant = "mobile",
+  fallback = null,
+  match = null,
+  title = "Yangi takliflar",
+}) {
   const [offers, setOffers] = useState([]);
   const [active, setActive] = useState(null);
 
@@ -181,9 +186,20 @@ export default function OffersBlock({ variant = "mobile" }) {
     };
   }, []);
 
-  if (!offers.length) return null;
-
   const isDesktop = variant === "desktop";
+
+  // Yo‘nalish sahifasida faqat shu joy haqidagi haqiqiy takliflar ko‘rsatiladi.
+  const needles = match
+    ? [match.city, match.country, match.slug].filter(Boolean).map((value) => String(value).toLowerCase())
+    : [];
+  const list = needles.length
+    ? offers.filter((offer) => {
+        const haystack = `${offer.title || ""} ${offer.text || ""}`.toLowerCase();
+        return needles.some((needle) => haystack.includes(needle));
+      })
+    : offers;
+
+  if (!list.length) return fallback ? <div className={isDesktop ? "mt-10" : "mt-7"}>{fallback}</div> : null;
 
   return (
     <>
@@ -198,10 +214,10 @@ export default function OffersBlock({ variant = "mobile" }) {
                 isDesktop ? "text-[26px]" : "text-[18px]"
               }`}
             >
-              Yangi takliflar
+              {title}
             </h2>
           </div>
-          <span className="text-[11px] font-medium text-ink-mute">{offers.length} taklif</span>
+          <span className="text-[11px] font-medium text-ink-mute">{list.length} taklif</span>
         </div>
 
         <div
@@ -211,7 +227,7 @@ export default function OffersBlock({ variant = "mobile" }) {
               : "mt-3.5 grid grid-cols-2 gap-3"
           }
         >
-          {offers.map((offer) => (
+          {list.map((offer) => (
             <OfferCard key={offer.id} offer={offer} onOpen={setActive} />
           ))}
         </div>

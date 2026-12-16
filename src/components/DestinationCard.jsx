@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import SmartImage from "./SmartImage";
 import HeartButton from "./HeartButton";
-import { useMoney } from "../lib/currency";
 
 export default function DestinationCard({
   destination,
@@ -10,8 +9,6 @@ export default function DestinationCard({
   priority = false,
   className = "",
 }) {
-  const money = useMoney();
-
   return (
     <Link
       to={`/destinations/${destination.slug}`}
@@ -44,13 +41,13 @@ export default function DestinationCard({
         >
           {destination.city}
         </h3>
-        <div className={`flex items-center gap-1.5 ${featured ? "mt-3.5 gap-2" : "mt-3"}`}>
+        <div className={`flex items-center ${featured ? "mt-3.5" : "mt-3"}`}>
           <span
             className={`inline-flex shrink-0 items-center rounded-full bg-white/95 font-bold text-ink ${
               featured ? "h-7 px-2.5 text-[11px]" : "h-5 px-2 text-[9.5px]"
             }`}
           >
-            {money(destination.price)} dan
+            {destination.region}
           </span>
           <span className="ml-auto hidden h-9 w-9 translate-y-1 place-items-center rounded-full bg-white text-ink opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 lg:grid">
             <ArrowUpRight size={16} />

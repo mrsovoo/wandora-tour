@@ -8,12 +8,11 @@ import Logo from "../components/Logo";
 import FiltersSheet from "../components/FiltersSheet";
 import MobileSearchBar from "../components/MobileSearchBar";
 import SmartImage from "../components/SmartImage";
-import TourCard from "../components/TourCard";
+import OffersBlock from "../components/OffersBlock";
 import PostCard from "../components/PostCard";
 import TravelerCard from "../components/TravelerCard";
 import HeartButton from "../components/HeartButton";
-import { useMoney } from "../lib/currency";
-import { destinations, regions, tours } from "../data/travel";
+import { destinations, regions } from "../data/travel";
 import { travelers } from "../data/travelers";
 import { useApp } from "../store/AppContext";
 
@@ -22,11 +21,8 @@ import { useApp } from "../store/AppContext";
 /* ------------------------------------------------------------------ */
 
 function sortList(list, sort) {
-  if (sort === "Davomiyligi bo‘yicha") {
-    return [...list].sort((a, b) => a.days - b.days);
-  }
-  if (sort === "Narx: arzondan qimmatga") {
-    return [...list].sort((a, b) => a.price - b.price);
+  if (sort === "Nom bo‘yicha (A–Z)") {
+    return [...list].sort((a, b) => a.city.localeCompare(b.city, "uz"));
   }
   return list;
 }
@@ -46,7 +42,6 @@ function matchesQuery(destination, query) {
 /* ------------------------------------------------------------------ */
 
 function FeaturedCard({ destination }) {
-  const money = useMoney();
   return (
     <Link
       to={`/destinations/${destination.slug}`}
@@ -72,7 +67,7 @@ function FeaturedCard({ destination }) {
           {destination.city}
         </h3>
         <p className="mt-3 text-[11.5px] font-semibold text-white/80">
-          {money(destination.price)} dan
+          {destination.tagline}
         </p>
 
         <div className="mt-3 flex h-[46px] items-center justify-between rounded-full border border-white/25 bg-white/15 pl-5 pr-1.5 backdrop-blur-md">
@@ -142,8 +137,6 @@ function MobileHome() {
     () => sortList(destinations.filter((item) => item.region === region), sort),
     [region, sort]
   );
-
-  const upcoming = tours.slice(0, 4);
 
   return (
     <div className="lg:hidden">
@@ -247,11 +240,7 @@ function MobileHome() {
           </Link>
         </div>
 
-        <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
-          {upcoming.map((tour) => (
-            <TourCard key={tour.id} tour={tour} variant="rail" />
-          ))}
-        </div>
+        <OffersBlock variant="mobile" />
 
         <Link
           to="/tours"
@@ -333,13 +322,11 @@ function MobileHome() {
 /* ------------------------------------------------------------------ */
 
 const countries = new Set(destinations.map((destination) => destination.country));
-const maxGroup = Math.max(...tours.map((tour) => Number(tour.maxPeople) || 12));
-
 // Faqat haqiqiy katalogdan chiqadigan raqamlar — o‘ylab topilgan statistikasiz.
 const heroStats = [
   { value: String(countries.size), label: "Mamlakat" },
-  { value: String(tours.length), label: "Tayyor marshrut" },
-  { value: `${maxGroup}`, label: "Kishigacha guruh" },
+  { value: String(destinations.length), label: "Yo‘nalish" },
+  { value: "12", label: "Kishigacha guruh" },
 ];
 
 const values = [
@@ -505,21 +492,21 @@ function DesktopHome() {
               />
               <div className="min-w-0">
                 <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/55">
-                  Hafta safari
+                  Yangi takliflar
                 </p>
                 <p className="mt-0.5 truncate text-[13.5px] font-bold text-white">
-                  Bali, Indoneziya
+                  Telegram kanalimizda
                 </p>
               </div>
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-3">
               <span className="flex items-center gap-1 text-[11px] font-semibold text-white">
-                7 kun
-                <span className="ml-1 font-medium text-white/55">· kichik guruh</span>
+                Narx va sanalar
+                <span className="ml-1 font-medium text-white/55">· postda</span>
               </span>
               <Link
-                to="/destinations/bali"
-                aria-label="Balini ko‘rish"
+                to="/tours"
+                aria-label="Takliflarni ko‘rish"
                 className="grid h-8 w-8 place-items-center rounded-full bg-white text-ink transition hover:bg-brand hover:text-white"
               >
                 <ArrowUpRight size={15} />
@@ -549,8 +536,8 @@ function DesktopHome() {
                 Aylanib o‘tishga arziydigan joylar.
               </h2>
               <p className="mt-3 max-w-[440px] text-[13.5px] leading-relaxed text-ink-mute">
-                Qo‘lda tanlangan yo‘nalishlar, halol narxlar va shoshilmas tong
-                uchun joy qoldirilgan sanalar.
+                Qo‘lda tanlangan yo‘nalishlar. Narx va sanalar esa Telegram
+                kanalimizda e’lon qilingan takliflarda.
               </p>
             </div>
 
@@ -668,33 +655,7 @@ function DesktopHome() {
         </section>
 
         {/* Tours */}
-        <section className="mt-20">
-          <div className="flex items-end justify-between gap-6">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-                — Kelgusi sayohatlar
-              </p>
-              <h2 className="mt-3 text-[34px] font-bold tracking-[-0.045em]">
-                Joy qolgan yaqin safarlar.
-              </h2>
-            </div>
-            <Link
-              to="/tours"
-              className="group flex shrink-0 items-center gap-2 text-[12.5px] font-semibold"
-            >
-              Barcha safarlar
-              <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
-                <ArrowUpRight size={15} />
-              </span>
-            </Link>
-          </div>
-
-          <div className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {tours.slice(0, 3).map((tour) => (
-              <TourCard key={tour.id} tour={tour} />
-            ))}
-          </div>
-        </section>
+        <OffersBlock variant="desktop" />
 
         {/* Travellers — haqiqiy sayohatchilar bo'lmasa ko'rinmaydi */}
         <section className={`mt-20 ${travelers.length ? "" : "hidden"}`}>
