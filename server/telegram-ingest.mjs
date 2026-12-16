@@ -388,7 +388,7 @@ async function ingestLead(message, { source = "telegram", notify = false } = {})
           parsed.username ? `Telegram: @${escapeHtml(parsed.username)}` : null,
           parsed.message ? `Izoh: ${escapeHtml(parsed.message)}` : null,
           "",
-          `Panel: ${SITE_URL()}/studio → Lidlar`,
+          `Panel: ${SITE_URL()}/admin → Lidlar`,
         ]
           .filter(Boolean)
           .join("\n"),
