@@ -8,11 +8,26 @@ import { fetchOffers } from "../lib/reelsApi";
  * Bot postni saytga yozadi va Telegram kanaliga nusxalaydi.
  */
 
+const SHORT_MONTHS = [
+  "yanv",
+  "fev",
+  "mart",
+  "apr",
+  "may",
+  "iyun",
+  "iyul",
+  "avg",
+  "sen",
+  "okt",
+  "noy",
+  "dek",
+];
+
 function formatDate(value) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("uz-UZ", { day: "numeric", month: "short" });
+  return `${date.getDate()}-${SHORT_MONTHS[date.getMonth()]}`;
 }
 
 function Meta({ offer, className = "" }) {
@@ -172,6 +187,7 @@ export default function OffersBlock({
   title = "Yangi takliflar",
 }) {
   const [offers, setOffers] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [active, setActive] = useState(null);
 
   useEffect(() => {
@@ -180,7 +196,10 @@ export default function OffersBlock({
       .then((list) => {
         if (alive) setOffers(Array.isArray(list) ? list : []);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLoaded(true);
+      });
     return () => {
       alive = false;
     };
@@ -199,7 +218,11 @@ export default function OffersBlock({
       })
     : offers;
 
-  if (!list.length) return fallback ? <div className={isDesktop ? "mt-10" : "mt-7"}>{fallback}</div> : null;
+  if (!list.length) {
+    // Yuklanmaguncha hech narsa ko‘rsatmaymiz — bo‘sh holat “miltillamasin”.
+    if (!loaded) return null;
+    return fallback ? <div className={isDesktop ? "mt-10" : "mt-7"}>{fallback}</div> : null;
+  }
 
   return (
     <>
