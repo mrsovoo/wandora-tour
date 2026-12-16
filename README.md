@@ -260,6 +260,8 @@ faqat `server/publish.mjs` da, ya’ni serverda ishlatiladi.
 | `PORT` | server | API va publish server porti (`8787`) |
 | `TELEGRAM_BOT_TOKEN` | server | BotFather tokeni |
 | `TELEGRAM_CHANNEL_ID` | server | standart kanal |
+| `TELEGRAM_TEAM_CHAT_ID` | server | jamoa guruhi (`-100...`) — tur takliflari |
+| `TELEGRAM_TOPIC_ID` | server | shu guruhdagi topik id’si |
 | `ALLOWED_ORIGIN` | server | CORS origin |
 
 To‘liq jadval, papka tuzilishi va deploy qo‘llanmasi:

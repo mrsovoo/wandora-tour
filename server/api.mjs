@@ -47,6 +47,7 @@ import {
 } from "./telegram-ingest.mjs";
 import { mediaDir, mediaUrlPath, mediaMeta, mediaChunk } from "./media.mjs";
 import { listPosts, getPost } from "./posts.mjs";
+import { listOffers, getOffer } from "./offers.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
 import { ensureSchema } from "./schema.mjs";
 
@@ -334,6 +335,18 @@ async function route(req, res, url) {
   if (path === "/api/media" && (method === "GET" || method === "HEAD")) {
     if (!databaseConfigured()) return json(res, 503, { ok: false, error: "database_not_configured" });
     return serveDbMedia(req, res, url);
+  }
+
+  // Guruh topikidan kelgan tur takliflari — `/tours` sahifasi.
+  if ((path === "/api/offers" || path === "/api/tours/offers") && method === "GET") {
+    if (!databaseConfigured()) return json(res, 200, { ok: true, offers: [] });
+    const id = url.searchParams.get("id");
+    if (id) {
+      const offer = await getOffer(id);
+      return json(res, offer ? 200 : 404, offer ? { ok: true, offer } : { ok: false, error: "not_found" });
+    }
+    const offers = await listOffers(Number(url.searchParams.get("limit")) || 30);
+    return json(res, 200, { ok: true, source: "neon", offers });
   }
 
   // Botga/kanalga tashlangan rasmlar — "Yangiliklar" bo‘limi.
