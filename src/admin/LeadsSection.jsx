@@ -49,7 +49,7 @@ function csv(leads) {
 
 /**
  * Lidlar bo‘limi: sayt formasi va tashqi lid-botlardan kelgan kontaktlar.
- * Ma’lumot `leads` jadvalidan (`/api/leads`), STUDIO_KEY bilan himoyalangan.
+ * Ma’lumot serverdan, faqat maxfiy kalit bilan o‘qiladi.
  */
 export default function LeadsSection() {
   const [state, setState] = useState({ leads: [], counts: {} });
@@ -70,7 +70,7 @@ export default function LeadsSection() {
     } catch (problem) {
       setError(
         problem.code === "studio_key_required"
-          ? "STUDIO_KEY kerak — pastda kiriting (Vercel → Environment Variables)."
+          ? "Maxfiy kalit kerak — pastga kiriting."
           : problem.message || "Yuklab bo‘lmadi"
       );
     } finally {
@@ -174,17 +174,12 @@ export default function LeadsSection() {
         <ol className="mt-2 list-decimal space-y-1.5 pl-4">
           <li>
             <b>Avtomatik:</b> lid-bot xabar yuboradigan guruhga <b>@wandoratour_bot</b> ni admin qilib
-            qo‘shing va o‘sha guruhda <code className="rounded bg-shell px-1">/lidlar</code> deb yozing.
+            qo‘shing va o‘sha guruhda <b>/lidlar</b> deb yozing.
             Shundan keyin har bir kontakt o‘zi saqlanadi.
           </li>
           <li>
             <b>Forward:</b> lid xabarini botga bir marta forward qiling — bot telefon/@username ni
             ajratib oladi.
-          </li>
-          <li>
-            <b>Vebhook:</b> tashqi bot <code className="rounded bg-shell px-1">POST /api/leads</code> ga
-            <code className="rounded bg-shell px-1">x-lead-token</code> bilan yozadi (token Vercel’da
-            <code className="rounded bg-shell px-1">LEAD_INTAKE_TOKEN</code>).
           </li>
         </ol>
       </details>
@@ -228,12 +223,13 @@ export default function LeadsSection() {
       {error && (
         <div className="rounded-[18px] border border-amber-200 bg-amber-50 px-4 py-3 text-[11.5px] text-amber-900">
           {error}
-          {error.includes("STUDIO_KEY") && (
+          {error.includes("kalit") && (
             <div className="mt-2 flex items-center gap-2">
               <input
+                type="password"
                 value={keyDraft}
                 onChange={(event) => setKeyDraft(event.target.value)}
-                placeholder="STUDIO_KEY"
+                placeholder="Kalitni kiriting"
                 className="h-9 flex-1 rounded-full border border-amber-300 bg-white px-3 text-[11.5px] outline-none"
               />
               <button
@@ -263,8 +259,8 @@ export default function LeadsSection() {
           <Inbox size={22} className="mx-auto text-brand" />
           <p className="mt-3 text-[14px] font-bold">Hozircha lid yo‘q</p>
           <p className="mt-1 text-[11.5px] leading-relaxed text-ink-mute">
-            Lid-botni <code className="rounded bg-shell px-1">POST /api/leads</code> manziliga
-            ulang — kontaktlar shu yerda paydo bo‘ladi.
+            Sayt formasi va lid-botlar shu yerga yozadi — birinchi murojaat kelishi bilan ro‘yxat
+            to‘ladi.
           </p>
         </div>
       )}

@@ -393,6 +393,12 @@ Qoidalar:
 - bosh sahifada “Yangi lidlar” kartasi (jami soni bilan);
 - bo‘sh holatda endpoint va misol `curl` ko‘rsatiladi.
 
+**Sozlamalar** bo‘limi alohida parol bilan qulflangan (`/admin` → Sozlamalar):
+parol kod ichida ochiq turmaydi, faqat SHA-256 xeshi saqlanadi va ochilish
+holati sessiya davomida eslab qolinadi. «Qulflash» tugmasi bilan qayta yopiladi.
+Panelda endi texnik nomlar (env o‘zgaruvchilari, endpointlar, kod namunalari)
+ko‘rsatilmaydi — faqat sodda holat yorliqlari.
+
 Yozish amallari `STUDIO_KEY` bilan himoyalangan: panel bir marta so‘raydi va
 `localStorage`da saqlaydi. O‘qish ham kalitsiz ishlamaydi (`401 studio_key_required`),
 ya’ni lidlar bazasi ochiq API emas.

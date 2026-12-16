@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Check,
   Database,
+  Lock,
   ExternalLink,
   KeyRound,
   Link2,
@@ -16,6 +17,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useApp } from "../store/AppContext";
+import { lockSettings } from "./SettingsGate";
 import {
   connectWebhook,
   fetchAdminStatus,
@@ -94,7 +96,7 @@ export default function SettingsSection() {
           error?.status === 401
             ? "Studiya kaliti kerak."
             : error?.code === "telegram_not_configured"
-              ? "Serverda TELEGRAM_BOT_TOKEN yo‘q."
+              ? "Bot hali sozlanmagan."
               : error?.message || "Ulanmadi",
       });
     } finally {
@@ -154,11 +156,27 @@ export default function SettingsSection() {
 
   return (
     <div className="max-w-[760px]">
-      <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-brand-700">— Tizim</p>
-      <h1 className="mt-1 text-[25px] font-bold tracking-[-0.04em] lg:text-[32px]">Sozlamalar</h1>
-      <p className="mt-1 text-[11.5px] text-ink-mute">
-        Kanal, hisob va demo rejim sozlamalari.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-brand-700">
+            — Tizim
+          </p>
+          <h1 className="mt-1 text-[25px] font-bold tracking-[-0.04em] lg:text-[32px]">
+            Sozlamalar
+          </h1>
+          <p className="mt-1 text-[11.5px] text-ink-mute">Kanal, hisob va tizim holati.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            lockSettings();
+            window.location.reload();
+          }}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-3.5 text-[10.5px] font-semibold text-ink-soft transition hover:text-ink"
+        >
+          <Lock size={12} /> Qulflash
+        </button>
+      </div>
 
       <section className="mt-4 rounded-[22px] border border-black/[0.05] bg-white p-4 shadow-sm lg:p-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -166,10 +184,8 @@ export default function SettingsSection() {
             <Database size={14} />
           </span>
           <div>
-            <h2 className="text-[13px] font-bold">Ulanish holati</h2>
-            <p className="text-[10px] text-ink-mute">
-              Baza, bot va saqlash — terminal kerak emas
-            </p>
+            <h2 className="text-[13px] font-bold">Tizim holati</h2>
+            <p className="text-[10px] text-ink-mute">Baza, bot va fayllar holati</p>
           </div>
           <button
             type="button"
@@ -182,28 +198,18 @@ export default function SettingsSection() {
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <StatusRow
-            label="Neon bazasi"
+            label="Ma’lumotlar bazasi"
             ok={status?.database}
-            off="DATABASE_URL yo‘q"
+            off="ulanmagan"
             on="ulangan"
           />
-          <StatusRow
-            label="Telegram bot"
-            ok={status?.telegram}
-            off="TELEGRAM_BOT_TOKEN yo‘q"
-            on="token bor"
-          />
-          <StatusRow
-            label="Webhook"
-            ok={status?.webhook}
-            off="ulanmagan"
-            on="tayyor"
-          />
+          <StatusRow label="Telegram bot" ok={status?.telegram} off="ulanmagan" on="ulangan" />
+          <StatusRow label="Bot ulanishi" ok={status?.webhook} off="sozlanmagan" on="tayyor" />
           <StatusRow
             label="Video saqlash"
             ok={status?.storage?.ready}
-            off={status?.storage?.hint || "Blob yo‘q"}
-            on={status?.storage?.driver === "blob" ? "Vercel Blob" : "disk"}
+            off="sozlanmagan"
+            on={status?.storage?.driver === "blob" ? "bulutda" : "serverda"}
           />
         </div>
 
@@ -215,20 +221,21 @@ export default function SettingsSection() {
         ) : null}
 
         {status?.studioKeyRequired ? (
-          <label className="mt-3 block">
-            <span className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
-              <KeyRound size={10} /> Studiya kaliti
-            </span>
-            <div className="flex gap-2">
-              <input
-                type="password"
-                value={key}
-                onChange={(event) => rememberKey(event.target.value)}
-                placeholder="STUDIO_KEY"
-                className={inputClass}
-              />
-            </div>
-          </label>
+          <details className="mt-3 rounded-[14px] border border-black/[0.06] bg-shell/60 px-3 py-2.5">
+            <summary className="flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold text-ink-soft">
+              <KeyRound size={11} /> Texnik kalit
+            </summary>
+            <input
+              type="password"
+              value={key}
+              onChange={(event) => rememberKey(event.target.value)}
+              placeholder="Kalitni kiriting"
+              className={inputClass}
+            />
+            <p className="mt-1.5 text-[10px] leading-relaxed text-ink-mute">
+              Faqat yozish amallari uchun. Bir marta kiritiladi va shu qurilmada eslab qoladi.
+            </p>
+          </details>
         ) : null}
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -242,7 +249,7 @@ export default function SettingsSection() {
             Webhook’ni ulash
           </button>
           <span className="text-[10px] text-ink-mute">
-            {status?.webhookUrl || "manzil noma’lum"}
+            {status?.webhook ? "Ulanish faol" : "Hozircha ulanmagan"}
           </span>
         </div>
 
@@ -411,8 +418,8 @@ export default function SettingsSection() {
           </div>
         </form>
         <p className="mt-2.5 rounded-[12px] bg-shell px-3 py-2 text-[10.5px] leading-relaxed text-ink-mute">
-          Login va parol shu brauzerda saqlanadi (demo autentifikatsiya). Ishlab chiqarishda
-          serverdagi haqiqiy kirish va 2FA bilan almashtiriladi.
+          Login va parol shu qurilmada eslab qolinadi. Parolni faqat o‘zingiz bilasiz — hech
+          kimga yubormang.
         </p>
       </section>
 
@@ -422,15 +429,15 @@ export default function SettingsSection() {
             <ShieldCheck size={14} />
           </span>
           <div>
-            <h2 className="text-[13px] font-bold">Demo rejim</h2>
-            <p className="text-[10px] text-ink-mute">Ma’lumotlar faqat shu brauzerda saqlanadi</p>
+            <h2 className="text-[13px] font-bold">Ma’lumotlar</h2>
+            <p className="text-[10px] text-ink-mute">Qayerda saqlanadi va nima ishlaydi</p>
           </div>
         </div>
         <ul className="mt-3 space-y-2 text-[10.5px] leading-relaxed text-ink-soft">
           {[
-            "Arizalar va foydalanuvchilar localStorage’da saqlanadi — sahifa yangilanganda yo‘qolmaydi.",
-            "SMS yuborilmaydi: tasdiqlash kodi ekranda ko‘rsatiladi.",
-            "Haqiqiy ishga tushirishda server API (arizalar, OTP) ulanadi — interfeys o‘zgarmaydi.",
+            "Lidlar va tur takliflari serverda saqlanadi — qurilma almashsangiz ham joyida turadi.",
+            "Arizalar va mijozlar shu qurilmada saqlanadi, sahifa yangilanganda yo‘qolmaydi.",
+            "Tasdiqlash kodi SMS orqali emas, ekranda ko‘rsatiladi.",
           ].map((item) => (
             <li key={item} className="flex items-start gap-2">
               <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-ink-mute" />

@@ -81,7 +81,7 @@ export default function OperatorsSection() {
         loading: false,
         error:
           error?.status === 503
-            ? "Bazaga ulanmagan — `.env` dagi DATABASE_URL ni tekshiring."
+            ? "Bazaga ulanmagan — keyinroq qayta urinib ko‘ring."
             : "Ma’lumotlarni yuklab bo‘lmadi.",
       }));
     }
@@ -286,13 +286,14 @@ export default function OperatorsSection() {
             <form onSubmit={saveKey} className="mt-3 flex items-end gap-2 rounded-[16px] bg-shell p-3">
               <label className="block flex-1">
                 <span className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-mute">
-                  <KeyRound size={10} /> Studio kaliti
+                  <KeyRound size={10} /> Maxfiy kalit
                 </span>
                 <input
+                  type="password"
                   value={key}
                   onChange={(event) => setKey(event.target.value)}
                   className={inputClass}
-                  placeholder="STUDIO_KEY"
+                  placeholder="Kalitni kiriting"
                 />
               </label>
               <button
