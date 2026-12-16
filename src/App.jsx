@@ -67,7 +67,8 @@ export default function App() {
       <ScrollManager />
       {!isAuth && <DesktopHeader />}
 
-      <main className={isDetail || isAuth ? "" : "pb-32 lg:pb-0"}>
+      {/* Mobil footer bor sahifalarda ortiqcha pastki bo‘shliq kerak emas */}
+      <main className={isDetail || isAuth ? "" : "lg:pb-0"}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tours" element={<Tours />} />
