@@ -312,9 +312,82 @@ allaqachon bor.
 
 ---
 
-## 7. Fayl xaritasi (yangi/qayta yozilgan)
+## 7. Lidlar: botdan to‘g‘ridan-to‘g‘ri admin panelga
+
+Maqsad: mavjud lid-botlar (reklama formalari, Telegram lid botlari) kontaktni
+qo‘lda ko‘chirmasdan, to‘g‘ridan-to‘g‘ri admin paneldagi **“Lidlar”** bo‘limiga
+yozadi. Zanjir: **bot → `POST /api/leads` → Postgres `leads` jadvali → admin panel**.
+
+### Botni ulash (1 qadam)
+
+```bash
+curl -X POST https://wandora-tour.vercel.app/api/leads \
+  -H 'content-type: application/json' \
+  -H 'x-lead-token: <LEAD_INTAKE_TOKEN>' \
+  -d '{
+    "name": "Aziza",
+    "phone": "+998 90 123 45 67",
+    "username": "aziza_t",
+    "source": "instagram-reklama",
+    "interest": "Turkiya, Antalya",
+    "message": "2 kishi, iyul oxiri",
+    "budget": "800$"
+  }'
+# → {"ok":true,"duplicate":false,"lead":{"id":"lead-...","status":"new"}}
+```
+
+Qabul qilinadigan maydonlar (aliaslar bilan):
+
+| Maydon | Aliaslar | Izoh |
+| --- | --- | --- |
+| `name` | `full_name`, `ism` | ism |
+| `phone` | `phone_number`, `tel`, `telefon` | raqamlar ajratib olinadi, kamida 7 ta |
+| `username` | `tg_username`, `telegram` | `@` bilan yoki bo‘lmasdan |
+| `source` | `utm_source`, `manba` | qaysi bot/kanal |
+| `interest` | `tour`, `destination`, `mahsulot` | nima bilan qiziqdi |
+| `message` | `note`, `comment`, `izoh` | erkin matn |
+| `budget` | — | matn yoki raqam |
+| `meta` | — | ixtiyoriy obyekt (UTM, kampaniya, bot nomi) |
+
+Qoidalar:
+
+- `phone` **yoki** `username` bo‘lishi shart, aks holda `400 phone_or_username_required`.
+- Bir xil telefon 24 soat ichida qayta kelsa — yangi qator yaratilmaydi, mavjudi
+  yangilanadi va javobda `"duplicate": true` qaytadi (bot buni muvaffaqiyat deb qabul qilishi mumkin).
+- `LEAD_INTAKE_TOKEN` Vercel’da o‘rnatilgan. Shu sabab **token sarlavhasi majburiy**;
+  token noto‘g‘ri bo‘lsa `401 lead_token_required`. Tokenni faqat bot serverida saqlang —
+  brauzer kodiga hech qachon qo‘ymang.
+- Saytning o‘z “Arizani yuborish” formasi ham shu endpointga yozadi (`source: "sayt"`),
+  shuning uchun barcha murojaatlar bitta ro‘yxatda turadi.
+
+### Admin panelda
+
+`/studio` → **Lidlar** (Boshqaruvdan keyingi ikkinchi bo‘lim):
+
+- holat chiplari: **Yangi / Aloqada / Yopildi / Rad etildi** + har birining soni;
+- qidiruv (ism, telefon, username, izoh) va davr/kanal bo‘yicha filtr;
+- bir bosishda holatni o‘zgartirish (optimistik, xato bo‘lsa qaytadi);
+- **CSV eksport** (Excel uchun BOM bilan) — hisobot uchun;
+- bosh sahifada “Yangi lidlar” kartasi (jami soni bilan);
+- bo‘sh holatda endpoint va misol `curl` ko‘rsatiladi.
+
+Yozish amallari `STUDIO_KEY` bilan himoyalangan: panel bir marta so‘raydi va
+`localStorage`da saqlaydi. O‘qish ham kalitsiz ishlamaydi (`401 studio_key_required`),
+ya’ni lidlar bazasi ochiq API emas.
+
+### Hali qilinmagan (keyingi qadam)
+
+- Bot faqat Telegramga yozadigan bo‘lsa (kodiga tegib bo‘lmasa), uning xabarini
+  shu endpointga uzatadigan 5 qatorli skript yoki `forward` qoidasi kerak —
+  bot tokeni/egasiga kirish huquqi bo‘lganda qo‘shamiz.
+- Lid biriktirilgan operator (`owner`) va eslatma muddati hozircha qo‘lda.
+
+## 8. Fayl xaritasi (yangi/qayta yozilgan)
 
 ```
+server/leads.mjs             lidlar CRUD, 24 soatlik dedupe, holatlar
+src/admin/LeadsSection.jsx   "Lidlar" admin bo‘limi (chip, qidiruv, CSV)
+db/schema.sql                leads jadvali + indekslar
 src/data/company.js          kompaniya, yuridik va aloqa ma’lumotlari (TO‘LDIRISH)
 src/data/trip.js             kiradi/kirmaydi, bekor qilish, FAQ
 src/lib/currency.js          USD↔UZS, useMoney()
@@ -328,6 +401,8 @@ public/robots.txt, public/sitemap.xml
 public/favicon.svg + icons/*  (qayta render)
 ```
 
-Tuzatilgan fayllar: `src/App.jsx`, `src/pages/{Home,Tours,Destination,News,Wishlist}.jsx`,
+Tuzatilgan fayllar: `server/api.mjs` (`/api/leads*`), `src/lib/reelsApi.js`,
+`src/admin/{AdminApp,Dashboard}.jsx`, `src/components/{BottomTabBar,BookingSheet}.jsx`,
+`src/App.jsx`, `src/pages/{Home,Tours,Destination,News,Wishlist}.jsx`,
 `src/components/{DesktopHeader,DesktopFooter,SmartImage,DestinationCard,TourCard,BookingSheet}.jsx`,
 `src/data/travel.js`, `index.html`, `public/manifest.webmanifest`.

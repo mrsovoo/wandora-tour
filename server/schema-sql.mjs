@@ -154,6 +154,27 @@ update reels set channel_handle = null
  where channel_handle is not null and channel_handle not like '@%';
 update posts set channel = null
  where channel is not null and channel not like '@%';
+-- Lidlar: sayt formasi va tashqi lid-botlardan kelgan kontaktlar (admin panel).
+create table if not exists leads (
+  id          bigserial primary key,
+  public_id   text unique not null,
+  name        text not null default '',
+  phone       text,
+  username    text,
+  source      text not null default 'site',
+  interest    text,
+  message     text,
+  budget      text,
+  status      text not null default 'new',
+  owner       text,
+  meta        jsonb,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists leads_created_idx on leads (created_at desc);
+create index if not exists leads_status_idx on leads (status);
+create index if not exists leads_phone_idx on leads (phone);
 `;
 
 export default schemaSql;

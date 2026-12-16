@@ -6,12 +6,11 @@ import { useApp } from "../store/AppContext";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
+// Faqat uchta bo‘lim — ortiqcha menyu yo‘q. Qolgan sahifalar footer’da.
 const links = [
-  { to: "/", label: "Kashf etish", end: true },
-  { to: "/tours", label: "Yo‘nalishlar" },
-  { to: "/travelers", label: "Sayohatchilar" },
+  { to: "/tours", label: "Safarlar" },
   { to: "/news", label: "Yangiliklar" },
-  { to: "/wishlist", label: "Saqlanganlar" },
+  { to: "/about", label: "Biz haqimizda" },
 ];
 
 const telegramUrl = import.meta.env.VITE_TELEGRAM_URL || "https://t.me/wandoratour";
@@ -37,7 +36,7 @@ export default function DesktopHeader() {
               className={({ isActive }) =>
                 `relative shrink-0 whitespace-nowrap py-2 text-[13px] font-semibold transition ${
                   isActive ? "text-brand-700" : "text-ink-mute hover:text-ink"
-                } ${link.to === "/wishlist" ? "hidden xl:block" : ""}`
+                }`
               }
             >
               {({ isActive }) => (
@@ -52,26 +51,6 @@ export default function DesktopHeader() {
               )}
             </NavLink>
           ))}
-          <NavLink
-            to="/about"
-            className={({ isActive }) =>
-              `relative shrink-0 whitespace-nowrap py-2 text-[13px] font-semibold transition ${
-                isActive ? "text-brand-700" : "text-ink-mute hover:text-ink"
-              }`
-            }
-          >
-            Biz haqimizda
-          </NavLink>
-          <NavLink
-            to="/yordam"
-            className={({ isActive }) =>
-              `relative hidden shrink-0 whitespace-nowrap py-2 text-[13px] font-semibold transition xl:block ${
-                isActive ? "text-brand-700" : "text-ink-mute hover:text-ink"
-              }`
-            }
-          >
-            Yordam
-          </NavLink>
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">

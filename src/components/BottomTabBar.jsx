@@ -1,26 +1,31 @@
 import { NavLink } from "react-router-dom";
-import { Compass, Heart, Home, Newspaper, User } from "lucide-react";
+import { Compass, Home, UserRound } from "lucide-react";
+import { useApp } from "../store/AppContext";
 
-const tabs = [
-  { to: "/", label: "Asosiy", icon: Home, end: true },
-  { to: "/tours", label: "Kashf etish", icon: Compass },
-  { to: "/news", label: "Yangiliklar", icon: Newspaper },
-  { to: "/wishlist", label: "Saqlangan", icon: Heart },
-  { to: "/profile", label: "Profil", icon: User },
-];
-
+/**
+ * Mobil navigatsiya — atigi uchta bo‘lim: Asosiy, Safarlar, Profil.
+ * Yangiliklar, saqlanganlar, yordam va hujjatlar sayt oxiridagi footerda.
+ */
 export default function BottomTabBar() {
+  const { user } = useApp();
+  const tabs = [
+    { to: "/", label: "Asosiy", icon: Home, end: true },
+    { to: "/tours", label: "Safarlar", icon: Compass },
+    // Kirgan bo‘lsa — kabinet, aks holda kirish sahifasi.
+    { to: user ? "/profile" : "/kirish", label: user ? "Profil" : "Kirish", icon: UserRound },
+  ];
+
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 lg:hidden">
       <div className="mx-auto w-full max-w-[480px] px-4 pb-[max(12px,env(safe-area-inset-bottom))] sm:max-w-[560px]">
-        <nav className="pointer-events-auto flex h-[74px] items-center gap-1 rounded-[32px] border border-white/10 bg-ink px-2 shadow-nav">
+        <nav className="pointer-events-auto flex h-[68px] items-center gap-1 rounded-[30px] border border-white/10 bg-ink/95 px-2 shadow-nav backdrop-blur-xl">
           {tabs.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               aria-label={label}
-              className="group flex h-full flex-1 flex-col items-center justify-center gap-[6px] rounded-[24px]"
+              className="group flex h-full flex-1 flex-col items-center justify-center gap-[5px] rounded-[24px]"
             >
               {({ isActive }) => (
                 <>
@@ -31,11 +36,7 @@ export default function BottomTabBar() {
                         : "text-white/45 group-active:scale-95 group-hover:text-white/70"
                     }`}
                   >
-                    <Icon
-                      size={19}
-                      strokeWidth={isActive ? 2.2 : 1.9}
-                      className={isActive ? "fill-white/15" : ""}
-                    />
+                    <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} />
                   </span>
                   <span
                     className={`text-[9.5px] font-semibold leading-none tracking-[0.01em] transition ${

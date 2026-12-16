@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   ArrowUpRight,
   ClipboardList,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Newspaper,
@@ -16,12 +17,14 @@ import { useApp } from "../store/AppContext";
 import AdminLogin from "./AdminLogin";
 import Applications from "./Applications";
 import Dashboard from "./Dashboard";
+import LeadsSection from "./LeadsSection";
 import OperatorsSection from "./OperatorsSection";
 import SettingsSection from "./SettingsSection";
 import UsersSection from "./UsersSection";
 
 const tabs = [
   { key: "dashboard", label: "Boshqaruv", short: "Bosh", icon: LayoutDashboard },
+  { key: "leads", label: "Lidlar", short: "Lidlar", icon: Inbox },
   { key: "applications", label: "Arizalar", short: "Arizalar", icon: ClipboardList },
   { key: "posts", label: "Postlar", short: "Postlar", icon: Newspaper },
   { key: "operators", label: "Operatorlar", short: "Operator", icon: Radio },
@@ -136,6 +139,7 @@ export default function AdminApp() {
 
         <main className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
           {tab === "dashboard" && <Dashboard onGo={setTab} />}
+          {tab === "leads" && <LeadsSection />}
           {tab === "applications" && <Applications />}
           {tab === "posts" && (
             <div>

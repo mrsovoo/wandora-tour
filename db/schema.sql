@@ -148,3 +148,25 @@ create index if not exists offers_created_idx on offers (created_at desc);
 create unique index if not exists offers_telegram_unique
   on offers (telegram_chat_id, telegram_message_id)
   where telegram_message_id is not null;
+
+-- Lidlar: sayt formasi va tashqi lid-botlardan kelgan kontaktlar (admin panel).
+create table if not exists leads (
+  id          bigserial primary key,
+  public_id   text unique not null,
+  name        text not null default '',
+  phone       text,
+  username    text,
+  source      text not null default 'site',
+  interest    text,
+  message     text,
+  budget      text,
+  status      text not null default 'new',
+  owner       text,
+  meta        jsonb,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists leads_created_idx on leads (created_at desc);
+create index if not exists leads_status_idx on leads (status);
+create index if not exists leads_phone_idx on leads (phone);

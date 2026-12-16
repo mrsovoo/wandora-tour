@@ -1,14 +1,17 @@
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
+  Inbox,
   PhoneCall,
   Sparkles,
   Users,
 } from "lucide-react";
 import { formatPhone, useApp } from "../store/AppContext";
+import { fetchLeads } from "../lib/reelsApi";
 import { money } from "../data/travel";
 import { formatWhen, STATUS, STATUS_ORDER } from "./status";
 
@@ -53,6 +56,22 @@ function Stat({ icon: Icon, label, value, hint, tone = "brand" }) {
 export default function Dashboard({ onGo }) {
   const { applications, users } = useApp();
   const now = new Date();
+  const [leads, setLeads] = useState(null);
+
+  // Serverdan lidlar soni (botlar + sayt). Kalit bo‘lmasa — 0 ko‘rinadi.
+  useEffect(() => {
+    let alive = true;
+    fetchLeads({ limit: 1 })
+      .then((data) => {
+        if (alive) setLeads(data.counts || null);
+      })
+      .catch(() => {
+        if (alive) setLeads(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const counts = Object.fromEntries(
     STATUS_ORDER.map((status) => [
@@ -86,7 +105,7 @@ export default function Dashboard({ onGo }) {
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-5 lg:gap-3">
         <Stat
           icon={ClipboardList}
           label="Yangi arizalar"
@@ -107,6 +126,13 @@ export default function Dashboard({ onGo }) {
           value={counts.confirmed}
           hint={money(confirmedRevenue)}
           tone="emerald"
+        />
+        <Stat
+          icon={Inbox}
+          label="Yangi lidlar"
+          value={leads?.new ?? 0}
+          hint={`jami ${leads?.all ?? 0}`}
+          tone="brand"
         />
         <Stat
           icon={Users}
