@@ -10,11 +10,9 @@ import MobileSearchBar from "../components/MobileSearchBar";
 import SmartImage from "../components/SmartImage";
 import TourCard from "../components/TourCard";
 import PostCard from "../components/PostCard";
-import ReelCard from "../components/ReelCard";
 import TravelerCard from "../components/TravelerCard";
 import HeartButton from "../components/HeartButton";
 import { destinations, regions, tours } from "../data/travel";
-import useReels from "../hooks/useReels";
 import { travelers } from "../data/travelers";
 import { useApp } from "../store/AppContext";
 
@@ -133,7 +131,7 @@ function FeaturedCarousel({ items }) {
   );
 }
 
-function MobileHome({ feed }) {
+function MobileHome() {
   usePageTitle();
   const navigate = useNavigate();
   const { newsPosts: posts, user } = useApp();
@@ -254,40 +252,6 @@ function MobileHome({ feed }) {
             <ArrowRight size={16} />
           </span>
         </Link>
-
-        <div className="mt-9 flex items-end justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-              — Reels
-            </p>
-            <h2 className="mt-1.5 text-[20px] font-bold tracking-[-0.035em]">
-              Harakatdagi sayohat
-            </h2>
-          </div>
-          <Link
-            to="/reels"
-            className="text-[12px] font-semibold text-ink underline decoration-ink/30 underline-offset-4"
-          >
-            Barchasi
-          </Link>
-        </div>
-
-        <div className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1">
-          {feed.length === 0 ? (
-            <div className="flex min-h-[92px] w-full items-center justify-center rounded-2xl border border-dashed border-ink/15 px-4 text-center text-[12px] font-semibold text-ink-mute">
-              Hozircha reel yo‘q — operatorlar videolari shu yerda paydo bo‘ladi
-            </div>
-          ) : (
-            feed.slice(0, 5).map((reel) => (
-              <ReelCard
-                key={reel.id}
-                reel={reel}
-                variant="rail"
-                onOpen={(item) => navigate(`/reels?start=${item.id}`)}
-              />
-            ))
-          )}
-        </div>
 
         <div className="mt-9 flex items-end justify-between">
           <div>
@@ -454,7 +418,7 @@ function HeroSearch() {
   );
 }
 
-function DesktopHome({ feed }) {
+function DesktopHome() {
   const { newsPosts: posts } = useApp();
   const navigate = useNavigate();
   const [region, setRegion] = useState("Hammasi");
@@ -708,41 +672,6 @@ function DesktopHome({ feed }) {
           </div>
         </section>
 
-        {/* Reels */}
-        <section className="mt-20">
-          <div className="flex items-end justify-between gap-6">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute">
-                — Reels
-              </p>
-              <h2 className="mt-3 text-[34px] font-bold tracking-[-0.045em]">
-                Harakatdagi sayohat.
-              </h2>
-            </div>
-            <Link
-              to="/reels"
-              className="group flex shrink-0 items-center gap-2 text-[12.5px] font-semibold"
-            >
-              Barcha reels
-              <span className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 transition group-hover:border-ink group-hover:bg-ink group-hover:text-white">
-                <ArrowUpRight size={15} />
-              </span>
-            </Link>
-          </div>
-
-          <div className="mt-7 grid gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
-            {feed.length === 0 ? (
-              <div className="col-span-full grid min-h-[140px] place-items-center rounded-3xl border border-dashed border-ink/15 px-6 text-center text-[12.5px] font-semibold text-ink-mute">
-                Hozircha reel yo‘q — operatorlar videolari shu yerda paydo bo‘ladi
-              </div>
-            ) : (
-              feed.slice(0, 4).map((reel) => (
-                <ReelCard key={reel.id} reel={reel} onOpen={(item) => navigate(`/reels?start=${item.id}`)} />
-              ))
-            )}
-          </div>
-        </section>
-
         {/* Travellers */}
         <section className="mt-20">
           <div className="flex items-end justify-between gap-6">
@@ -909,11 +838,10 @@ function DesktopHome({ feed }) {
 }
 
 export default function Home() {
-  const { items: feed } = useReels();
   return (
     <>
-      <MobileHome feed={feed} />
-      <DesktopHome feed={feed} />
+      <MobileHome />
+      <DesktopHome />
     </>
   );
 }

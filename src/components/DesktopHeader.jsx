@@ -8,7 +8,6 @@ import { useState } from "react";
 const links = [
   { to: "/", label: "Kashf etish", end: true },
   { to: "/tours", label: "Yo‘nalishlar" },
-  { to: "/reels", label: "Reels" },
   { to: "/travelers", label: "Sayohatchilar" },
   { to: "/news", label: "Yangiliklar" },
   { to: "/wishlist", label: "Saqlanganlar" },

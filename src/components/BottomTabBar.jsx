@@ -1,10 +1,10 @@
 import { NavLink } from "react-router-dom";
-import { Clapperboard, Compass, Heart, Home, User } from "lucide-react";
+import { Compass, Heart, Home, Newspaper, User } from "lucide-react";
 
 const tabs = [
   { to: "/", label: "Asosiy", icon: Home, end: true },
   { to: "/tours", label: "Kashf etish", icon: Compass },
-  { to: "/reels", label: "Reels", icon: Clapperboard },
+  { to: "/news", label: "Yangiliklar", icon: Newspaper },
   { to: "/wishlist", label: "Saqlangan", icon: Heart },
   { to: "/profile", label: "Profil", icon: User },
 ];

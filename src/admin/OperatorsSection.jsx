@@ -191,8 +191,8 @@ export default function OperatorsSection() {
       <h1 className="mt-1 text-[25px] font-bold tracking-[-0.04em] lg:text-[32px]">Operatorlar</h1>
       <p className="mt-1 max-w-[560px] text-[11.5px] leading-relaxed text-ink-mute">
         Har bir tur operatorining o‘z Telegram kanali bor. Bot kanalga admin bo‘lsa,
-        operator video tashlaganda u avtomatik <span className="font-semibold text-ink">/reels</span>{" "}
-        lentasiga tushadi — layk va izoh noldan boshlanadi.
+        operator video yoki rasm tashlaganda u avtomatik saytga{" "}
+        (<span className="font-semibold text-ink">Yangiliklar</span>) va kanalga chiqadi.
       </p>
 
       {state.error && (
@@ -356,8 +356,8 @@ export default function OperatorsSection() {
                 3
               </span>
               <span>
-                Klip <span className="font-semibold text-ink">/reels</span> da operator nomi va
-                kanali bilan chiqadi. Layk va izoh — 0 dan.
+                Saytda operator nomi va kanali bilan chiqadi
+                (<span className="font-semibold text-ink">/news</span>).
               </span>
             </li>
           </ol>
