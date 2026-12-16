@@ -826,23 +826,11 @@ function DesktopHome() {
                 >
                   Barcha safarlar <ArrowUpRight size={15} />
                 </Link>
-                <div className="flex items-center gap-2.5">
-                  <div className="flex -space-x-2">
-                    {[0, 1, 2].map((index) => (
-                      <SmartImage
-                        key={index}
-                        src="/images/avatar.jpg"
-                        alt=""
-                        className="h-8 w-8 rounded-full border border-ink"
-                      />
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-white/50">
-                    12 400 sayohatchi
-                    <br />
-                    bu yil
-                  </p>
-                </div>
+                <p className="text-[11px] leading-relaxed text-white/50">
+                  Kichik guruh · mahalliy gid
+                  <br />
+                  javob 24 soat ichida
+                </p>
               </div>
             </div>
             <div className="relative min-h-[300px]">
