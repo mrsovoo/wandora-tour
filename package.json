@@ -13,7 +13,8 @@
     "telegram:webhook": "node server/set-webhook.mjs",
     "vercel:env": "node scripts/vercel-env.mjs",
     "db:reset": "node server/reset.mjs",
-    "schema:sync": "node scripts/schema-sync.mjs"
+    "schema:sync": "node scripts/schema-sync.mjs",
+    "check:routes": "node scripts/check-vercel-routes.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.1.1",
