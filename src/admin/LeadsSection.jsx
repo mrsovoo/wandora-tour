@@ -167,6 +167,28 @@ export default function LeadsSection() {
         </div>
       </div>
 
+      <details className="rounded-[18px] border border-black/[0.06] bg-white px-4 py-3 text-[11.5px] leading-relaxed text-ink-soft">
+        <summary className="cursor-pointer text-[11.5px] font-semibold text-ink">
+          Botlardan avtomatik qabul qilish — qanday ulayman?
+        </summary>
+        <ol className="mt-2 list-decimal space-y-1.5 pl-4">
+          <li>
+            <b>Avtomatik:</b> lid-bot xabar yuboradigan guruhga <b>@wandoratour_bot</b> ni admin qilib
+            qo‘shing va o‘sha guruhda <code className="rounded bg-shell px-1">/lidlar</code> deb yozing.
+            Shundan keyin har bir kontakt o‘zi saqlanadi.
+          </li>
+          <li>
+            <b>Forward:</b> lid xabarini botga bir marta forward qiling — bot telefon/@username ni
+            ajratib oladi.
+          </li>
+          <li>
+            <b>Vebhook:</b> tashqi bot <code className="rounded bg-shell px-1">POST /api/leads</code> ga
+            <code className="rounded bg-shell px-1">x-lead-token</code> bilan yozadi (token Vercel’da
+            <code className="rounded bg-shell px-1">LEAD_INTAKE_TOKEN</code>).
+          </li>
+        </ol>
+      </details>
+
       <div className="flex flex-wrap items-center gap-2">
         {chips.map((chip) => (
           <button

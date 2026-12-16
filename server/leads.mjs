@@ -192,3 +192,69 @@ export async function deleteLead(id) {
 }
 
 export { STATUSES as LEAD_STATUSES };
+
+/** Bot sozlamasi (key/value). Xato bo‘lsa null — bot ishini buzmaydi. */
+export async function getSetting(key) {
+  try {
+    const { rows } = await query("select value from bot_settings where key = $1", [key]);
+    return rows[0]?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setSetting(key, value) {
+  await query(
+    `insert into bot_settings (key, value) values ($1, $2)
+     on conflict (key) do update set value = excluded.value, updated_at = now()`,
+    [key, String(value)]
+  );
+}
+
+/** Lidlar manbai bo‘lgan Telegram chat (`env` yoki bot sozlamasi). */
+export async function leadsChatTarget() {
+  const fromEnv = String(process.env.TELEGRAM_LEADS_CHAT_ID || "").trim();
+  if (fromEnv) return fromEnv;
+  return (await getSetting("leads_chat")) || null;
+}
+
+const PHONE_RE = /(?:\+?\d[\d\s\-().]{7,}\d)/;
+const USERNAME_RE = /@([A-Za-z0-9_]{4,32})/;
+
+/**
+ * Telegram xabaridan lidni ajratib oladi.
+ * Misol: "Ali Valiyev\n+998 90 123 45 67\n@ali_v\nTurkiya, 2 kishi"
+ */
+export function parseLeadMessage(text = "") {
+  const raw = String(text || "").replace(/\r/g, "").trim();
+  if (!raw) return null;
+
+  const phoneMatch = raw.match(PHONE_RE);
+  const phone = normalizePhone(phoneMatch?.[0]);
+  const username = raw.match(USERNAME_RE)?.[1] || null;
+
+  let rest = raw;
+  if (phoneMatch) rest = rest.replace(phoneMatch[0], " ");
+  if (username) rest = rest.replace(`@${username}`, " ");
+
+  const lines = rest
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  // Birinchi qator faqat harflardan iborat bo‘lsa — ism sifatida olamiz.
+  let name = "";
+  if (lines[0] && /^[^\d]{2,60}$/.test(lines[0]) && lines[0].split(/\s+/).length <= 4) {
+    name = lines[0].replace(/[^\p{L}\s'’`.-]/gu, "").trim();
+    lines.shift();
+  }
+
+  // "Aloqa:", "Tel:", "Ism:" kabi yorliqlar ism emas.
+  const STOP = new Set(["aloqa", "tel", "telefon", "telefon raqam", "ism", "kontakt", "lid", "lida", "murojaat"]);
+  if (name && STOP.has(name.toLowerCase())) name = "";
+
+  const message = lines.join(" · ").replace(/\s+/g, " ").trim().slice(0, 2000);
+
+  if (!phone && !username) return null;
+  return { name, phone, username, message: message || null };
+}

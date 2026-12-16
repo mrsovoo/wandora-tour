@@ -48,7 +48,7 @@ import {
 import { mediaDir, mediaUrlPath, mediaMeta, mediaChunk } from "./media.mjs";
 import { listPosts, getPost } from "./posts.mjs";
 import { listOffers, getOffer } from "./offers.mjs";
-import { createLead, deleteLead, listLeads, updateLeadStatus } from "./leads.mjs";
+import { createLead, deleteLead, leadsChatTarget, listLeads, updateLeadStatus } from "./leads.mjs";
 import { databaseCounts, resetDatabase, connectTelegramWebhook } from "./maintenance.mjs";
 import { ensureSchema } from "./schema.mjs";
 
@@ -611,6 +611,7 @@ async function route(req, res, url) {
       leadsIntake: {
         tokenRequired: Boolean(process.env.LEAD_INTAKE_TOKEN),
         endpoint: `${requestOrigin(req)}/api/leads`,
+        telegramChat: await leadsChatTarget(),
       },
       events,
       lastEvent: events[0] || null,

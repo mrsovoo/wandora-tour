@@ -175,6 +175,13 @@ create table if not exists leads (
 create index if not exists leads_created_idx on leads (created_at desc);
 create index if not exists leads_status_idx on leads (status);
 create index if not exists leads_phone_idx on leads (phone);
+
+-- Bot sozlamalari (key/value): masalan, lidlar qaysi chatdan avtomatik olinadi.
+create table if not exists bot_settings (
+  key         text primary key,
+  value       text not null,
+  updated_at  timestamptz not null default now()
+);
 `;
 
 export default schemaSql;
