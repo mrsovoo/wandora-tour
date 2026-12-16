@@ -19,6 +19,7 @@ import { getReel } from "./reels.mjs";
 import { createMediaPost } from "./posts.mjs";
 import { createOffer, offerExists, setOfferChannelMessage, parseOfferText } from "./offers.mjs";
 import { query } from "./db.mjs";
+import { createLead, getSetting, parseLeadMessage, setSetting } from "./leads.mjs";
 
 const API_BASE = () => (process.env.TELEGRAM_API_BASE || "https://api.telegram.org").replace(/\/+$/, "");
 const FILE_BASE = () => (process.env.TELEGRAM_FILE_BASE || `${API_BASE()}/file`).replace(/\/+$/, "");
@@ -288,10 +289,117 @@ function helpText() {
     "",
     "Menga <b>rasm</b> tashlasangiz — u «Yangiliklar» bo‘limiga post bo‘ladi.",
     "",
+    "<b>Lidlar:</b> lid-bot yozadigan guruhda <code>/lidlar</code> deb yozing — kontaktlar admin panelga o‘zi tushadi. Yoki lid xabarini shu yerga forward qiling.",
+    "",
     `<b>Turlar:</b> ${SITE_URL()}/tours`,
     `<b>Yangiliklar:</b> ${SITE_URL()}/news`,
   ];
   return lines.join("\n");
+}
+
+
+/* ---------------------------------------------------------------- Lidlar ---
+ * Bot ham lid qabul qiladi — bot platformasi vebhookni qo‘llamasagina ham
+ * ishlaydigan yo‘l:
+ *
+ *   1. Lid-bot xabar yuboradigan guruh/kanalga bizning botni admin qilib
+ *      qo‘shamiz va o‘sha chatda `/lidlar` deb yozamiz → shu chatdagi har bir
+ *      kontakt avtomatik `leads` jadvaliga tushadi.
+ *   2. Yoki lid xabarini botga forward qilamiz (bir bosish) — bot saqlaydi.
+ *
+ * Telefon/username topilmasa xabar e’tiborsiz qoldiriladi — chatdagi oddiy
+ * suhbat lidga aylanmaydi.
+ */
+
+const LEADS_KEY = "leads_chat";
+
+/** Saqlangan manzil: `chatId` yoki `chatId:threadId`. */
+async function leadsTarget() {
+  const raw = String(process.env.TELEGRAM_LEADS_CHAT_ID || (await getSetting(LEADS_KEY)) || "").trim();
+  if (!raw) return null;
+  const [chatId, threadId = ""] = raw.split(":");
+  return { chatId: chatId.trim(), threadId: threadId.trim(), raw };
+}
+
+function targetOf(message = {}) {
+  const chatId = String(message.chat?.id ?? "");
+  const threadId = String(message.message_thread_id ?? "");
+  return threadId ? `${chatId}:${threadId}` : chatId;
+}
+
+/** Xabar lidlar chatidanmi (umumiy chat yoki aniq topik)? */
+async function isLeadsChat(message = {}) {
+  const target = await leadsTarget();
+  if (!target) return false;
+  if (String(message.chat?.id ?? "") !== target.chatId) return false;
+  if (!target.threadId) return true;
+  return String(message.message_thread_id ?? "") === target.threadId;
+}
+
+function messageText(message = {}) {
+  return String(message.text || message.caption || "").trim();
+}
+
+function isForwarded(message = {}) {
+  return Boolean(message.forward_from || message.forward_from_chat || message.forward_origin || message.forward_sender_name);
+}
+
+/**
+ * Xabarni lidga aylantiradi.
+ * @returns {{ok:boolean, ignored?:string, lead?:object}}
+ */
+async function ingestLead(message, { source = "telegram", notify = false } = {}) {
+  const text = messageText(message);
+  const parsed = parseLeadMessage(text);
+  if (!parsed) return { ok: true, ignored: "lead_parse_failed" };
+
+  const chatTitle = message.chat?.title || message.chat?.username || "";
+  try {
+    const result = await createLead({
+      ...parsed,
+      source,
+      meta: {
+        telegram: {
+          chat_id: message.chat?.id ?? null,
+          chat_title: chatTitle || null,
+          thread_id: message.message_thread_id ?? null,
+          message_id: message.message_id ?? null,
+        },
+        forwarded: isForwarded(message),
+      },
+    });
+    if (!result.ok) return { ok: true, ignored: result.error };
+
+    if (result.duplicate) {
+      if (notify) {
+        await replyTo(message.chat?.id, "♻️ Bu kontakt allaqachon lidlar ro‘yxatida — izohi yangilandi.", {
+          threadId: message.message_thread_id,
+        });
+      }
+      return { ok: true, duplicate: true, lead: result.lead };
+    }
+    if (notify) {
+      await replyTo(
+        message.chat?.id,
+        [
+          "✅ <b>Lid saqlandi</b>",
+          parsed.name ? `Ism: ${escapeHtml(parsed.name)}` : null,
+          parsed.phone ? `Telefon: <code>${escapeHtml(parsed.phone)}</code>` : null,
+          parsed.username ? `Telegram: @${escapeHtml(parsed.username)}` : null,
+          parsed.message ? `Izoh: ${escapeHtml(parsed.message)}` : null,
+          "",
+          `Panel: ${SITE_URL()}/studio → Lidlar`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        { threadId: message.message_thread_id }
+      );
+    }
+    return { ok: true, lead: result.lead };
+  } catch (error) {
+    console.warn("[telegram-ingest] lead:", error.message || error);
+    return { ok: true, ignored: "lead_store_failed" };
+  }
 }
 
 /**
@@ -305,6 +413,10 @@ async function logEvent(message, result = {}, kind = "other") {
       ? "post_created"
       : result?.offer
         ? "offer_created"
+        : result?.lead
+          ? result?.duplicate
+            ? "lead_duplicate"
+            : "lead_created"
         : result?.ignored || "handled";
   try {
     await query(
@@ -388,11 +500,85 @@ async function processUpdate(update = {}) {
     };
   }
 
+  // Shaxsiy chatda: `/lidlar` — ulanish holati, forward qilingan kontakt esa lid.
+  if (isPrivate) {
+    const text = messageText(message);
+    if (/^\/lidlar\b/i.test(text)) {
+      const target = await leadsTarget();
+      await replyTo(
+        message.chat?.id,
+        target
+          ? [
+              "ℹ️ <b>Lidlar ulangan</b>",
+              "",
+              `Manzil: <code>${escapeHtml(target.raw)}</code>`,
+              "Shu chatga tushgan har bir kontakt avtomatik saqlanadi.",
+              "",
+              "O‘zgartirish uchun boshqa guruhda <code>/lidlar</code> deb yozing.",
+            ].join("\n")
+          : [
+              "ℹ️ <b>Lidlar hali ulanmagan</b>",
+              "",
+              "1-usul (avtomatik): lid-bot xabar yuboradigan guruhga meni qo‘shing va o‘sha guruhda <code>/lidlar</code> deb yozing — kontaktlar o‘zi saqlanadi.",
+              "2-usul: lid xabarini shu yerga <b>forward</b> qiling — men saqlayman.",
+              "",
+              "3-usul (vebhook): tashqi bot to‘g‘ridan-to‘g‘ri <code>POST /api/leads</code> ga yozadi.",
+            ].join("\n"),
+        { threadId: message.message_thread_id }
+      );
+      return { ok: true, replied: true, ignored: "leads_status" };
+    }
+    if (parseLeadMessage(text) && (/^\/lid\b/i.test(text) || isForwarded(message))) {
+      return ingestLead(message, { source: "telegram", notify: true });
+    }
+  }
+
   // Jamoa guruhi: tur takliflari topiki bo'lsa — sayt + kanalga, aks holda
   // topik hali ulanmaganini aytamiz (id'larni ko'rsatib).
   if (isGroupChat(message.chat)) {
     if (isOfferTopic(message)) {
       return ingestOffer({ message, video, photo });
+    }
+
+    // `/lidlar off` — ulanishni bekor qilish.
+    if (/^\/lidlar\s+off\b/i.test(messageText(message))) {
+      if (adminAllowed(message.from?.id) === false) return { ok: true, ignored: "not_admin" };
+      await setSetting(LEADS_KEY, "");
+      await replyTo(message.chat?.id, "🛑 Lidlar ulanishi o‘chirildi.", {
+        threadId: message.message_thread_id,
+      });
+      return { ok: true, replied: true, ignored: "leads_unbound" };
+    }
+
+    // `/lidlar` — shu chat (yoki shu topik) lidlar manbai bo‘ladi.
+    if (/^\/lidlar\b/i.test(messageText(message))) {
+      if (adminAllowed(message.from?.id) === false) {
+        return { ok: true, ignored: "not_admin" };
+      }
+      const target = targetOf(message);
+      await setSetting(LEADS_KEY, target);
+      await replyTo(
+        message.chat?.id,
+        [
+          "✅ <b>Lidlar shu chatga ulandi</b>",
+          "",
+          `Manzil: <code>${escapeHtml(target)}</code>`,
+          "Endi bu yerga tushgan har bir kontakt (telefon yoki @username) avtomatik saqlanadi va admin paneldagi «Lidlar» bo‘limida chiqadi.",
+          "",
+          "Bekor qilish: <code>/lidlar off</code>",
+        ].join("\n"),
+        { threadId: message.message_thread_id }
+      );
+      return { ok: true, replied: true, ignored: "leads_bound" };
+    }
+    if (await isLeadsChat(message)) {
+      const text = messageText(message);
+      if (/^\/(lidlar|start|help|id)\b/i.test(text)) {
+        return { ok: true, ignored: "leads_help" };
+      }
+      const captured = await ingestLead(message, { source: "telegram-chat" });
+      if (captured.lead || captured.duplicate) return captured;
+      return { ok: true, ignored: "leads_no_contact" };
     }
     if (video || photo || /^\/(start|help|id)\b/i.test(String(message.text || ""))) {
       const key = `${message.chat?.id}:${message.message_thread_id || 0}`;

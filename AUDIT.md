@@ -318,7 +318,27 @@ Maqsad: mavjud lid-botlar (reklama formalari, Telegram lid botlari) kontaktni
 qo‘lda ko‘chirmasdan, to‘g‘ridan-to‘g‘ri admin paneldagi **“Lidlar”** bo‘limiga
 yozadi. Zanjir: **bot → `POST /api/leads` → Postgres `leads` jadvali → admin panel**.
 
-### Botni ulash (1 qadam)
+### Uch xil ulash yo‘li
+
+Bot platformasi har xil bo‘lishi mumkin, shuning uchun uchta yo‘l qo‘yildi —
+qaysi biri qulay bo‘lsa, o‘sha ishlatiladi.
+
+**A) Telegramdagi guruh/topik (kod yozmasdan, eng oson).** Lid-bot o‘z
+xabarlarini yuboradigan guruhga `@wandoratour_bot` ni **admin** qilib qo‘shing
+va o‘sha chatda `/lidlar` deb yozing. Shundan keyin o‘sha chatga (yoki aniq
+topikka) tushgan har bir kontakt — telefon yoki `@username` bo‘lsa — avtomatik
+`leads` jadvaliga yoziladi. Kontaktsiz oddiy suhbat lidga aylanmaydi.
+Bekor qilish: `/lidlar off`. Holat: `/api/bot` → `leadsIntake.telegramChat`,
+yoki `TELEGRAM_LEADS_CHAT_ID` env orqali majburan belgilash.
+
+**B) Forward (bir bosish).** Lid xabarini botga forward qiling — bot matndan
+telefon/username/ism/izohni ajratib oladi va tasdiq yuboradi. Botga faqat
+adminlar yoza oladi.
+
+**C) Vebhook (to‘liq avtomatik, bot kodi ochiq bo‘lsa).** Bot `POST /api/leads`
+ga yozadi — pastdagi shartnoma.
+
+### Botni ulash (vebhook)
 
 ```bash
 curl -X POST https://wandora-tour.vercel.app/api/leads \
@@ -357,6 +377,8 @@ Qoidalar:
 - `LEAD_INTAKE_TOKEN` Vercel’da o‘rnatilgan. Shu sabab **token sarlavhasi majburiy**;
   token noto‘g‘ri bo‘lsa `401 lead_token_required`. Tokenni faqat bot serverida saqlang —
   brauzer kodiga hech qachon qo‘ymang.
+- Telegram orqali kelgan lidlarda `source` = `telegram-chat` yoki `telegram`,
+  izohda esa qaysi chat/topikdan kelgani `meta.telegram` da saqlanadi.
 - Saytning o‘z “Arizani yuborish” formasi ham shu endpointga yozadi (`source: "sayt"`),
   shuning uchun barcha murojaatlar bitta ro‘yxatda turadi.
 
@@ -377,10 +399,10 @@ ya’ni lidlar bazasi ochiq API emas.
 
 ### Hali qilinmagan (keyingi qadam)
 
-- Bot faqat Telegramga yozadigan bo‘lsa (kodiga tegib bo‘lmasa), uning xabarini
-  shu endpointga uzatadigan 5 qatorli skript yoki `forward` qoidasi kerak —
-  bot tokeni/egasiga kirish huquqi bo‘lganda qo‘shamiz.
 - Lid biriktirilgan operator (`owner`) va eslatma muddati hozircha qo‘lda.
+- Guruhga lid-bot o‘zi to‘g‘ridan-to‘g‘ri yozsa (bizning botni admin qilib
+  qo‘yish imkoni bo‘lmasa), o‘sha botning vebhookini `POST /api/leads` ga
+  qaratish kerak — bot platformasi ma’lum bo‘lganda 5 daqiqalik ish.
 
 ## 8. Fayl xaritasi (yangi/qayta yozilgan)
 
