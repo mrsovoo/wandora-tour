@@ -14,6 +14,7 @@ import Terms from "./pages/Terms";
 import Destination from "./pages/Destination";
 import News from "./pages/News";
 import Studio from "./pages/Studio";
+import { useApp } from "./store/AppContext";
 import Home from "./pages/Home";
 import Profile from "./pages/Profile";
 import Travelers from "./pages/Travelers";
@@ -56,11 +57,18 @@ function ScrollManager() {
 
 export default function App() {
   const { pathname } = useLocation();
+  const { admin } = useApp();
   const isDetail = pathname.startsWith("/destinations/");
   const isAuth = pathname === "/kirish";
   const isAdmin = isAdminHost || pathname === "/admin" || pathname.startsWith("/admin/");
+  // Kontent studiyasi — faqat admin uchun; mehmonni kirish ekraniga yuboramiz.
+  const isStudio = pathname === "/studio" || pathname.startsWith("/studio/");
 
   if (isAdmin) return <AdminApp />;
+  if (isStudio && !admin) {
+    if (typeof window !== "undefined") window.location.replace("/admin");
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-shell lg:bg-paper">
